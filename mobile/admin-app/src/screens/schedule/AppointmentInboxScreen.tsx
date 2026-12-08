@@ -1,19 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
+  Modal,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { Card, ActivityIndicator, Portal, Modal, Button } from 'react-native-paper';
+import { Button } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { colors, spacing, borderRadius, shadows } from '../../theme';
-import { Badge, Avatar } from '../../components/common';
+import { AdminSurface, AppSpinner, Badge, Avatar, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { ScheduleRegistration } from '../../types';
 import { useAuth } from '../../context/AuthContext';
@@ -28,6 +30,7 @@ const statusTone = (status?: string) =>
 type StatusFilter = 'Pending' | 'Approved' | 'Rejected';
 
 export function AppointmentInboxScreen() {
+  const { height } = useWindowDimensions();
   const { admin } = useAuth();
   const [registrations, setRegistrations] = useState<ScheduleRegistration[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,9 +67,9 @@ export function AppointmentInboxScreen() {
   }, [fetchRegistrations]);
 
   const summary = useMemo(() => {
-    const pending = registrations.filter((item) => item.status === 'Pending').length;
-    const approved = registrations.filter((item) => item.status === 'Approved').length;
-    const rejected = registrations.filter((item) => item.status === 'Rejected').length;
+    const pending = registrations.filter((item) => item?.status === 'Pending').length;
+    const approved = registrations.filter((item) => item?.status === 'Approved').length;
+    const rejected = registrations.filter((item) => item?.status === 'Rejected').length;
     return { pending, approved, rejected };
   }, [registrations]);
 
@@ -75,11 +78,9 @@ export function AppointmentInboxScreen() {
     setApprovedTime(registration.requestedSchedule?.eventTime || registration.preferedTime || '');
     setApprovedLocation(registration.requestedSchedule?.eventLocation || '');
     setInternalNotes(registration.internalNotes || '');
-    setRescheduleDate(
-      registration.requestedSchedule?.eventDate
-        ? new Date(registration.requestedSchedule.eventDate).toISOString().split('T')[0]
-        : ''
-    );
+    const eventDate = registration.requestedSchedule?.eventDate;
+    const parsedDate = eventDate ? new Date(eventDate) : null;
+    setRescheduleDate(parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString().split('T')[0] : '');
   };
 
   const updateRegistration = async (payload: Record<string, unknown>) => {
@@ -137,23 +138,28 @@ export function AppointmentInboxScreen() {
     });
   };
 
+  const textOf = (value: unknown, fallback = '') => {
+    if (value == null) return fallback;
+    if (typeof value === 'string' || typeof value === 'number') return String(value);
+    return fallback;
+  };
+
   const renderRegistration = ({ item }: { item: ScheduleRegistration }) => (
     <TouchableOpacity activeOpacity={0.8} onPress={() => openDetail(item)}>
-      <Card style={styles.card}>
-        <Card.Content>
+      <AdminSurface style={styles.card}>
           <View style={styles.cardHeader}>
-            <Avatar name={item.name} size={44} />
+            <Avatar name={textOf(item?.name, 'Guest')} size={44} />
             <View style={styles.cardHeaderText}>
-              <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
-              <Text style={styles.metaText} numberOfLines={1}>{item.purpose}</Text>
+              <Text style={styles.name} numberOfLines={1}>{textOf(item?.name, 'Guest')}</Text>
+              <Text style={styles.metaText} numberOfLines={1}>{textOf(item?.purpose, 'Appointment')}</Text>
               <Text style={styles.metaText} numberOfLines={1}>
-                {item.requestedSchedule?.baseLocation || 'Ashram'} •{' '}
-                {item.requestedSchedule?.eventLocation || 'Location pending'}
+                {textOf(item?.requestedSchedule?.baseLocation, 'Ashram')} •{' '}
+                {textOf(item?.requestedSchedule?.eventLocation, 'Location pending')}
               </Text>
             </View>
             <Badge
-              label={item.status}
-              tone={statusTone(item.status)}
+              label={textOf(item?.status, 'Pending')}
+              tone={statusTone(item?.status)}
               variant="soft"
               dot
             />
@@ -181,7 +187,7 @@ export function AppointmentInboxScreen() {
               <MaterialCommunityIcons name="clock-outline" size={16} color={colors.primary.maroon} />
               <Text style={styles.infoLabel}>Preferred</Text>
             </View>
-            <Text style={styles.infoValue} numberOfLines={1}>{item.preferedTime || 'Not provided'}</Text>
+            <Text style={styles.infoValue} numberOfLines={1}>{textOf(item?.preferedTime, 'Not provided')}</Text>
           </View>
 
           <View style={styles.row}>
@@ -189,10 +195,9 @@ export function AppointmentInboxScreen() {
               <MaterialCommunityIcons name="phone-outline" size={16} color={colors.primary.maroon} />
               <Text style={styles.infoLabel}>Phone</Text>
             </View>
-            <Text style={styles.infoValue} numberOfLines={1}>{item.phone}</Text>
+            <Text style={styles.infoValue} numberOfLines={1}>{textOf(item?.phone, 'Not provided')}</Text>
           </View>
-        </Card.Content>
-      </Card>
+      </AdminSurface>
     </TouchableOpacity>
   );
 
@@ -218,12 +223,13 @@ export function AppointmentInboxScreen() {
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersRow}>
+      <View style={styles.filterRow}>
         {(['Pending', 'Approved', 'Rejected'] as StatusFilter[]).map((status) => (
           <TouchableOpacity
             key={status}
             style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
             onPress={() => setStatusFilter(status)}
+            activeOpacity={0.85}
           >
             <Text
               style={[
@@ -235,23 +241,24 @@ export function AppointmentInboxScreen() {
             </Text>
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={registrations}
-        keyExtractor={(item) => item._id}
+      <PagedFlatList
+        items={registrations}
+        resetKey={statusFilter}
+        keyExtractor={(item, index) => textOf(item?._id, String(index))}
         renderItem={renderRegistration}
         ListHeaderComponent={renderHeader}
         contentContainerStyle={styles.listContent}
@@ -272,15 +279,19 @@ export function AppointmentInboxScreen() {
         }
       />
 
-      <Portal>
-        <Modal
-          visible={Boolean(detailRegistration)}
-          onDismiss={() => setDetailRegistration(null)}
-          contentContainerStyle={styles.modalContainer}
-        >
+      <Modal
+        visible={Boolean(detailRegistration)}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setDetailRegistration(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDetailRegistration(null)} />
           {detailRegistration ? (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalTitle}>{detailRegistration.name}</Text>
+            <View style={[styles.modalCard, { maxHeight: height * 0.86 }]}>
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScrollContent} keyboardShouldPersistTaps="handled">
+              <Text style={styles.modalTitle}>{textOf(detailRegistration.name, 'Appointment')}</Text>
               <Text style={styles.modalMeta}>{detailRegistration.email}</Text>
               <Text style={styles.modalMeta}>{detailRegistration.phone}</Text>
               <Text style={styles.modalMeta}>{detailRegistration.purpose}</Text>
@@ -346,9 +357,10 @@ export function AppointmentInboxScreen() {
                 </Button>
               </View>
             </ScrollView>
+            </View>
           ) : null}
-        </Modal>
-      </Portal>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -404,17 +416,20 @@ const styles = StyleSheet.create({
     marginTop: 4,
     color: colors.text.secondary,
   },
-  filtersRow: {
+  filterRow: {
     marginTop: spacing.md,
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   filterChip: {
+    flex: 1,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.full,
     borderWidth: 1,
     borderColor: colors.border.gold as string,
     backgroundColor: colors.background.warmWhite,
-    marginRight: spacing.sm,
+    alignItems: 'center',
   },
   filterChipActive: {
     backgroundColor: colors.primary.saffron,
@@ -423,6 +438,7 @@ const styles = StyleSheet.create({
   filterChipText: {
     color: colors.text.primary,
     fontWeight: '600',
+    textAlign: 'center',
   },
   filterChipTextActive: {
     color: colors.text.white,
@@ -487,12 +503,21 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     color: colors.text.secondary,
   },
-  modalContainer: {
-    margin: spacing.lg,
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(47, 21, 5, 0.46)',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  modalCard: {
     backgroundColor: colors.background.warmWhite,
     borderRadius: borderRadius.xl,
+    borderWidth: 1,
+    borderColor: colors.border.gold as string,
+    overflow: 'hidden',
+  },
+  modalScrollContent: {
     padding: spacing.lg,
-    maxHeight: '88%',
   },
   modalTitle: {
     fontSize: 20,

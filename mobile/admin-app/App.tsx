@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { PermissionProvider } from './src/context/PermissionContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
+import { SplashScreen } from './src/screens/SplashScreen';
 import { colors } from './src/theme';
 import { I18nProvider } from './src/i18n/I18nProvider';
 import { AdminNotificationBootstrap } from './src/components/common/AdminNotificationBootstrap';
@@ -22,6 +23,12 @@ const theme = {
 };
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
   return (
     <SafeAreaProvider>
       <PaperProvider theme={theme}>

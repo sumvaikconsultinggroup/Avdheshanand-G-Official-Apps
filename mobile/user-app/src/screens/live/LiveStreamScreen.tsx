@@ -6,6 +6,7 @@ import {
   ScrollView,
   Dimensions,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { useTranslation } from "react-i18next";
 import { type ColorPalette } from "../../theme";
@@ -66,14 +67,15 @@ export default function LiveStreamScreen() {
 
   if (loading) {
     return (
-      <View style={styles.centered}>
+      <SafeAreaView style={styles.centered} edges={['top', 'left', 'right']}>
         <Text style={styles.loadingText}>{t("common.loading")}</Text>
-      </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+    <ScrollView style={styles.flex}>
       {activeStream ? (
         <View>
           <View style={styles.liveHeader}>
@@ -129,11 +131,13 @@ export default function LiveStreamScreen() {
         </View>
       )}
     </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background.warmWhite },
+  flex: { flex: 1 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background.parchment },
   loadingText: { color: colors.text.secondary },
   liveHeader: {

@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sunrise, Sunset, Moon, Sun, Star, Sparkles, AlertTriangle,
   CalendarDays, MapPin, Compass, Clock, Activity, ChevronDown,
-  ChevronRight, Check, X, Share2, Printer,
+  Check, X, Share2, Printer,
 } from 'lucide-react';
 import api from '@/lib/api';
 
@@ -107,15 +107,15 @@ function Section({ title, icon: IconComp, children, defaultOpen = true }: {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white/70 backdrop-blur-sm rounded-xl border border-gold-100/50 overflow-hidden"
+      className="card-editorial overflow-hidden"
     >
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center gap-3 px-5 py-4 text-left hover:bg-gold-50/50 transition-colors"
+        className="w-full flex items-center gap-3.5 px-6 py-5 text-left transition-colors hover:bg-[var(--bg-sunken)]/40"
       >
-        <IconComp className="w-5 h-5 text-spiritual-saffron flex-shrink-0" />
-        <span className="font-display text-spiritual-maroon font-semibold text-lg flex-1">{title}</span>
-        <ChevronDown className={`w-4 h-4 text-spiritual-warmGray transition-transform ${open ? 'rotate-180' : ''}`} />
+        <IconComp className="w-4 h-4 text-[var(--brand-gold)] flex-shrink-0" />
+        <span className="font-display text-[var(--text-strong)] text-lg flex-1">{title}</span>
+        <ChevronDown className={`w-4 h-4 text-[var(--text-soft)] transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
       <AnimatePresence>
         {open && (
@@ -124,7 +124,7 @@ function Section({ title, icon: IconComp, children, defaultOpen = true }: {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="px-5 pb-5"
+            className="px-6 pb-6"
           >
             {children}
           </motion.div>
@@ -140,7 +140,7 @@ function DayQualityBadge({ quality }: { quality?: PanchangData['dayQuality'] }) 
   if (!quality) return null;
   const dots = Array.from({ length: 10 }, (_, i) => i < (quality.score || 0));
   return (
-    <div className="flex items-center gap-3 bg-white/80 rounded-xl px-4 py-3 border border-gold-100/50">
+    <div className="inline-flex items-center gap-3 rounded-full border border-[var(--line-soft)] bg-[var(--bg-raised)] px-5 py-2.5">
       <div className="flex gap-0.5">
         {dots.map((filled, i) => (
           <div key={i} className={`w-2.5 h-2.5 rounded-full ${filled ? '' : 'bg-gray-200'}`}
@@ -205,14 +205,15 @@ export default function EnhancedPanchangPage() {
   const isHindi = lang === 'hi';
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-[#FFFDF5] via-[#FFF8E7] to-[#FFECB3]">
+    <main className="grain relative min-h-screen">
       {/* Hero Header */}
-      <section className="relative pt-20 pb-8 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-display text-spiritual-maroon font-bold mb-2">
-            {isHindi ? 'ॐ' : ''} {t('title')}
-          </h1>
-          <p className="text-spiritual-warmGray font-body">{t('subtitle')}</p>
+      <section className="relative px-4 pb-10 pt-32 md:pt-40">
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="eyebrow eyebrow-center mb-6">
+            {isHindi ? 'ॐ' : 'Daily almanac'}
+          </p>
+          <h1 className="heading-display fluid-text-3xl text-balance">{t('title')}</h1>
+          <p className="lead-serif mx-auto mt-4 max-w-xl">{t('subtitle')}</p>
         </div>
       </section>
 
@@ -223,30 +224,30 @@ export default function EnhancedPanchangPage() {
           <div className="relative">
             <button
               onClick={() => setShowCityDropdown(o => !o)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-white/80 border border-gold-200 rounded-xl text-sm font-medium text-spiritual-maroon hover:bg-gold-50 transition-colors"
+              className="flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 py-2.5 text-sm font-medium text-[var(--text-strong)] transition-colors hover:border-[var(--brand-gold)]"
             >
-              <MapPin className="w-4 h-4 text-spiritual-saffron" />
+              <MapPin className="w-4 h-4 text-[var(--brand-gold)]" />
               {selectedCity.name}
               <ChevronDown className="w-3 h-3" />
             </button>
             {showCityDropdown && (
-              <div className="absolute z-50 top-full mt-1 w-72 bg-white rounded-xl shadow-lg border border-gold-100 max-h-64 overflow-auto">
+              <div className="absolute z-50 top-full mt-2 w-72 overflow-auto rounded-2xl border border-[var(--line-soft)] bg-[var(--bg-raised)] shadow-[var(--shadow-lift)] max-h-64">
                 <input
                   type="text"
                   placeholder="Search cities..."
                   value={citySearch}
                   onChange={e => setCitySearch(e.target.value)}
-                  className="w-full px-3 py-2 border-b border-gold-100 text-sm focus:outline-none"
+                  className="w-full border-b border-[var(--line-soft)] bg-transparent px-4 py-3 text-sm text-[var(--text-strong)] placeholder:text-[var(--text-faint)] focus:outline-none"
                   autoFocus
                 />
                 {filteredCities.map(c => (
                   <button
                     key={c.name}
                     onClick={() => { setSelectedCity(c); setShowCityDropdown(false); setCitySearch(''); }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-gold-50 flex justify-between"
+                    className="flex w-full justify-between px-4 py-2.5 text-left text-sm text-[var(--text-body)] transition-colors hover:bg-[var(--bg-sunken)]"
                   >
-                    <span className="font-medium">{c.name}</span>
-                    <span className="text-xs text-spiritual-warmGray">{c.state}</span>
+                    <span className="font-medium text-[var(--text-strong)]">{c.name}</span>
+                    <span className="text-xs text-[var(--text-soft)]">{c.state}</span>
                   </button>
                 ))}
               </div>
@@ -254,13 +255,13 @@ export default function EnhancedPanchangPage() {
           </div>
 
           {/* Date Picker */}
-          <div className="flex items-center gap-2 px-4 py-2.5 bg-white/80 border border-gold-200 rounded-xl">
-            <CalendarDays className="w-4 h-4 text-spiritual-saffron" />
+          <div className="flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 py-2.5">
+            <CalendarDays className="w-4 h-4 text-[var(--brand-gold)]" />
             <input
               type="date"
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
-              className="text-sm font-medium text-spiritual-maroon bg-transparent focus:outline-none"
+              className="bg-transparent text-sm font-medium text-[var(--text-strong)] focus:outline-none"
             />
           </div>
 
@@ -277,7 +278,7 @@ export default function EnhancedPanchangPage() {
                   alert('Panchang copied to clipboard!');
                 }
               }}
-              className="flex items-center gap-1.5 px-3 py-2.5 bg-white/80 border border-gold-200 rounded-xl text-sm font-medium text-spiritual-maroon hover:bg-gold-50 transition-colors"
+              className="flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-4 py-2.5 text-sm font-medium text-[var(--text-strong)] transition-colors hover:border-[var(--brand-gold)]"
               title="Share Panchang"
             >
               <Share2 className="w-4 h-4 text-spiritual-saffron" />
@@ -285,7 +286,7 @@ export default function EnhancedPanchangPage() {
             </button>
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-3 py-2.5 bg-white/80 border border-gold-200 rounded-xl text-sm font-medium text-spiritual-maroon hover:bg-gold-50 transition-colors"
+              className="flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-4 py-2.5 text-sm font-medium text-[var(--text-strong)] transition-colors hover:border-[var(--brand-gold)]"
               title="Print Panchang"
             >
               <Printer className="w-4 h-4 text-spiritual-saffron" />
@@ -343,7 +344,7 @@ export default function EnhancedPanchangPage() {
 
             {/* Nakshatra, Yoga, Karana */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Star className="w-5 h-5 text-spiritual-saffron mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('nakshatra')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold text-lg">{panchang.nakshatra?.name || '--'}</p>
@@ -351,7 +352,7 @@ export default function EnhancedPanchangPage() {
                 {panchang.nakshatra?.planet && <p className="text-xs text-spiritual-warmGray">{t('planet')}: {panchang.nakshatra.planet}</p>}
                 {panchang.nakshatra?.pada && <p className="text-xs text-spiritual-warmGray">{t('pada')}: {panchang.nakshatra.pada}</p>}
               </div>
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Sparkles className="w-5 h-5 text-gold-400 mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('yoga')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold text-lg">{panchang.yoga?.name || '--'}</p>
@@ -363,7 +364,7 @@ export default function EnhancedPanchangPage() {
                   </span>
                 )}
               </div>
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Moon className="w-5 h-5 text-spiritual-maroon/60 mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('karana')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold text-lg">{panchang.karana?.name || '--'}</p>
@@ -375,7 +376,7 @@ export default function EnhancedPanchangPage() {
           <Section title={`${t('rashi')} · ${t('hora')}`} icon={Compass}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Moon Rashi */}
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Moon className="w-5 h-5 text-blue-400 mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('moonRashi')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold">{panchang.moonRashi?.name || '--'}</p>
@@ -383,14 +384,14 @@ export default function EnhancedPanchangPage() {
                 {panchang.moonRashi?.lord && <p className="text-xs text-spiritual-warmGray">{t('lord')}: {panchang.moonRashi.lord}</p>}
               </div>
               {/* Sun Rashi */}
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Sun className="w-5 h-5 text-orange-400 mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('sunRashi')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold">{panchang.sunRashi?.name || '--'}</p>
                 {panchang.sunRashi?.nameHindi && <p className="text-spiritual-saffron text-sm">{panchang.sunRashi.nameHindi}</p>}
               </div>
               {/* Current Hora */}
-              <div className="bg-white/60 rounded-xl p-4 text-center border border-gold-100/50">
+              <div className="rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-4 text-center">
                 <Clock className="w-5 h-5 text-purple-400 mx-auto mb-1" />
                 <p className="text-xs text-spiritual-warmGray mb-0.5">{t('currentHora')}</p>
                 <p className="font-display text-spiritual-maroon font-semibold">
@@ -418,7 +419,7 @@ export default function EnhancedPanchangPage() {
                 { icon: Moon, label: t('moonrise'), value: panchang.moonrise, color: 'text-blue-300' },
                 { icon: Sun, label: t('moonset'), value: panchang.moonset, color: 'text-gray-400' },
               ].map(({ icon: I, label, value, color }) => (
-                <div key={label} className="flex items-center gap-2 bg-white/50 rounded-lg px-3 py-2.5 border border-gold-100/30">
+                <div key={label} className="flex items-center gap-2.5 rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 px-3 py-2.5">
                   <I className={`w-4 h-4 ${color} flex-shrink-0`} />
                   <div>
                     <p className="text-[10px] text-spiritual-warmGray uppercase tracking-wider">{label}</p>
@@ -595,19 +596,19 @@ export default function EnhancedPanchangPage() {
           {/* Hindu Calendar Info */}
           <Section title={`${t('hinduMonth')} · ${t('ritu')} · ${t('ayana')}`} icon={CalendarDays} defaultOpen={false}>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+              <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                 <p className="text-xs text-spiritual-warmGray">{t('hinduMonth')}</p>
                 <p className="font-semibold text-spiritual-maroon">{panchang.hinduMonth}</p>
               </div>
-              <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+              <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                 <p className="text-xs text-spiritual-warmGray">{t('ritu')}</p>
                 <p className="font-semibold text-spiritual-maroon">{panchang.ritu}</p>
               </div>
-              <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+              <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                 <p className="text-xs text-spiritual-warmGray">{t('ayana')}</p>
                 <p className="font-semibold text-spiritual-maroon">{panchang.ayana === 'Uttarayana' ? t('uttarayana') : t('dakshinayana')}</p>
               </div>
-              <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+              <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                 <p className="text-xs text-spiritual-warmGray">{t('samvatName')}</p>
                 <p className="font-semibold text-spiritual-maroon">{panchang.samvatName}</p>
               </div>
@@ -617,22 +618,22 @@ export default function EnhancedPanchangPage() {
           {panchang.calculationMethod && (
             <Section title="Calculation Method" icon={Compass} defaultOpen={false}>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+                <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                   <p className="text-xs text-spiritual-warmGray">Zodiac</p>
                   <p className="font-semibold text-spiritual-maroon capitalize">{panchang.calculationMethod.zodiac || '--'}</p>
                 </div>
-                <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+                <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                   <p className="text-xs text-spiritual-warmGray">Ayanamsha</p>
                   <p className="font-semibold text-spiritual-maroon">
                     {panchang.ayanamsha?.name || panchang.calculationMethod.ayanamsha || '--'}
                     {typeof panchang.ayanamsha?.degrees === 'number' ? ` (${panchang.ayanamsha.degrees.toFixed(4)}°)` : ''}
                   </p>
                 </div>
-                <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+                <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                   <p className="text-xs text-spiritual-warmGray">Engine Version</p>
                   <p className="font-semibold text-spiritual-maroon">{panchang.calculationMethod.engineVersion || '--'}</p>
                 </div>
-                <div className="bg-white/60 rounded-lg p-3 border border-gold-100/50">
+                <div className="rounded-lg border border-[var(--line-soft)] bg-[var(--bg-sunken)]/40 p-3">
                   <p className="text-xs text-spiritual-warmGray">Ritual Confidence</p>
                   <p className="font-semibold text-spiritual-maroon capitalize">{panchang.calculationMethod.observanceGrade || '--'}</p>
                 </div>

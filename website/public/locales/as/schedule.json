@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "দৈনিক দৰ্শন সময়সূচী",
+  "schedulePriorityTitle": "সৰ্বপ্ৰথমে স্বামীজীৰ কাৰ্যসূচী",
+  "schedulePriorityDescription": "দিল্লী আশ্ৰম আৰু হৰিদ্বাৰ আশ্ৰমৰ নিশ্চিত সময়সূচী ইয়াত সৰ্বপ্ৰথমে দেখুওৱা হয়, যাতে ভক্তসকলে সেই অনুসৰি পৰিকল্পনা কৰিব পাৰে।",
+  "loadingSchedules": "শেহতীয়া সময়সূচী লোড হৈ আছে...",
+  "noSchedules": "এতিয়া কোনো সময়সূচী উপলব্ধ নহয়।",
+  "fullyBooked": "সাক্ষাৎ সম্পূৰ্ণ",
+  "appointmentsOpen": "সাক্ষাতৰ অনুৰোধ মুকলি আছে",
+  "availability": "উপলব্ধতা",
+  "dayWindow": "দৈনিক সময়",
+  "openSlots": "উপলব্ধ",
+  "viewLive": "লাইভ আপডেট চাওক",
+  "contactSevaTeam": "সেৱা দলৰ সৈতে যোগাযোগ কৰক"
 }

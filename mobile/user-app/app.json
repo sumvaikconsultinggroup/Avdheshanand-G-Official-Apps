@@ -6,15 +6,11 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/images/avdheshanandg-mission-logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFF8E7"
-    },
+    "userInterfaceStyle": "automatic",
     "androidStatusBar": {
-      "backgroundColor": "#FFF8E7",
-      "barStyle": "dark-content"
+      "backgroundColor": "#00000000",
+      "barStyle": "dark-content",
+      "translucent": true
     },
     "ios": {
       "bundleIdentifier": "com.avdheshanandg.app",
@@ -59,7 +55,16 @@
       "expo-font",
       "@react-native-community/datetimepicker",
       "expo-web-browser",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/avdheshanandg-mission-logo.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF8E7",
+          "imageWidth": 200
+        }
+      ]
     ],
     "extra": {
       "router": {},

@@ -42,6 +42,7 @@ export type ModuleId =
   | 'notifications'
   | 'sevaBoard'
   | 'smartNotes'
+  | 'offlineDiksha'
   | 'website'
   | 'services';
 
@@ -82,7 +83,7 @@ const ALL_MODULES: ModuleId[] = [
   'dashboard', 'events', 'donations', 'donationsRecord', 'schedule', 'users',
   'books', 'articles', 'videos', 'podcasts', 'rooms', 'volunteers', 'messages',
   'glimpse', 'imagelibrary', 'printMedia', 'mantraDiksha', 'dailySchedule',
-  'livestream', 'tvSchedule', 'dailyVichar', 'chatbot', 'notifications', 'sevaBoard', 'smartNotes', 'website', 'services',
+  'livestream', 'tvSchedule', 'dailyVichar', 'chatbot', 'notifications', 'sevaBoard', 'smartNotes', 'offlineDiksha', 'website', 'services',
 ];
 
 const CONTENT_MODULES: ModuleId[] = [
@@ -107,7 +108,7 @@ export const ROLE_TEMPLATES: Record<RoleName, PermissionMap> = {
 
   moderator: Object.fromEntries(
     ALL_MODULES.map(m => {
-      if (['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha'].includes(m)) return [m, { ...MODERATE }];
+      if (['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha'].includes(m)) return [m, { ...MODERATE }];
       if (m === 'dashboard') return [m, { ...VIEW_ONLY }];
       return [m, { ...VIEW_ONLY }];
     })
@@ -151,6 +152,7 @@ export const MODULE_LABELS: Record<ModuleId, string> = {
   notifications: 'Notifications',
   sevaBoard: 'Seva Board',
   smartNotes: 'Smart Notes',
+  offlineDiksha: 'Offline Diksha',
   website: 'Website',
   services: 'Services',
 };
@@ -159,7 +161,7 @@ export const MODULE_GROUPS: { title: string; modules: ModuleId[] }[] = [
   { title: 'Overview', modules: ['dashboard'] },
   { title: 'Content', modules: ['articles', 'videos', 'podcasts', 'books', 'glimpse', 'printMedia', 'dailyVichar', 'imagelibrary'] },
   { title: 'Programme', modules: ['events', 'schedule', 'dailySchedule', 'tvSchedule', 'livestream'] },
-  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'rooms'] },
+  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'offlineDiksha', 'rooms'] },
   { title: 'Giving', modules: ['donations', 'donationsRecord'] },
   { title: 'Operations', modules: ['sevaBoard', 'smartNotes', 'notifications', 'chatbot'] },
   { title: 'Platform', modules: ['website', 'services'] },

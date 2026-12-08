@@ -24,16 +24,16 @@ export function WhatsAppButton() {
       aria-label="Chat on WhatsApp"
     >
       <span
-        className="relative flex h-14 w-14 items-center justify-center rounded-full border border-white/40 text-white transition-all duration-300"
+        className="relative flex h-14 w-14 items-center justify-center rounded-full text-[#f4ead8] transition-all duration-300"
         style={{
-          background: 'linear-gradient(135deg, #c86b24, #5c1d26)',
-          boxShadow: '0 18px 34px rgba(41, 22, 11, 0.22)',
+          background: 'linear-gradient(160deg, #6b1c27, #3a0e16)',
+          boxShadow: '0 20px 36px -12px rgba(41, 17, 16, 0.45), inset 0 0 0 1px rgba(201,155,63,0.35)',
         }}
       >
-        <MessageCircle className="w-7 h-7 group-hover:scale-110 transition-transform duration-300" />
+        <MessageCircle className="h-6 w-6 transition-transform duration-300 group-hover:scale-110" />
       </span>
       <span
-        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-full border border-[rgba(122,86,26,0.12)] bg-white/95 px-4 py-2 text-sm text-spiritual-maroon opacity-0 shadow-[0_12px_28px_rgba(41,22,11,0.12)] transition-opacity duration-300 group-hover:opacity-100"
+        className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-full border border-[var(--line-soft)] bg-[var(--bg-raised)] px-4 py-2 text-[13px] text-[var(--text-strong)] opacity-0 shadow-[var(--shadow-card)] transition-opacity duration-300 group-hover:opacity-100"
       >
         Chat with us
       </span>

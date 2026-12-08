@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -10,11 +9,11 @@ import {
   ScrollView,
 } from 'react-native';
 import {
-  ActivityIndicator,
   Portal,
   Modal,
   Button,
 } from 'react-native-paper';
+import { AppSpinner, PagedFlatList } from '../../components/common';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, borderRadius, gradients, shadows, typography } from '../../theme';
@@ -372,7 +371,7 @@ export function VolunteersScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading volunteers...</Text>
       </View>
     );
@@ -391,8 +390,8 @@ export function VolunteersScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={volunteers}
+      <PagedFlatList
+        items={volunteers}
         keyExtractor={(item) => item._id}
         renderItem={renderVolunteerCard}
         contentContainerStyle={styles.listContent}

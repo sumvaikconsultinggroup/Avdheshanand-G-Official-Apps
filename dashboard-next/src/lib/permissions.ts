@@ -42,6 +42,7 @@ export type ModuleId =
   | 'notifications'
   | 'sevaBoard'
   | 'smartNotes'
+  | 'offlineDiksha'
   | 'website'
   | 'services';
 
@@ -50,7 +51,7 @@ export const ALL_MODULES: ModuleId[] = [
   'books', 'articles', 'videos', 'podcasts', 'rooms', 'volunteers', 'messages',
   'glimpse', 'imagelibrary', 'printMedia', 'mantraDiksha', 'dailySchedule',
   'livestream', 'tvSchedule', 'dailyVichar', 'chatbot', 'notifications',
-  'sevaBoard', 'smartNotes', 'website', 'services',
+  'sevaBoard', 'smartNotes', 'offlineDiksha', 'website', 'services',
 ];
 
 /** Human labels — used by the permission editor UI. */
@@ -80,6 +81,7 @@ export const MODULE_LABELS: Record<ModuleId, string> = {
   notifications: 'Notifications',
   sevaBoard: 'Seva Board',
   smartNotes: 'Smart Notes',
+  offlineDiksha: 'Offline Diksha',
   website: 'Website',
   services: 'Services',
 };
@@ -89,7 +91,7 @@ export const MODULE_GROUPS: { title: string; modules: ModuleId[] }[] = [
   { title: 'Overview', modules: ['dashboard'] },
   { title: 'Content', modules: ['articles', 'videos', 'podcasts', 'books', 'glimpse', 'printMedia', 'dailyVichar', 'imagelibrary'] },
   { title: 'Programme', modules: ['events', 'schedule', 'dailySchedule', 'tvSchedule', 'livestream'] },
-  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'rooms'] },
+  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'offlineDiksha', 'rooms'] },
   { title: 'Giving', modules: ['donations', 'donationsRecord'] },
   { title: 'Operations', modules: ['sevaBoard', 'smartNotes', 'notifications', 'chatbot'] },
   { title: 'Platform', modules: ['website', 'services'] },
@@ -181,7 +183,7 @@ const CONTENT_MODULES: ModuleId[] = [
 ];
 
 /** Modules a moderator reviews / signs off on. */
-const MODERATED_MODULES: ModuleId[] = ['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'schedule'];
+const MODERATED_MODULES: ModuleId[] = ['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha', 'schedule'];
 
 function buildTemplate(fn: (m: ModuleId) => ModulePermission): PermissionMap {
   const out: PermissionMap = {};
@@ -210,8 +212,18 @@ export const ROLE_TEMPLATES: Record<RoleName, PermissionMap> = {
 
 /** The effective map for an admin: their custom map if set, else their role template. */
 export function resolvePermissions(role: RoleName, custom?: PermissionMap | null): PermissionMap {
-  if (custom && Object.keys(custom).length > 0) return custom;
-  return ROLE_TEMPLATES[role] || ROLE_TEMPLATES.viewer;
+  const template = ROLE_TEMPLATES[role] || ROLE_TEMPLATES.viewer;
+  if (!custom || Object.keys(custom).length === 0) return template;
+  // Older stored maps do not know about modules added later. Other modules keep
+  // the role default. Offline Diksha stays closed until this map names it.
+  const merged: PermissionMap = { ...template };
+  for (const key of Object.keys(custom) as ModuleId[]) {
+    if (custom[key]) merged[key] = custom[key];
+  }
+  if (!Object.prototype.hasOwnProperty.call(custom, 'offlineDiksha')) {
+    merged.offlineDiksha = { ...NONE_PERM };
+  }
+  return merged;
 }
 
 /** Does this permission map grant ANY of these actions on the module? */
@@ -337,6 +349,7 @@ const API_MODULE_RULES: { prefix: string; module: ModuleId }[] = [
   { prefix: '/api/donate', module: 'donations' },
   { prefix: '/api/volunteer', module: 'volunteers' },
   { prefix: '/api/mantra-diksha', module: 'mantraDiksha' },
+  { prefix: '/api/offline-diksha', module: 'offlineDiksha' },
   { prefix: '/api/seva-tasks', module: 'sevaBoard' },
   { prefix: '/api/smart-notes', module: 'smartNotes' },
 

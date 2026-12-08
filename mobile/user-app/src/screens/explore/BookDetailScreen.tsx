@@ -12,6 +12,7 @@ import {
   Linking,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,7 @@ export function BookDetailScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
   const { bookId } = route.params as RouteParams;
 
   const [book, setBook] = useState<ExtendedBook | null>(null);
@@ -102,7 +104,7 @@ export function BookDetailScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -232,7 +234,7 @@ export function BookDetailScreen() {
       </ScrollView>
 
       {/* Purchase Button */}
-      <View style={styles.buttonContainer}>
+      <View style={[styles.buttonContainer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <TouchableOpacity
           style={[styles.purchaseButton, !hasPurchaseLink && styles.purchaseButtonDisabled]}
           onPress={handlePurchase}
@@ -259,7 +261,7 @@ export function BookDetailScreen() {
           </LinearGradient>
         </TouchableOpacity>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -307,7 +309,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
     backgroundColor: colors.background.warmWhite,
     borderBottomWidth: 1,

@@ -2,15 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
   Modal,
 } from 'react-native';
-import { Card, Searchbar, ActivityIndicator, IconButton } from 'react-native-paper';
+import { Card, Searchbar, IconButton } from 'react-native-paper';
 import { colors, spacing, borderRadius } from '../../theme';
-import { Avatar, Badge } from '../../components/common';
+import { AppSpinner, Avatar, Badge, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { User } from '../../types';
 
@@ -115,7 +114,7 @@ export function UsersScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading users...</Text>
       </View>
     );
@@ -143,8 +142,9 @@ export function UsersScreen() {
         iconColor={colors.primary.maroon}
       />
 
-      <FlatList
-        data={filteredUsers}
+      <PagedFlatList
+        items={filteredUsers}
+        resetKey={searchQuery}
         keyExtractor={(item) => item._id}
         renderItem={renderUserCard}
         contentContainerStyle={styles.listContent}

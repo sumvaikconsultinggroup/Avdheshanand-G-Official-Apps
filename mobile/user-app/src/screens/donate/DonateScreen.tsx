@@ -426,6 +426,8 @@ export function DonateScreen() {
         style={styles.container}
         contentContainerStyle={{ paddingTop: insets.top, paddingBottom: TAB_BAR_CLEARANCE }}
         showsVerticalScrollIndicator={false}
+        decelerationRate="normal"
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -767,7 +769,7 @@ export function DonateScreen() {
       </ScrollView>
 
       <Modal visible={Boolean(checkoutHtml)} animationType="slide" onRequestClose={() => setCheckoutHtml(null)}>
-        <View style={styles.checkoutModal}>
+        <View style={[styles.checkoutModal, { paddingTop: insets.top + spacing.sm }]}>
           <View style={styles.checkoutHeader}>
             <Text style={styles.checkoutTitle}>{t('donate.checkoutTitle')}</Text>
             <TouchableOpacity onPress={() => setCheckoutHtml(null)}>
@@ -1173,7 +1175,6 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     backgroundColor: colors.background.warmWhite,
   },
   checkoutHeader: {
-    paddingTop: spacing.xxl,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
     flexDirection: 'row',

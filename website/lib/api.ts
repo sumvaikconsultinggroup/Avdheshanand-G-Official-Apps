@@ -68,6 +68,7 @@ async function request<T = any>(
 
   for (const baseUrl of bases) {
     try {
+      const isFormData = typeof FormData !== 'undefined' && data instanceof FormData;
       const response = await axios.request<T>({
         ...config,
         method,
@@ -76,7 +77,7 @@ async function request<T = any>(
         baseURL: `${baseUrl}/api`,
         timeout: config?.timeout ?? 12000,
         headers: {
-          'Content-Type': 'application/json',
+          ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
           ...(config?.headers || {}),
         },
       });

@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import { SectionHeading } from '../ui/SectionHeading';
-import { Calendar, MapPin, ArrowRight, Users, Loader2 } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight, Users, Loader2, Clock } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import api from '../../lib/api';
@@ -42,17 +42,22 @@ const fallbackEvents = [
 interface EventItem {
   _id?: string;
   id?: string | number;
-  title: string;
+  title?: string;
+  eventName?: string;
   date?: string;
+  eventDate?: string;
   startDate?: string;
   time?: string;
   startTime?: string;
   endTime?: string;
   location?: string;
+  eventLocation?: string;
   venue?: string;
   description?: string;
+  eventImage?: string;
   attendees?: string;
   attendeeCount?: number;
+  registeredUsers?: unknown[];
 }
 
 interface EventsProps {
@@ -92,17 +97,22 @@ export function Events({ events: propEvents }: EventsProps) {
       .finally(() => setLoading(false));
   }, [propEvents]);
 
+  const getTitle = (event: EventItem) => event.title || event.eventName || 'Upcoming Event';
+
   const formatDate = (event: EventItem) => {
     if (event.date) return event.date;
-    if (event.startDate) {
+    const rawDate = event.eventDate || event.startDate;
+    if (rawDate) {
       try {
-        return new Date(event.startDate).toLocaleDateString('en-US', {
+        const parsed = new Date(rawDate);
+        if (Number.isNaN(parsed.getTime())) return rawDate;
+        return parsed.toLocaleDateString('en-US', {
           month: 'long',
           day: 'numeric',
           year: 'numeric',
         });
       } catch {
-        return event.startDate;
+        return rawDate;
       }
     }
     return 'TBD';
@@ -118,19 +128,21 @@ export function Events({ events: propEvents }: EventsProps) {
   };
 
   const getLocation = (event: EventItem) => {
-    return event.location || event.venue || 'TBD';
+    return event.location || event.eventLocation || event.venue || 'TBD';
   };
 
   const getAttendees = (event: EventItem) => {
     if (event.attendees) return event.attendees;
     if (event.attendeeCount) return `${event.attendeeCount}+`;
+    if (event.registeredUsers?.length) return `${event.registeredUsers.length}`;
     return '';
   };
 
   return (
-    <section id="events" className="section-padding bg-temple-warm">
+    <section id="events" className="section-padding grain relative overflow-hidden border-y border-[var(--line-soft)] bg-[var(--bg-sunken)]/50">
       <div className="container-custom">
         <SectionHeading
+          eyebrow="Gatherings"
           title={t('upcomingEvents')}
           subtitle={t('hero.subtitle')}
         />
@@ -138,68 +150,64 @@ export function Events({ events: propEvents }: EventsProps) {
         {/* Loading State */}
         {loading && (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-12 h-12 text-spiritual-saffron animate-spin mb-4" />
-            <p className="text-spiritual-warmGray font-body">{tCommon('loading')}</p>
+            <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+            <p className="text-sm text-[var(--text-soft)]">{tCommon('loading')}</p>
           </div>
         )}
 
         {/* Empty State */}
         {!loading && events.length === 0 && (
-          <div className="text-center py-20">
-            <Calendar className="w-16 h-16 text-gold-400 mx-auto mb-4" />
-            <h3 className="font-display text-2xl text-spiritual-maroon mb-2">{t('noEvents')}</h3>
-            <p className="text-spiritual-warmGray"></p>
+          <div className="py-20 text-center">
+            <Calendar className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+            <h3 className="font-display text-2xl text-[var(--text-strong)]">{t('noEvents')}</h3>
           </div>
         )}
 
         {/* Events Grid */}
         {!loading && events.length > 0 && (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {events.map((event, index) => (
-              <motion.div
+              <motion.article
                 key={event._id || event.id || index}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1, duration: 0.6 }}
-                className="card-temple p-6 flex flex-col bg-spiritual-cream hover:shadow-glow transition-all duration-300"
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ delay: (index % 3) * 0.1, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                className="card-editorial group flex flex-col p-7"
               >
-                {/* Date Badge with Mandala Circle */}
-                <div className="flex items-center gap-4 mb-5">
-                  <div className="relative">
-                    {/* Decorative mandala ring */}
-                    <div className="absolute inset-0 rounded-full border-2 border-gold-400/30 animate-pulse-soft" />
-                    <div className="w-14 h-14 rounded-full bg-gradient-to-br from-spiritual-saffron to-primary-600 flex items-center justify-center text-white shadow-warm">
-                      <Calendar className="w-6 h-6" />
-                    </div>
-                  </div>
+                {/* Date line */}
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--line-soft)] pb-5">
                   <div>
-                    <p className="font-display text-spiritual-maroon">{formatDate(event)}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--brand-gold)]">
+                      {formatDate(event)}
+                    </p>
                     {formatTime(event) && (
-                      <p className="text-sm text-spiritual-warmGray">{formatTime(event)}</p>
+                      <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-[var(--text-soft)]">
+                        <Clock className="h-3 w-3" />
+                        {formatTime(event)}
+                      </p>
                     )}
                   </div>
+                  <Calendar className="h-5 w-5 text-[var(--brand-gold)]/70" />
                 </div>
 
-                {/* Title */}
-                <h3 className="font-display text-xl text-spiritual-maroon mb-3">
-                  {event.title}
+                {/* Title + description */}
+                <h3 className="mt-5 font-display text-[1.35rem] leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)]">
+                  {getTitle(event)}
                 </h3>
-
-                {/* Description */}
-                <p className="text-spiritual-warmGray text-sm mb-4 flex-grow font-body">
+                <p className="mt-3 flex-grow text-sm leading-relaxed text-[var(--text-body)]">
                   {event.description || ''}
                 </p>
 
-                {/* Location & Attendees */}
-                <div className="flex items-center justify-between text-sm text-spiritual-warmGray mb-5 pb-4 border-b border-gold-400/20">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-spiritual-saffron" />
+                {/* Meta */}
+                <div className="mt-6 flex items-center justify-between text-xs text-[var(--text-soft)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
                     {getLocation(event)}
                   </span>
                   {getAttendees(event) && (
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-gold-500" />
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
                       {getAttendees(event)}
                     </span>
                   )}
@@ -208,12 +216,12 @@ export function Events({ events: propEvents }: EventsProps) {
                 {/* CTA */}
                 <Link
                   href="/schedule"
-                  className="btn-gold w-full justify-center group"
+                  className="link-underline mt-6 inline-flex items-center gap-2 self-start text-sm font-semibold text-[var(--brand-maroon)]"
                 >
                   {t('registerNow')}
-                  <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
-              </motion.div>
+              </motion.article>
             ))}
           </div>
         )}
@@ -224,11 +232,12 @@ export function Events({ events: propEvents }: EventsProps) {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-center mt-12"
+            transition={{ duration: 0.7 }}
+            className="mt-14 text-center"
           >
             <Link href="/schedule" className="btn-primary">
               {tCommon('viewAll')} {t('upcomingEvents')}
-              <ArrowRight className="w-5 h-5 ml-2" />
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </motion.div>
         )}

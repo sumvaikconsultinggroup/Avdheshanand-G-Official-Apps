@@ -11,12 +11,14 @@ import {
   Dimensions,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { spacing, borderRadius, shadows, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
+import { useAuth } from '../../context/AuthContext';
 import { Event } from '../../types';
 
 const { width } = Dimensions.get('window');
@@ -27,9 +29,11 @@ interface RouteParams {
 
 export function EventDetailScreen() {
   const route = useRoute();
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { user, isAuthenticated } = useAuth();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { eventId } = route.params as RouteParams;
 
@@ -40,13 +44,16 @@ export function EventDetailScreen() {
 
   useEffect(() => {
     fetchEventDetails();
-  }, [eventId]);
+  }, [eventId, user?._id]);
 
   const fetchEventDetails = async () => {
     try {
       const response = await api.get(`/events/${eventId}`);
       setEvent(response.data);
-      setIsRegistered(response.data.registeredUsers?.includes(eventId) || false);
+      const registered = (response.data.registeredUsers || []).some(
+        (id: string) => String(id) === String(user?._id)
+      );
+      setIsRegistered(registered);
     } catch (error) {
       console.error('Error fetching event details:', error);
       Alert.alert(t('common.error'), t('details.event.loadFailed'));
@@ -58,9 +65,21 @@ export function EventDetailScreen() {
   const handleRegister = async () => {
     if (isRegistered) return;
 
+    if (!isAuthenticated || !user?._id) {
+      Alert.alert(
+        t('details.event.registrationFailedTitle'),
+        t('auth.errors.loginRequired', { defaultValue: 'Please sign in to register for this event.' }),
+        [
+          { text: t('common.cancel', { defaultValue: 'Cancel' }), style: 'cancel' },
+          { text: t('auth.signIn'), onPress: () => navigation.navigate('Login') },
+        ]
+      );
+      return;
+    }
+
     setRegistering(true);
     try {
-      await api.post('/event-registration/register', { eventId });
+      await api.post('/event-registration/register', { eventId, userId: user._id });
       setIsRegistered(true);
       Alert.alert(
         t('details.event.registrationSuccessTitle'),
@@ -132,7 +151,7 @@ export function EventDetailScreen() {
           )}
           {/* Back Button Overlay */}
           <TouchableOpacity
-            style={styles.backButtonOverlay}
+            style={[styles.backButtonOverlay, { top: insets.top + spacing.sm }]}
             onPress={() => navigation.goBack()}
           >
             <Icon name="arrow-left" size={24} color={colors.text.white} />
@@ -199,7 +218,7 @@ export function EventDetailScreen() {
       </ScrollView>
 
       {/* Register Button */}
-      <View style={styles.buttonContainer}>
+      <View style={[styles.buttonContainer, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
         <TouchableOpacity
           style={[
             styles.registerButton,

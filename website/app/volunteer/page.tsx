@@ -2,11 +2,8 @@
 
 import { motion } from 'framer-motion';
 import {
-  Award,
   Calendar,
   CheckCircle,
-  Globe,
-  Heart,
   Loader2,
   MapPin,
   Send,
@@ -44,208 +41,271 @@ const volunteerAreas = [
 ];
 
 const impactStats = [
-  { value: '5,000+', label: 'Active Volunteers', icon: Users },
-  { value: '100+', label: 'Events Organized', icon: Calendar },
-  { value: '50+', label: 'Cities Reached', icon: Globe },
-  { value: '50,000+', label: 'Lives Touched', icon: Heart },
+  { value: '5,000+', label: 'Active Volunteers' },
+  { value: '100+', label: 'Events Organized' },
+  { value: '50+', label: 'Cities Reached' },
+  { value: '50,000+', label: 'Lives Touched' },
 ];
 
 interface FormData {
-  name: string;
+  fullName: string;
   email: string;
   phone: string;
-  areaOfInterest: string;
+  age: string;
+  occupationType: string;
+  occupation: string;
+  skills: string[];
   availability: string[];
-  message: string;
+  motivation: string;
+  consent: boolean;
 }
+
+const OCCUPATION_TYPES = [
+  { value: 'student', label: 'Student' },
+  { value: 'employed', label: 'Employed' },
+  { value: 'self-employed', label: 'Self-Employed' },
+  { value: 'homemaker', label: 'Homemaker' },
+  { value: 'retired', label: 'Retired' },
+  { value: 'unemployed', label: 'Not Working' },
+];
+
+const SKILL_OPTIONS = [
+  'Event Support',
+  'Hospitality',
+  'Teaching',
+  'Medical / First Aid',
+  'Media & Content',
+  'Cooking / Annadan',
+  'Technology',
+  'Coordination',
+];
+
+const emptyForm: FormData = {
+  fullName: '',
+  email: '',
+  phone: '',
+  age: '',
+  occupationType: '',
+  occupation: '',
+  skills: [],
+  availability: [],
+  motivation: '',
+  consent: false,
+};
+
+const fieldLabel =
+  'mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]';
+const fieldInput =
+  'w-full border-0 border-b border-[var(--line-strong)] bg-transparent px-0 py-3 text-[15px] text-[var(--text-strong)] placeholder:text-[var(--text-faint)] transition-colors duration-300 focus:border-[var(--brand-gold)] focus:outline-none focus:ring-0 disabled:opacity-50';
 
 export default function VolunteerPage() {
   const { t } = useTranslation('volunteer');
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    phone: '',
-    areaOfInterest: '',
-    availability: [],
-    message: '',
-  });
+  const [formData, setFormData] = useState<FormData>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = useState('');
 
-  const handleAvailabilityChange = (option: string) => {
+  const toggleListValue = (field: 'availability' | 'skills', option: string) => {
     setFormData((previous) => ({
       ...previous,
-      availability: previous.availability.includes(option)
-        ? previous.availability.filter((value) => value !== option)
-        : [...previous.availability, option],
+      [field]: previous[field].includes(option)
+        ? previous[field].filter((value) => value !== option)
+        : [...previous[field], option],
     }));
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    // Client-side checks mirroring the backend contract
+    if (formData.motivation.trim().length < 50) {
+      setSubmitStatus('error');
+      setStatusMessage('Please share at least 50 characters about your motivation to serve.');
+      return;
+    }
+    if (formData.skills.length === 0) {
+      setSubmitStatus('error');
+      setStatusMessage('Please select at least one skill or area you can help with.');
+      return;
+    }
+    if (formData.availability.length === 0) {
+      setSubmitStatus('error');
+      setStatusMessage('Please select your availability.');
+      return;
+    }
+    if (!formData.consent) {
+      setSubmitStatus('error');
+      setStatusMessage('Please accept the consent to proceed.');
+      return;
+    }
+
     setSubmitting(true);
     setSubmitStatus('idle');
 
     try {
-      await api.post('/volunteer', formData);
+      const response = await api.post('/volunteer', {
+        ...formData,
+        age: Number(formData.age),
+        motivation: formData.motivation.trim(),
+      });
+      if (response.data?.success === false) {
+        throw new Error(response.data?.message || 'Submission failed');
+      }
       setSubmitStatus('success');
       setStatusMessage('Thank you for your interest in volunteering. Our team will reach out soon.');
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        areaOfInterest: '',
-        availability: [],
-        message: '',
-      });
+      setFormData(emptyForm);
 
       setTimeout(() => {
         setSubmitStatus('idle');
         setStatusMessage('');
-      }, 5000);
-    } catch (error) {
+      }, 6000);
+    } catch (error: unknown) {
       setSubmitStatus('error');
-      setStatusMessage('We could not submit your application right now. Please try again shortly.');
+      const apiMessage =
+        (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setStatusMessage(
+        apiMessage || 'We could not submit your application right now. Please try again shortly.'
+      );
       console.error('Volunteer form error:', error);
-
-      setTimeout(() => {
-        setSubmitStatus('idle');
-        setStatusMessage('');
-      }, 5000);
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         tone="dark"
         eyebrow={t('hero.sanskritTitle')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<Heart className="h-8 w-8" />}
         actions={
           <>
             <a href="#register" className="btn-gold">
               {t('hero.ctaJoin')}
             </a>
-            <a href="#areas" className="btn-ghost rounded-full border border-white/18 px-6 py-3 text-white hover:bg-white/8">
+            <a href="#areas" className="btn-outline-light">
               {t('hero.ctaLearn')}
             </a>
           </>
         }
       />
 
-      <section className="section-padding bg-parchment">
+      {/* Impact — ledger strip */}
+      <section className="border-b border-[var(--line-soft)]">
         <div className="container-custom">
-          <SectionHeading
-            eyebrow="Impact"
-            title="Service at scale, presented with more clarity"
-            subtitle="Instead of decorative overload, the volunteer experience now focuses on credibility, outcomes, and a cleaner path to participation."
-          />
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 divide-x divide-[var(--line-soft)] lg:grid-cols-4">
             {impactStats.map((stat, index) => (
               <motion.div
                 key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: index * 0.05 }}
-                className="rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/92 p-6 text-center shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
+                transition={{ delay: index * 0.07, duration: 0.7 }}
+                className={`px-6 py-10 text-center md:py-14 ${index >= 2 ? 'border-t border-[var(--line-soft)] lg:border-t-0' : ''}`}
               >
-                <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_14px_30px_rgba(181,123,29,0.24)]">
-                  <stat.icon className="h-8 w-8" />
-                </div>
-                <p className="font-display text-3xl text-spiritual-maroon">{stat.value}</p>
-                <p className="mt-2 text-sm uppercase tracking-[0.16em] text-spiritual-warmGray">{stat.label}</p>
+                <p className="font-display text-3xl text-[var(--brand-maroon)] md:text-4xl">
+                  {stat.value}
+                </p>
+                <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-[var(--text-soft)]">
+                  {stat.label}
+                </p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="areas" className="section-padding bg-temple-warm">
+      {/* Areas */}
+      <section id="areas" className="section-padding grain relative">
         <div className="container-custom">
           <SectionHeading
-            eyebrow="Volunteer Areas"
-            title="Ways to serve"
-            subtitle="Each opportunity is now framed as a clear participation path, making it easier to understand where time and energy can help most."
+            eyebrow="Volunteer areas"
+            title="Ways to Serve"
+            subtitle="Each opportunity is a clear participation path — where your time and energy can help most."
           />
           <div className="grid gap-6 lg:grid-cols-3">
             {volunteerAreas.map((area, index) => (
               <motion.article
                 key={area.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.05 }}
-                className="rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/92 p-7 shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ delay: index * 0.08, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                className="card-editorial flex flex-col p-8"
               >
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_12px_28px_rgba(181,123,29,0.24)]">
-                  <area.icon className="h-7 w-7" />
+                <div className="flex items-center justify-between">
+                  <area.icon className="h-5 w-5 text-[var(--brand-gold)]" />
+                  <span className="font-display text-sm tracking-[0.2em] text-[var(--text-faint)]">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                 </div>
-                <h3 className="font-display text-2xl leading-tight text-spiritual-maroon">{area.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-spiritual-warmGray">{area.description}</p>
-                <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-[rgba(128,0,32,0.06)] px-4 py-2 text-sm font-medium text-spiritual-saffron">
-                  <Users className="h-4 w-4" />
+                <h3 className="mt-6 font-display text-2xl leading-snug text-[var(--text-strong)]">
+                  {area.title}
+                </h3>
+                <span className="mt-4 block h-px w-10 bg-[var(--line-gold)]" />
+                <p className="mt-4 flex-1 text-sm leading-relaxed text-[var(--text-body)]">
+                  {area.description}
+                </p>
+                <p className="mt-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--brand-maroon)]">
+                  <Users className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
                   {area.volunteers} volunteers
-                </div>
+                </p>
               </motion.article>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="register" className="section-padding bg-parchment">
-        <div className="container-custom grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-[linear-gradient(180deg,rgba(128,0,32,0.94),rgba(89,8,28,0.96))] p-8 text-white shadow-[0_26px_60px_rgba(45,10,18,0.22)]">
-            <SectionHeading
-              eyebrow="Why Volunteer"
-              title="Seva as lived practice"
-              subtitle="Volunteering is presented here not as a utility task, but as a spiritual offering grounded in humility, care, and participation."
-              align="left"
-            />
-            <div className="space-y-4">
+      {/* Register */}
+      <section id="register" className="border-t border-[var(--line-soft)] bg-[var(--bg-raised)]">
+        <div className="container-custom grid gap-0 lg:grid-cols-[0.9fr,1.1fr]">
+          {/* Why volunteer — night panel */}
+          <div className="bg-night-section grain relative -mx-5 flex flex-col justify-center px-5 py-16 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-14 lg:py-24">
+            <p className="eyebrow text-[var(--brand-gold-bright)]">Why volunteer</p>
+            <h2 className="heading-display mt-5 text-3xl text-[var(--text-inverse)] md:text-4xl">
+              Seva as Lived Practice
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/55">
+              Volunteering here is not a utility task but a spiritual offering grounded in
+              humility, care, and participation.
+            </p>
+            <ul className="mt-9 space-y-5 border-t border-white/10 pt-8 text-sm leading-relaxed text-white/60">
               {[
                 'Serve devotees, communities, and ashram initiatives with presence and dignity.',
                 'Learn directly through participation in dharmic and humanitarian work.',
                 'Offer time, attention, and skills where they can create measurable impact.',
               ].map((point) => (
-                <div key={point} className="rounded-[20px] border border-white/10 bg-white/8 px-5 py-4 text-sm leading-relaxed text-gold-50/78">
+                <li key={point} className="flex gap-3.5">
+                  <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--brand-gold-bright)]" />
                   {point}
-                </div>
+                </li>
               ))}
-            </div>
-            <div className="mt-8 rounded-[22px] border border-white/10 bg-white/8 p-5">
-              <div className="mb-2 flex items-center gap-2 text-gold-200">
-                <Award className="h-5 w-5" />
-                <span className="text-xs font-semibold uppercase tracking-[0.28em]">Reflection</span>
-              </div>
-              <p className="font-spiritual text-2xl leading-relaxed text-white">
-                “Seva is not only action. It is a way of softening the ego and widening the heart.”
+            </ul>
+            <blockquote className="mt-10 border-l border-[#c99b3f]/50 pl-6">
+              <p className="font-spiritual text-xl italic leading-relaxed text-[#ecd9ae]">
+                &ldquo;Seva is not only action. It is a way of softening the ego and widening the heart.&rdquo;
               </p>
-            </div>
+            </blockquote>
           </div>
 
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/92 p-8 shadow-[0_20px_48px_rgba(60,34,12,0.08)] md:p-10">
-            <SectionHeading
-              eyebrow="Application"
-              title={t('register.title')}
-              subtitle={t('register.subtitle')}
-              align="left"
-            />
+          {/* Application form */}
+          <div className="py-16 lg:py-24 lg:pl-16">
+            <p className="eyebrow">Application</p>
+            <h2 className="heading-display mt-5 text-3xl">{t('register.title')}</h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--text-soft)]">
+              {t('register.subtitle')}
+            </p>
 
             {submitStatus === 'success' && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-6 flex items-start gap-3 rounded-[20px] border border-green-200 bg-green-50 px-4 py-4"
+                className="mt-7 flex items-start gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-4 py-3.5"
               >
-                <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-green-600" />
-                <p className="text-sm text-green-800">{statusMessage}</p>
+                <CheckCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600" />
+                <p className="text-sm text-emerald-800">{statusMessage}</p>
               </motion.div>
             )}
 
@@ -253,110 +313,209 @@ export default function VolunteerPage() {
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-6 flex items-start gap-3 rounded-[20px] border border-red-200 bg-red-50 px-4 py-4"
+                className="mt-7 flex items-start gap-3 rounded-xl border border-red-200/70 bg-red-50/80 px-4 py-3.5"
               >
                 <XCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
                 <p className="text-sm text-red-800">{statusMessage}</p>
               </motion.div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid gap-4 md:grid-cols-2">
+            <form onSubmit={handleSubmit} className="mt-9 space-y-7">
+              <div className="grid gap-7 md:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-spiritual-maroon">{t('register.fullName')}</label>
+                  <label className={fieldLabel}>{t('register.fullName')}</label>
                   <input
                     type="text"
                     placeholder="Your name"
-                    value={formData.name}
-                    onChange={(event) => setFormData({ ...formData, name: event.target.value })}
-                    className="w-full rounded-[20px] border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.32)] focus:bg-white"
+                    value={formData.fullName}
+                    onChange={(event) => setFormData({ ...formData, fullName: event.target.value })}
+                    className={fieldInput}
                     required
                     disabled={submitting}
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-spiritual-maroon">{t('register.emailAddress')}</label>
+                  <label className={fieldLabel}>{t('register.emailAddress')}</label>
                   <input
                     type="email"
                     placeholder="you@example.com"
                     value={formData.email}
                     onChange={(event) => setFormData({ ...formData, email: event.target.value })}
-                    className="w-full rounded-[20px] border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.32)] focus:bg-white"
+                    className={fieldInput}
                     required
                     disabled={submitting}
                   />
                 </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-spiritual-maroon">{t('register.phoneNumber')}</label>
-                <input
-                  type="tel"
-                  placeholder="+91 XXXXX XXXXX"
-                  value={formData.phone}
-                  onChange={(event) => setFormData({ ...formData, phone: event.target.value })}
-                  className="w-full rounded-[20px] border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.32)] focus:bg-white"
-                  disabled={submitting}
-                />
+              <div className="grid gap-7 md:grid-cols-2">
+                <div>
+                  <label className={fieldLabel}>{t('register.phoneNumber')}</label>
+                  <input
+                    type="tel"
+                    placeholder="+91 XXXXX XXXXX"
+                    value={formData.phone}
+                    onChange={(event) => setFormData({ ...formData, phone: event.target.value })}
+                    className={fieldInput}
+                    required
+                    disabled={submitting}
+                  />
+                </div>
+                <div>
+                  <label className={fieldLabel}>Age</label>
+                  <input
+                    type="number"
+                    min={18}
+                    max={100}
+                    placeholder="Must be 18 or above"
+                    value={formData.age}
+                    onChange={(event) => setFormData({ ...formData, age: event.target.value })}
+                    className={fieldInput}
+                    required
+                    disabled={submitting}
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-spiritual-maroon">Area of Interest</label>
-                <select
-                  value={formData.areaOfInterest}
-                  onChange={(event) => setFormData({ ...formData, areaOfInterest: event.target.value })}
-                  className="w-full rounded-[20px] border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.32)] focus:bg-white"
-                  disabled={submitting}
-                >
-                  <option value="">Select your preferred area</option>
-                  <option value="events">Event Support</option>
-                  <option value="community">Community Service</option>
-                  <option value="ashram">Ashram Activities</option>
-                  <option value="all">All Areas</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-spiritual-maroon">Availability</label>
-                <div className="flex flex-wrap gap-3">
-                  {['Weekdays', 'Weekends', 'Flexible'].map((option) => (
-                    <label
-                      key={option}
-                      className="inline-flex items-center gap-2 rounded-full border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-2.5 text-sm text-spiritual-warmGray"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={formData.availability.includes(option)}
-                        onChange={() => handleAvailabilityChange(option)}
-                        disabled={submitting}
-                      />
-                      {option}
-                    </label>
-                  ))}
+              <div className="grid gap-7 md:grid-cols-2">
+                <div>
+                  <label className={fieldLabel}>Occupation type</label>
+                  <select
+                    value={formData.occupationType}
+                    onChange={(event) => setFormData({ ...formData, occupationType: event.target.value })}
+                    className={`${fieldInput} cursor-pointer`}
+                    required
+                    disabled={submitting}
+                  >
+                    <option value="">Select occupation type</option>
+                    {OCCUPATION_TYPES.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={fieldLabel}>
+                    Occupation <span className="normal-case tracking-normal">(if working)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Teacher, Engineer"
+                    value={formData.occupation}
+                    onChange={(event) => setFormData({ ...formData, occupation: event.target.value })}
+                    className={fieldInput}
+                    disabled={submitting}
+                  />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-spiritual-maroon">Tell Us About Yourself</label>
+                <label className={fieldLabel}>Skills &amp; areas you can help with</label>
+                <div className="mt-2 flex flex-wrap gap-2.5">
+                  {SKILL_OPTIONS.map((option) => {
+                    const checked = formData.skills.includes(option);
+                    return (
+                      <label
+                        key={option}
+                        className={`cursor-pointer rounded-full border px-4 py-2 text-[13px] font-medium transition-all duration-300 ${
+                          checked
+                            ? 'border-[var(--brand-maroon)] bg-[var(--brand-maroon)] text-[#f4ead8]'
+                            : 'border-[var(--line-strong)] text-[var(--text-body)] hover:border-[var(--brand-gold)]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={checked}
+                          onChange={() => toggleListValue('skills', option)}
+                          disabled={submitting}
+                        />
+                        {option}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className={fieldLabel}>Availability</label>
+                <div className="mt-2 flex flex-wrap gap-2.5">
+                  {['Weekdays', 'Weekends', 'Flexible'].map((option) => {
+                    const checked = formData.availability.includes(option);
+                    return (
+                      <label
+                        key={option}
+                        className={`cursor-pointer rounded-full border px-5 py-2.5 text-[13px] font-medium transition-all duration-300 ${
+                          checked
+                            ? 'border-[var(--brand-maroon)] bg-[var(--brand-maroon)] text-[#f4ead8]'
+                            : 'border-[var(--line-strong)] text-[var(--text-body)] hover:border-[var(--brand-gold)]'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          checked={checked}
+                          onChange={() => toggleListValue('availability', option)}
+                          disabled={submitting}
+                        />
+                        {option}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className={fieldLabel}>
+                  Your motivation to serve{' '}
+                  <span
+                    className={`normal-case tracking-normal ${
+                      formData.motivation.trim().length >= 50
+                        ? 'text-emerald-600'
+                        : 'text-[var(--text-faint)]'
+                    }`}
+                  >
+                    ({formData.motivation.trim().length}/50 characters minimum)
+                  </span>
+                </label>
                 <textarea
-                  rows={5}
-                  placeholder="Share your motivation to serve and any relevant experience..."
-                  value={formData.message}
-                  onChange={(event) => setFormData({ ...formData, message: event.target.value })}
-                  className="w-full rounded-[20px] border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.32)] focus:bg-white"
+                  rows={4}
+                  placeholder="Share your motivation to serve and any relevant experience (at least 50 characters)..."
+                  value={formData.motivation}
+                  onChange={(event) => setFormData({ ...formData, motivation: event.target.value })}
+                  className={`${fieldInput} resize-none`}
+                  required
                   disabled={submitting}
                 />
               </div>
 
-              <button type="submit" disabled={submitting} className="btn-primary w-full py-4 text-base disabled:opacity-70">
+              <label className="flex items-start gap-3 text-sm leading-relaxed text-[var(--text-body)]">
+                <input
+                  type="checkbox"
+                  checked={formData.consent}
+                  onChange={(event) => setFormData({ ...formData, consent: event.target.checked })}
+                  className="mt-1 h-4 w-4 accent-[#a9812e]"
+                  required
+                  disabled={submitting}
+                />
+                I consent to being contacted by the seva team and to my details being used for
+                volunteer coordination.
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary w-full justify-center py-4 disabled:opacity-60"
+              >
                 {submitting ? (
                   <>
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="h-5 w-5 animate-spin" />
                     {t('register.submitting')}
                   </>
                 ) : (
                   <>
-                    <Send className="mr-2 h-5 w-5" />
+                    <Send className="h-4 w-4" />
                     {t('register.submitApplication')}
                   </>
                 )}

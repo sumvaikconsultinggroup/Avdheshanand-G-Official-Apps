@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader, SurfaceCard } from '../../components/common';
 import { spacing, typography, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
@@ -10,7 +9,6 @@ export function PrivacyPolicyScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
 
   const sections = [
     { title: t('legal.privacy.sections.collect.title'), body: t('legal.privacy.sections.collect.body') },
@@ -22,7 +20,7 @@ export function PrivacyPolicyScreen() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={{ paddingTop: insets.top }}
+      contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
       <ScreenHeader
@@ -51,6 +49,9 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background.parchment,
+  },
+  scrollContent: {
+    paddingBottom: spacing.xxl,
   },
   section: {
     paddingHorizontal: spacing.lg,

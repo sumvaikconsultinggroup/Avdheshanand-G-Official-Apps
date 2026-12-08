@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -13,7 +12,6 @@ import {
 } from 'react-native';
 import {
   Card,
-  ActivityIndicator,
   FAB,
   Portal,
   Modal,
@@ -25,7 +23,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, borderRadius, shadows, gradients } from '../../theme';
-import { Badge } from '../../components/common';
+import { AppSpinner, Badge, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { RoomBooking } from '../../types';
 
@@ -430,7 +428,7 @@ export function RoomBookingScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading rooms...</Text>
       </View>
     );
@@ -449,8 +447,8 @@ export function RoomBookingScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={rooms}
+      <PagedFlatList
+        items={rooms}
         keyExtractor={(item) => item._id}
         renderItem={renderRoomCard}
         contentContainerStyle={styles.listContent}

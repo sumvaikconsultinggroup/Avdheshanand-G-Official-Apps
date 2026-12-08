@@ -1,16 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
   RefreshControl,
   ScrollView,
+  Modal,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
-import { ActivityIndicator, Button, Modal, Portal } from 'react-native-paper';
+import { Button } from 'react-native-paper';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import api from '../../services/api';
 import { ContactMessage } from '../../types';
@@ -19,12 +21,15 @@ import {
   AdminHero,
   AdminMetricCard,
   AdminPill,
+  PagedFlatList,
+  PagedPillRow,
   AdminSectionHeader,
   AdminSurface,
+  AppSpinner,
   Avatar,
   Badge,
 } from '../../components/common';
-import { borderRadius, colors, shadows, spacing, typography } from '../../theme';
+import { borderRadius, colors, spacing, typography } from '../../theme';
 
 type MessageFilter = 'all' | 'new' | 'in_review' | 'responded' | 'archived';
 
@@ -52,6 +57,7 @@ const STATUS_ICONS: Record<Exclude<MessageFilter, 'all'>, string> = {
 };
 
 export function MessagesScreen() {
+  const { height } = useWindowDimensions();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -182,7 +188,7 @@ export function MessagesScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading prayer requests...</Text>
       </View>
     );
@@ -190,8 +196,9 @@ export function MessagesScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={filteredMessages}
+      <PagedFlatList
+        items={filteredMessages}
+        resetKey={filter}
         keyExtractor={(item) => item._id}
         refreshControl={
           <RefreshControl
@@ -220,7 +227,7 @@ export function MessagesScreen() {
               title="Inbox"
               subtitle="Filter by status and open any request to assign or respond."
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <PagedPillRow style={styles.pillShelf}>
               {FILTERS.map((item) => (
                 <AdminPill
                   key={item}
@@ -229,7 +236,7 @@ export function MessagesScreen() {
                   onPress={() => setFilter(item)}
                 />
               ))}
-            </ScrollView>
+            </PagedPillRow>
           </View>
         }
         ListEmptyComponent={
@@ -256,6 +263,7 @@ export function MessagesScreen() {
                     tone={STATUS_COLORS[status]}
                     variant="soft"
                     icon={STATUS_ICONS[status] as never}
+                    style={styles.cardBadge}
                   />
                 </View>
                 <Text style={styles.preview} numberOfLines={3}>{item.message}</Text>
@@ -270,6 +278,7 @@ export function MessagesScreen() {
                       tone={colors.primary.maroon}
                       variant="outline"
                       icon="account-check-outline"
+                      style={styles.footerBadge}
                     />
                   ) : null}
                 </View>
@@ -279,94 +288,117 @@ export function MessagesScreen() {
         }}
       />
 
-      <Portal>
-        <Modal visible={!!selectedMessage} onDismiss={() => setSelectedMessage(null)} contentContainerStyle={styles.modalContainer}>
+      <Modal
+        visible={!!selectedMessage}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setSelectedMessage(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setSelectedMessage(null)} accessibilityRole="button" accessibilityLabel="Close prayer" />
           {selectedMessage ? (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <Text style={styles.modalTitle}>{selectedMessage.fullName}</Text>
-              <Text style={styles.modalMeta}>{selectedMessage.email}</Text>
-              {selectedMessage.phone ? <Text style={styles.modalMeta}>{selectedMessage.phone}</Text> : null}
-              <Text style={styles.modalMeta}>{formatDate(selectedMessage.createdAt)}</Text>
-
-              {selectedMessage.subject ? (
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>Subject</Text>
-                  <Text style={styles.sectionValue}>{selectedMessage.subject}</Text>
+            <View style={[styles.modalCard, { maxHeight: height * 0.86 }]}>
+              <View style={styles.modalHeader}>
+                <View style={styles.modalHeading}>
+                  <Text style={styles.modalTitle}>{selectedMessage.fullName}</Text>
+                  <Text style={styles.modalMeta}>{selectedMessage.email}</Text>
+                  {selectedMessage.phone ? <Text style={styles.modalMeta}>{selectedMessage.phone}</Text> : null}
+                  <Text style={styles.modalMeta}>{formatDate(selectedMessage.createdAt)}</Text>
                 </View>
-              ) : null}
-
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Prayer request</Text>
-                <Text style={styles.sectionValue}>{selectedMessage.message}</Text>
+                <TouchableOpacity
+                  style={styles.modalClose}
+                  onPress={() => setSelectedMessage(null)}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close"
+                >
+                  <Icon name="close" size={20} color={colors.text.primary} />
+                </TouchableOpacity>
               </View>
 
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.statusRow}>
-                {(['new', 'in_review', 'responded'] as const).map((item) => (
-                  <AdminPill
-                    key={item}
-                    label={STATUS_LABELS[item]}
-                    selected={(selectedMessage.status || 'new') === item}
-                    onPress={() => persistMessage(item)}
+              <ScrollView
+                style={styles.modalScroll}
+                contentContainerStyle={styles.modalScrollContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {selectedMessage.subject ? (
+                  <View style={styles.section}>
+                    <Text style={styles.sectionLabel}>Subject</Text>
+                    <Text style={styles.sectionValue}>{selectedMessage.subject}</Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>Prayer request</Text>
+                  <Text style={styles.sectionValue}>{selectedMessage.message}</Text>
+                </View>
+
+                <Text style={styles.sectionLabel}>Status</Text>
+                <View style={styles.statusWrap}>
+                  {(['new', 'in_review', 'responded'] as const).map((item) => (
+                    <AdminPill
+                      key={item}
+                      label={STATUS_LABELS[item]}
+                      selected={(selectedMessage.status || 'new') === item}
+                      onPress={() => persistMessage(item)}
+                    />
+                  ))}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>Assigned to</Text>
+                  <TextInput
+                    value={assignedToName}
+                    onChangeText={setAssignedToName}
+                    placeholder="Enter team member name"
+                    style={styles.input}
+                    placeholderTextColor={colors.text.secondary}
                   />
-                ))}
-              </ScrollView>
+                </View>
 
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Assigned to</Text>
-                <TextInput
-                  value={assignedToName}
-                  onChangeText={setAssignedToName}
-                  placeholder="Enter team member name"
-                  style={styles.input}
-                  placeholderTextColor={colors.text.secondary}
-                />
-              </View>
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>Internal notes</Text>
+                  <TextInput
+                    value={internalNotes}
+                    onChangeText={setInternalNotes}
+                    placeholder="Add context, follow-up, or next step"
+                    style={[styles.input, styles.multilineInput]}
+                    multiline
+                    placeholderTextColor={colors.text.secondary}
+                  />
+                </View>
 
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Internal notes</Text>
-                <TextInput
-                  value={internalNotes}
-                  onChangeText={setInternalNotes}
-                  placeholder="Add context, follow-up, or next step"
-                  style={[styles.input, styles.multilineInput]}
-                  multiline
-                  placeholderTextColor={colors.text.secondary}
-                />
-              </View>
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>Response to devotee</Text>
+                  <TextInput
+                    value={responseText}
+                    onChangeText={setResponseText}
+                    placeholder="Type the reply that should go on email"
+                    style={[styles.input, styles.multilineInput]}
+                    multiline
+                    placeholderTextColor={colors.text.secondary}
+                  />
+                </View>
 
-              <View style={styles.section}>
-                <Text style={styles.sectionLabel}>Response to devotee</Text>
-                <TextInput
-                  value={responseText}
-                  onChangeText={setResponseText}
-                  placeholder="Type the reply that should go on email"
-                  style={[styles.input, styles.multilineInput]}
-                  multiline
-                  placeholderTextColor={colors.text.secondary}
-                />
-              </View>
+                <View style={styles.actionRow}>
+                  <Button mode="outlined" onPress={() => persistMessage(undefined, false)} disabled={saving} style={styles.actionButton}>
+                    Save
+                  </Button>
+                  <Button mode="contained" onPress={() => persistMessage('responded', true)} loading={saving} style={styles.actionButton}>
+                    Send Reply
+                  </Button>
+                </View>
 
-              <View style={styles.actionRow}>
-                <Button mode="outlined" onPress={() => persistMessage(undefined, false)} disabled={saving}>
-                  Save
-                </Button>
-                <Button mode="contained" onPress={() => persistMessage('responded', true)} loading={saving}>
-                  Send Reply
-                </Button>
-              </View>
-
-              <View style={styles.secondaryActions}>
-                <Button mode="text" textColor={colors.text.secondary} onPress={() => setSelectedMessage(null)}>
-                  Close
-                </Button>
                 <Button mode="text" textColor={colors.status.error} onPress={() => archiveMessage(selectedMessage)}>
                   Archive
                 </Button>
-              </View>
-            </ScrollView>
+              </ScrollView>
+            </View>
           ) : null}
-        </Modal>
-      </Portal>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -375,7 +407,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background.parchment },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background.parchment },
   loadingText: { marginTop: spacing.md, color: colors.text.secondary },
-  content: { padding: spacing.md, paddingBottom: spacing.xxl },
+  content: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xxl,
+  },
   metricGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -383,37 +419,93 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.lg,
   },
-  filterRow: { gap: spacing.sm, paddingBottom: spacing.md, marginBottom: spacing.sm },
+  pillShelf: {
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
+  },
   card: {
     marginBottom: spacing.md,
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.background.warmWhite,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    padding: spacing.lg,
-    ...shadows.soft,
   },
-  cardTopRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  cardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  cardBadge: {
+    marginLeft: spacing.xs,
+    flexShrink: 0,
+  },
+  footerBadge: {
+    marginLeft: spacing.sm,
+    flexShrink: 0,
+  },
   messageCopy: { flex: 1 },
   name: { ...typography.titleSm, color: colors.text.primary },
   metaText: { ...typography.bodySm, color: colors.text.secondary, flexShrink: 1 },
-  subject: { marginTop: 2, color: colors.primary.maroon, fontWeight: '600' },
+  subject: { marginTop: spacing.xs, color: colors.primary.maroon, fontWeight: '600' },
   preview: { ...typography.body, color: colors.text.primary, marginTop: spacing.md },
-  footerRow: { marginTop: spacing.md, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  footerMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
-  modalContainer: {
-    backgroundColor: colors.background.warmWhite,
-    margin: spacing.md,
-    padding: spacing.lg,
-    borderRadius: borderRadius.xl,
-    maxHeight: '88%',
+  footerRow: {
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.md,
   },
-  modalTitle: { ...typography.titleLg, color: colors.primary.maroon },
-  modalMeta: { marginTop: 4, color: colors.text.secondary },
+  footerMeta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(47, 21, 5, 0.46)',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
+  modalCard: {
+    backgroundColor: colors.background.warmWhite,
+    borderRadius: borderRadius.xl,
+    borderWidth: 1,
+    borderColor: colors.border.gold as string,
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border.gold as string,
+  },
+  modalHeading: {
+    flex: 1,
+  },
+  modalClose: {
+    width: 36,
+    height: 36,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background.parchment,
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  modalScrollContent: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+  },
+  modalTitle: { ...typography.title, color: colors.primary.maroon },
+  modalMeta: { marginTop: spacing.xs, color: colors.text.secondary },
   section: { marginTop: spacing.lg },
-  sectionLabel: { ...typography.micro, textTransform: 'uppercase', letterSpacing: 0.8, color: colors.text.secondary, marginBottom: spacing.xs },
+  sectionLabel: { ...typography.micro, textTransform: 'uppercase', letterSpacing: 0.8, color: colors.text.secondary, marginBottom: spacing.sm },
   sectionValue: { ...typography.body, color: colors.text.primary },
-  statusRow: { gap: spacing.sm, marginTop: spacing.lg },
+  statusWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
   input: {
     backgroundColor: colors.background.parchment,
     borderRadius: borderRadius.md,
@@ -424,6 +516,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border.gold as string,
   },
   multilineInput: { minHeight: 96, textAlignVertical: 'top' },
-  actionRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xl },
-  secondaryActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.md },
+  actionRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xl },
+  actionButton: { flex: 1 },
 });

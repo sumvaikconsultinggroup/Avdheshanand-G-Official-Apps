@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -13,6 +14,7 @@ import {
 } from '../../components/common';
 import type { ModuleId } from '../../context/PermissionContext';
 import { borderRadius, colors, spacing, typography, TAB_BAR_CLEARANCE } from '../../theme';
+import { isAssignedToAdmin } from '../../utils/assignedToMe';
 
 interface StatCard {
   title: string;
@@ -29,6 +31,13 @@ interface DashboardSnapshot {
   appointments: number;
   smartNotes: number;
   sevaTasks: number;
+}
+
+interface MyAssignment {
+  id: string;
+  title: string;
+  detail: string;
+  route: string;
 }
 
 interface FocusCard {
@@ -52,6 +61,7 @@ export function DashboardScreen({ navigation }: any) {
   const { admin, logout } = useAuth();
   const { role, canAccessModule } = usePermissions();
   const { t } = useI18n();
+  const homeTitle = t('admin.welcome', { name: admin?.username || admin?.name || t('common.admin') });
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<StatCard[]>([
     {
@@ -88,6 +98,12 @@ export function DashboardScreen({ navigation }: any) {
     },
   ]);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot>(DEFAULT_SNAPSHOT);
+  const [myAssignments, setMyAssignments] = useState<MyAssignment[]>([]);
+
+  const countRecords = (data: unknown) => {
+    if (!Array.isArray(data)) return 0;
+    return data.filter((item) => item && typeof item === 'object' && (item as { isDeleted?: boolean }).isDeleted !== true).length;
+  };
 
   const fetchOverview = useCallback(async () => {
     try {
@@ -108,38 +124,58 @@ export function DashboardScreen({ navigation }: any) {
         current.map((stat, index) => {
           const response = topLevelResponses[index];
           if (response.status === 'fulfilled') {
-            const data = response.value.data;
             return {
               ...stat,
-              value: Array.isArray(data) ? data.length : 0,
+              value: countRecords(response.value.data),
             };
           }
           return stat;
         }),
       );
 
-      const countFulfilled = (result: PromiseSettledResult<any>) =>
+      const listFrom = (result: PromiseSettledResult<any>) =>
         result.status === 'fulfilled' && Array.isArray(result.value.data) ? result.value.data : [];
 
-      const messageItems = countFulfilled(messagesRes);
-      const appointmentItems = countFulfilled(appointmentsRes);
-      const noteItems = countFulfilled(notesRes);
-      const sevaItems = countFulfilled(sevaRes);
+      const messageItems = listFrom(messagesRes);
+      const appointmentItems = listFrom(appointmentsRes);
+      const noteItems = listFrom(notesRes);
+      const sevaItems = listFrom(sevaRes);
+      const activeSeva = ['open', 'assigned', 'in_progress', 'blocked'];
 
       setSnapshot({
         prayerRequests: messageItems.filter((item: any) => (item.status || 'new') === 'new').length,
         appointments: appointmentItems.filter((item: any) => item.status === 'Pending').length,
         smartNotes: noteItems.filter((item: any) => item.assignmentStatus !== 'completed').length,
-        sevaTasks: sevaItems.filter((item: any) => ['todo', 'in_progress', 'assigned'].includes(item.status)).length,
+        sevaTasks: sevaItems.filter((item: any) => activeSeva.includes(item.status)).length,
       });
+
+      const mineNotes: MyAssignment[] = noteItems
+        .filter((item: any) => isAssignedToAdmin(item, admin) && item.assignmentStatus !== 'completed')
+        .map((item: any) => ({
+          id: `note-${item._id}`,
+          title: item.title || 'Smart note',
+          detail: `Smart note · ${(item.assignmentStatus || 'assigned').replace('_', ' ')}`,
+          route: 'SmartNotes',
+        }));
+      const mineTasks: MyAssignment[] = sevaItems
+        .filter((item: any) => isAssignedToAdmin(item, admin) && item.status !== 'completed')
+        .map((item: any) => ({
+          id: `seva-${item._id}`,
+          title: item.title || 'Seva task',
+          detail: `Seva board · ${(item.status || 'assigned').replace('_', ' ')}`,
+          route: 'SevaBoardStack',
+        }));
+      setMyAssignments([...mineNotes, ...mineTasks]);
     } catch {
       // Keep dashboard resilient if a slice fails.
     }
-  }, []);
+  }, [admin]);
 
-  useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchOverview();
+    }, [fetchOverview]),
+  );
 
   useEffect(() => {
     setStats((current) => [
@@ -198,6 +234,24 @@ export function DashboardScreen({ navigation }: any) {
     [snapshot],
   );
 
+  const openRoute = (route: string) => {
+    const names = navigation.getState?.()?.routeNames ?? [];
+    if (names.includes(route)) {
+      navigation.navigate(route);
+      return;
+    }
+    let parent = navigation.getParent?.();
+    while (parent) {
+      const parentNames = parent.getState?.()?.routeNames ?? [];
+      if (parentNames.includes(route)) {
+        parent.navigate(route);
+        return;
+      }
+      parent = parent.getParent?.();
+    }
+    navigation.navigate(route);
+  };
+
   const quickActions = [
     { label: 'Create event', subtitle: 'Add a public event quickly', route: 'Events', icon: 'calendar-plus' },
     { label: 'Send broadcast', subtitle: 'Push an urgent update', route: 'BroadcasterStack', icon: 'bullhorn-outline' },
@@ -220,8 +274,8 @@ export function DashboardScreen({ navigation }: any) {
       showsVerticalScrollIndicator={false}
     >
       <AdminHero
-        eyebrow="Mission control"
-        title={t('admin.welcome', { name: admin?.username || t('common.admin') })}
+        compact
+        title={homeTitle}
         subtitle="Daily approvals, content, tasks, and communications all move from here."
         badge={(role || admin?.role || 'admin').toUpperCase()}
         actions={[
@@ -247,7 +301,7 @@ export function DashboardScreen({ navigation }: any) {
               icon={item.icon}
               tone={item.color}
               meta={item.meta}
-              onPress={() => navigation.navigate(item.route)}
+              onPress={() => openRoute(item.route)}
             />
           ))}
       </View>
@@ -266,7 +320,7 @@ export function DashboardScreen({ navigation }: any) {
               value={stat.value}
               icon={stat.icon}
               tone={stat.color}
-              onPress={() => navigation.navigate(stat.route)}
+              onPress={() => openRoute(stat.route)}
             />
           ))}
       </View>
@@ -276,7 +330,7 @@ export function DashboardScreen({ navigation }: any) {
         subtitle="Jump into the most common daily actions without digging through menus."
       />
       {quickActions.map((action) => (
-        <TouchableOpacity key={action.label} onPress={() => navigation.navigate(action.route)} activeOpacity={0.85}>
+        <TouchableOpacity key={action.label} onPress={() => openRoute(action.route)} activeOpacity={0.85}>
           <AdminSurface style={styles.quickActionCard}>
             <View style={[styles.quickIconWrap, { backgroundColor: `${colors.primary.saffron}14` }]}>
               <Icon name={action.icon as any} size={22} color={colors.primary.saffron} />
@@ -289,6 +343,28 @@ export function DashboardScreen({ navigation }: any) {
           </AdminSurface>
         </TouchableOpacity>
       ))}
+
+      <AdminSectionHeader
+        title="Assigned to you"
+        subtitle="Smart notes and seva tasks that name you."
+      />
+      {myAssignments.length === 0 ? (
+        <AdminSurface style={styles.emptyAssignment}>
+          <Text style={styles.emptyAssignmentText}>Nothing is assigned to you right now.</Text>
+        </AdminSurface>
+      ) : (
+        myAssignments.map((item) => (
+          <TouchableOpacity key={item.id} onPress={() => openRoute(item.route)} activeOpacity={0.85}>
+            <AdminSurface style={styles.assignmentCard}>
+              <View style={styles.quickCopy}>
+                <Text style={styles.quickTitle}>{item.title}</Text>
+                <Text style={styles.quickSubtitle}>{item.detail}</Text>
+              </View>
+              <Icon name="chevron-right" size={22} color={colors.text.secondary} />
+            </AdminSurface>
+          </TouchableOpacity>
+        ))
+      )}
     </ScrollView>
   );
 }
@@ -300,11 +376,11 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: spacing.md,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.md,
     paddingBottom: TAB_BAR_CLEARANCE,
   },
   heroGap: {
-    height: spacing.xl,
+    height: spacing.md,
   },
   languageWrap: {
     marginTop: spacing.md,
@@ -340,5 +416,18 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     color: colors.text.secondary,
     marginTop: 2,
+  },
+  assignmentCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  emptyAssignment: {
+    marginBottom: spacing.md,
+  },
+  emptyAssignmentText: {
+    ...typography.body,
+    color: colors.text.secondary,
   },
 });

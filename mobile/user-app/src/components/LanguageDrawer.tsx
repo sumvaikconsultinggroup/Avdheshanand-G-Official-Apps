@@ -121,14 +121,14 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(46, 27, 10, 0.32)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   backdrop: {
     flex: 1,
   },
   drawer: {
     width: '100%',
-    backgroundColor: '#FFF8EB',
+    backgroundColor: colors.background.parchment,
     overflow: 'hidden',
   },
   hero: {
@@ -192,10 +192,10 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   optionDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212,160,23,0.16)',
+    borderBottomColor: colors.border.gold as string,
   },
   optionActive: {
-    backgroundColor: '#FFF4DC',
+    backgroundColor: colors.background.sandstone,
   },
   codeBadge: {
     width: 44,

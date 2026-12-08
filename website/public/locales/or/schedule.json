@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "ଦୈନିକ ଦର୍ଶନ କାର୍ଯ୍ୟସୂଚୀ",
+  "schedulePriorityTitle": "ସର୍ବପ୍ରଥମେ ସ୍ୱାମୀଜୀଙ୍କ କାର୍ଯ୍ୟକ୍ରମ",
+  "schedulePriorityDescription": "ଦିଲ୍ଲୀ ଆଶ୍ରମ ଏବଂ ହରିଦ୍ୱାର ଆଶ୍ରମର ନିଶ୍ଚିତ କାର୍ଯ୍ୟସୂଚୀ ଏଠାରେ ସର୍ବପ୍ରଥମେ ଦେଖାଯାଏ, ଯାହାଫଳରେ ଭକ୍ତମାନେ ସେହି ଅନୁସାରେ ଯୋଜନା କରିପାରିବେ।",
+  "loadingSchedules": "ନୂତନତମ କାର୍ଯ୍ୟସୂଚୀ ଲୋଡ୍ ହେଉଛି...",
+  "noSchedules": "ବର୍ତ୍ତମାନ କୌଣସି କାର୍ଯ୍ୟସୂଚୀ ଉପଲବ୍ଧ ନାହିଁ।",
+  "fullyBooked": "ସାକ୍ଷାତ ପୂର୍ଣ୍ଣ",
+  "appointmentsOpen": "ସାକ୍ଷାତ ଅନୁରୋଧ ଖୋଲା ଅଛି",
+  "availability": "ଉପଲବ୍ଧତା",
+  "dayWindow": "ଦୈନିକ ସମୟ",
+  "openSlots": "ଉପଲବ୍ଧ",
+  "viewLive": "ଲାଇଭ୍ ଅପଡେଟ୍ ଦେଖନ୍ତୁ",
+  "contactSevaTeam": "ସେବା ଦଳ ସହିତ ଯୋଗାଯୋଗ କରନ୍ତୁ"
 }

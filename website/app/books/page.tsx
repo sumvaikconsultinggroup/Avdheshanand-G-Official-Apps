@@ -2,12 +2,11 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { BookOpen, ExternalLink, Loader2, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Loader2, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../lib/api';
 import { PageHero } from '@/components/ui/PageHero';
-import { SectionHeading } from '@/components/ui/SectionHeading';
 
 const fallbackBooks = [
   {
@@ -47,6 +46,7 @@ const fallbackBooks = [
 interface Book {
   _id?: string;
   title: string;
+  author?: string;
   description?: string;
   cover?: string;
   image?: string;
@@ -55,6 +55,8 @@ interface Book {
   rating?: number;
   category?: string;
   genre?: string;
+  language?: string;
+  pages?: number;
   purchaseUrl?: string;
 }
 
@@ -104,25 +106,19 @@ export default function BooksPage() {
   };
 
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         tone="dark"
         eyebrow={t('hero.sanskritTitle')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<BookOpen className="h-8 w-8" />}
       />
 
-      <section className="section-padding bg-parchment">
-        <div className="container-custom">
-          <SectionHeading
-            eyebrow="Publications"
-            title="A bookstore experience that feels curated, not crowded"
-            subtitle="The books page now leans into cover-led storytelling, cleaner filtering, and a calmer reading rhythm across the catalog."
-          />
-
-          <div className="mb-10 flex flex-wrap justify-center gap-3">
+      <section className="section-padding grain relative">
+        <div className="container-wide">
+          {/* Category filter */}
+          <div className="mb-16 flex flex-wrap items-baseline justify-center gap-x-8 gap-y-3 border-b border-[var(--line-soft)] pb-5">
             {categories.map((category) => (
               <button
                 key={category}
@@ -131,10 +127,11 @@ export default function BooksPage() {
                   setSelectedCategory(category);
                   setVisibleCount(8);
                 }}
-                className={`rounded-full border px-5 py-2.5 text-sm font-medium transition-all ${
+                data-active={selectedCategory === category}
+                className={`link-underline pb-1 text-[13px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
                   selectedCategory === category
-                    ? 'border-transparent bg-spiritual-maroon text-white shadow-[0_12px_28px_rgba(70,18,30,0.18)]'
-                    : 'border-[rgba(122,86,26,0.16)] bg-white/88 text-spiritual-maroon hover:border-[rgba(122,86,26,0.28)] hover:bg-white'
+                    ? 'text-[var(--brand-maroon)]'
+                    : 'text-[var(--text-soft)] hover:text-[var(--text-strong)]'
                 }`}
               >
                 {category}
@@ -143,79 +140,83 @@ export default function BooksPage() {
           </div>
 
           {loading && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="mb-4 h-12 w-12 animate-spin text-spiritual-saffron" />
-              <p className="text-spiritual-warmGray">Loading books...</p>
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+              <p className="text-sm text-[var(--text-soft)]">Loading books...</p>
             </div>
           )}
 
-          {!loading && books.length === 0 && (
-            <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 py-20 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)]">
-              <BookOpen className="mx-auto mb-4 h-16 w-16 text-gold-500" />
-              <h3 className="font-display text-2xl text-spiritual-maroon">{t('noBooks')}</h3>
+          {!loading && filteredBooks.length === 0 && (
+            <div className="py-24 text-center">
+              <BookOpen className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+              <h3 className="font-display text-2xl text-[var(--text-strong)]">{t('noBooks')}</h3>
             </div>
           )}
 
-          {!loading && books.length > 0 && (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          {!loading && filteredBooks.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-7 gap-y-16 md:grid-cols-3 xl:grid-cols-4">
               {visibleBooks.map((book, index) => (
                 <motion.article
                   key={book._id || book.title}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 28 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className="overflow-hidden rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/92 shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ delay: (index % 4) * 0.07, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  className="group flex flex-col"
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#ece0c8]">
+                  {/* Cover */}
+                  <div className="relative aspect-[3/4] overflow-hidden rounded-xl bg-[var(--bg-sunken)] shadow-[0_20px_38px_-20px_rgba(41,17,10,0.4)] transition-all duration-500 ease-out group-hover:-translate-y-2.5 group-hover:shadow-[0_36px_52px_-22px_rgba(41,17,10,0.48)]">
                     <Image
                       src={book.cover || book.image || book.coverImage || '/assets/videoseries/Book1.jpg'}
                       alt={book.title}
                       fill
-                      className="object-cover transition-transform duration-500 hover:scale-[1.03]"
+                      sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                      className="object-cover"
                     />
-                    <div className="absolute left-4 top-4 rounded-full bg-spiritual-maroon/88 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
-                      {book.category || book.genre || 'Book'}
-                    </div>
+                    <div className="pointer-events-none absolute inset-0 rounded-xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" />
+                    {/* Spine shadow */}
+                    <div className="absolute inset-y-0 left-0 w-[6px] bg-gradient-to-r from-black/25 to-transparent" />
                   </div>
 
-                  <div className="p-5">
-                    <div className="mb-3 flex items-center gap-1 text-gold-500">
-                      {Array.from({ length: 5 }).map((_, starIndex) => (
-                        <Star
-                          key={starIndex}
-                          className={`h-4 w-4 ${
-                            starIndex < Math.floor(book.rating || 5) ? 'opacity-100' : 'opacity-30'
-                          }`}
-                          fill="currentColor"
-                        />
-                      ))}
-                      <span className="ml-1 text-sm font-medium text-spiritual-warmGray">
+                  {/* Meta */}
+                  <div className="mt-6 flex flex-1 flex-col">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
+                        {book.category || book.genre || 'Book'}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-xs text-[var(--text-soft)]">
+                        <Star className="h-3 w-3 fill-current text-[var(--brand-gold)]" />
                         {book.rating || 5.0}
                       </span>
                     </div>
-
-                    <h3 className="font-display text-2xl leading-tight text-spiritual-maroon">{book.title}</h3>
-                    <p className="mt-3 min-h-[52px] text-sm leading-relaxed text-spiritual-warmGray">
+                    <h3 className="mt-2 font-display text-lg leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)] md:text-xl">
+                      {book.title}
+                    </h3>
+                    {book.author && (
+                      <p className="mt-1 text-xs font-medium italic text-[var(--text-soft)]">
+                        {book.author}
+                      </p>
+                    )}
+                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[var(--text-body)]">
                       {book.description || ''}
                     </p>
 
-                    <div className="mt-6 flex items-center justify-between gap-3">
-                      <span className="font-display text-2xl text-gradient-gold">{formatPrice(book.price)}</span>
+                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--line-soft)] pt-4">
+                      <span className="font-display text-lg text-[var(--brand-maroon)]">
+                        {formatPrice(book.price)}
+                      </span>
                       {book.purchaseUrl ? (
                         <a
                           href={book.purchaseUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="btn-primary px-4 py-2.5 text-sm"
+                          className="link-underline inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--text-strong)]"
                         >
-                          <ExternalLink className="mr-2 h-4 w-4" />
                           {t('buyNow')}
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
                         </a>
                       ) : (
-                        <span className="rounded-full border border-[rgba(122,86,26,0.16)] px-4 py-2.5 text-sm font-medium text-spiritual-warmGray">
-                          {t('linkUnavailable')}
-                        </span>
+                        <span className="text-xs text-[var(--text-faint)]">{t('linkUnavailable')}</span>
                       )}
                     </div>
                   </div>
@@ -225,35 +226,32 @@ export default function BooksPage() {
           )}
 
           {!loading && filteredBooks.length > 0 && canLoadMore && (
-            <div className="mt-12 text-center">
+            <div className="mt-16 text-center">
               <button
                 type="button"
                 onClick={() => setVisibleCount((current) => current + 8)}
                 className="btn-secondary"
               >
-                Load More Books
+                Load more books
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           )}
         </div>
       </section>
 
-      <section className="section-padding bg-temple-warm">
-        <div className="container-custom max-w-3xl">
-          <div className="mb-8 rounded-[24px] border border-[rgba(122,86,26,0.14)] bg-white/92 p-5 text-center shadow-[0_16px_40px_rgba(60,34,12,0.06)]">
-            <p className="text-sm leading-relaxed text-spiritual-warmGray md:text-base">
-              {t('externalDisclaimer')}
-            </p>
-          </div>
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 p-8 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)] md:p-10">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_14px_34px_rgba(181,123,29,0.26)]">
-              <BookOpen className="h-8 w-8" />
-            </div>
-            <h3 className="font-display text-3xl text-spiritual-maroon">Reading as inner transformation</h3>
-            <p className="mt-4 font-spiritual text-2xl leading-relaxed text-spiritual-maroon">
-              “The true purpose of reading sacred texts is not to gather information, but to transform the reader.”
-            </p>
-          </div>
+      {/* Closing quote + disclaimer */}
+      <section className="border-t border-[var(--line-soft)] bg-[var(--bg-raised)] py-20 md:py-24">
+        <div className="container-custom max-w-3xl text-center">
+          <span aria-hidden className="font-sanskrit text-2xl text-[var(--brand-gold)]/60">ॐ</span>
+          <p className="mt-6 font-spiritual fluid-text-xl italic leading-relaxed text-[var(--text-strong)] text-balance">
+            &ldquo;The true purpose of reading sacred texts is not to gather information, but to
+            transform the reader.&rdquo;
+          </p>
+          <span className="mx-auto mt-8 block h-px w-14 bg-[var(--line-gold)]" />
+          <p className="mt-8 text-xs leading-relaxed text-[var(--text-soft)]">
+            {t('externalDisclaimer')}
+          </p>
         </div>
       </section>
     </div>

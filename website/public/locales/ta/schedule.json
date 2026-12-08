@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "தினசரி தரிசன அட்டவணை",
+  "schedulePriorityTitle": "முதலில் சுவாமிஜியின் நிகழ்ச்சி நிரல்",
+  "schedulePriorityDescription": "டெல்லி ஆசிரமம் மற்றும் ஹரித்வார் ஆசிரமத்தின் உறுதிப்படுத்தப்பட்ட அட்டவணைகள் இங்கு முதலில் காட்டப்படுகின்றன, பக்தர்கள் அதன்படி திட்டமிடலாம்.",
+  "loadingSchedules": "சமீபத்திய அட்டவணை ஏற்றப்படுகிறது...",
+  "noSchedules": "தற்போது எந்த அட்டவணையும் இல்லை.",
+  "fullyBooked": "சந்திப்புகள் நிரம்பியுள்ளன",
+  "appointmentsOpen": "சந்திப்பு கோரிக்கைகள் திறந்துள்ளன",
+  "availability": "இருப்பு",
+  "dayWindow": "நாள் நேரம்",
+  "openSlots": "காலியாக உள்ளது",
+  "viewLive": "நேரலை புதுப்பிப்புகளைப் பார்க்கவும்",
+  "contactSevaTeam": "சேவா குழுவைத் தொடர்பு கொள்ளவும்"
 }

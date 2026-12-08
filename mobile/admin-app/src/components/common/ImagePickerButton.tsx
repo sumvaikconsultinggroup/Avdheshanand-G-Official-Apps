@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
 import { colors, spacing, borderRadius } from '../../theme';
+import { AppSpinner } from './AppSpinner';
 import { pickImage, takePhoto, uploadImage } from '../../services/imageUpload';
 
 interface Props {
@@ -62,7 +63,7 @@ export function ImagePickerButton({ onImageUploaded, currentImage, folder = 'gen
           <Image source={{ uri: displayUri }} style={styles.image} />
           {uploading && (
             <View style={styles.uploadOverlay}>
-              <ActivityIndicator color={colors.gold.main} />
+              <AppSpinner color={colors.gold.main} />
               <Text style={styles.uploadText}>Uploading...</Text>
             </View>
           )}

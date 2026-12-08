@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
@@ -114,8 +115,9 @@ export function DonationHistoryScreen() {
   }
 
   return (
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
     <ScrollView
-      style={styles.container}
+      style={{ flex: 1 }}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -211,6 +213,7 @@ export function DonationHistoryScreen() {
       )}
       <View style={{ height: spacing.xxl }} />
     </ScrollView>
+    </SafeAreaView>
   );
 }
 

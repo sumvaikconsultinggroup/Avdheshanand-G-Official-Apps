@@ -3,14 +3,16 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
+import { Menu, X, ChevronDown, ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 
 export function Navbar() {
   const { t } = useTranslation('nav');
+  const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -30,9 +32,12 @@ export function Navbar() {
         { name: t('podcasts'), href: '/podcasts' },
         { name: t('articles'), href: '/articles' },
         { name: t('videos'), href: '/videos' },
+        { name: t('media', 'Press & Talks'), href: '/media' },
       ],
     },
     { name: t('schedule'), href: '/schedule' },
+    { name: t('ashramStay', 'Ashram stay'), href: '/rooms' },
+    { name: t('mantraDiksha', 'Mantra Diksha'), href: '/mantra-diksha' },
     { name: t('panchang'), href: '/panchang' },
     { name: t('live'), href: '/live' },
     { name: t('gallery'), href: '/gallery' },
@@ -40,7 +45,7 @@ export function Navbar() {
   ];
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -53,38 +58,50 @@ export function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setActiveDropdown(null);
+  }, [pathname]);
+
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : href !== '#' && pathname?.startsWith(href);
+
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
-        <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: 'easeOut' }}
-          className={cn(
-            'mx-auto flex max-w-7xl items-center justify-between rounded-[26px] border px-4 py-3 transition-all duration-300 sm:px-5',
-            isScrolled
-              ? 'border-[rgba(122,86,26,0.14)] bg-[rgba(255,252,247,0.92)] shadow-[0_18px_50px_rgba(37,23,11,0.12)] backdrop-blur-xl'
-              : 'border-transparent bg-[rgba(255,252,247,0.72)] backdrop-blur-md'
-          )}
-        >
-          <Link href="/" className="flex items-center gap-3">
-            <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-[rgba(122,86,26,0.12)] bg-white/80 shadow-[0_10px_25px_rgba(41,22,11,0.08)]">
-              <Image
-                src="/assets/Avdheshanandg mission logo.png"
-                alt="Avdheshanand Mission"
-                width={48}
-                height={48}
-                className="h-10 w-10 object-contain"
-                priority
-              />
-            </div>
-            <div className="hidden min-w-0 sm:block">
-              <p className="font-display text-lg leading-none text-spiritual-maroon">Avdheshanand Mission</p>
-              <p className="mt-1 text-xs uppercase tracking-[0.28em] text-spiritual-warmGray">Spiritual Platform</p>
-            </div>
+      <motion.header
+        initial={{ y: -24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          'fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-[background-color,box-shadow,border-color] duration-500',
+          isScrolled
+            ? 'border-[var(--line-soft)] bg-[rgba(248,244,234,0.92)] shadow-[0_1px_0_rgba(107,79,51,0.06)]'
+            : 'border-[var(--line-soft)]/60 bg-[rgba(248,244,234,0.82)]'
+        )}
+      >
+        <div className="container-wide flex h-[76px] items-center justify-between gap-6">
+          {/* Brand */}
+          <Link href="/" className="group flex min-w-0 items-center gap-3.5">
+            <Image
+              src="/assets/Avdheshanandg mission logo.png"
+              alt="Swami Avdheshanand G"
+              width={44}
+              height={44}
+              className="h-11 w-11 shrink-0 rounded-full object-contain ring-1 ring-[var(--line-soft)] transition-shadow duration-300 group-hover:ring-[var(--line-gold)]"
+              priority
+            />
+            <span className="hidden min-w-0 sm:block">
+              <span className="block truncate font-display text-[1.05rem] leading-tight tracking-tight text-[var(--text-strong)]">
+                Swami Avdheshanand G
+              </span>
+              <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--brand-gold)]">
+                Acharya Mahamandaleshwar
+              </span>
+            </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1">
+          {/* Desktop navigation */}
+          <nav className="hidden items-center gap-0.5 xl:gap-1 lg:flex">
             {navLinks.map((link) => (
               <div
                 key={link.name}
@@ -96,15 +113,21 @@ export function Navbar() {
                   <button
                     type="button"
                     onClick={() => setActiveDropdown(activeDropdown === link.name ? null : link.name)}
-                    className="inline-flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium text-spiritual-maroon transition-colors hover:bg-[rgba(92,29,38,0.04)] hover:text-spiritual-saffron"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium tracking-[0.04em] text-[var(--text-strong)] transition-colors hover:text-[var(--brand-saffron)]"
                   >
                     {link.name}
-                    <ChevronDown className={cn('h-4 w-4 transition-transform', activeDropdown === link.name && 'rotate-180')} />
+                    <ChevronDown
+                      className={cn(
+                        'h-3.5 w-3.5 text-[var(--brand-gold)] transition-transform duration-300',
+                        activeDropdown === link.name && 'rotate-180'
+                      )}
+                    />
                   </button>
                 ) : (
                   <Link
                     href={link.href}
-                    className="inline-flex rounded-full px-4 py-2 text-sm font-medium text-spiritual-maroon transition-colors hover:bg-[rgba(92,29,38,0.04)] hover:text-spiritual-saffron"
+                    data-active={isActive(link.href)}
+                    className="link-underline mx-3 inline-flex py-2 text-[12.5px] font-medium tracking-[0.04em] text-[var(--text-strong)] transition-colors hover:text-[var(--brand-saffron)]"
                   >
                     {link.name}
                   </Link>
@@ -113,22 +136,27 @@ export function Navbar() {
                 <AnimatePresence>
                   {link.children && activeDropdown === link.name && (
                     <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.18 }}
-                      className="absolute left-0 top-full mt-3 w-56 rounded-[24px] border border-[rgba(122,86,26,0.16)] bg-[rgba(255,252,247,0.98)] p-2 shadow-[0_22px_60px_rgba(41,22,11,0.18)] backdrop-blur-xl"
+                      initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute left-1/2 top-full w-60 -translate-x-1/2 pt-4"
                     >
-                      {link.children.map((child) => (
-                        <Link
-                          key={child.name}
-                          href={child.href}
-                          className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm text-spiritual-warmGray transition-colors hover:bg-[rgba(92,29,38,0.04)] hover:text-spiritual-maroon"
-                        >
-                          <span>{child.name}</span>
-                          <ArrowRight className="h-4 w-4 text-spiritual-saffron" />
-                        </Link>
-                      ))}
+                      <div className="overflow-hidden rounded-2xl border border-[var(--line-soft)] bg-[var(--bg-raised)] p-2 shadow-[var(--shadow-lift)]">
+                        <p className="px-4 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--brand-gold)]">
+                          {t('wisdomLibrary')}
+                        </p>
+                        {link.children.map((child) => (
+                          <Link
+                            key={child.name}
+                            href={child.href}
+                            className="group/item flex items-center justify-between rounded-xl px-4 py-2.5 text-sm text-[var(--text-body)] transition-colors hover:bg-[var(--bg-sunken)] hover:text-[var(--text-strong)]"
+                          >
+                            <span>{child.name}</span>
+                            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--brand-gold)] opacity-0 transition-opacity group-hover/item:opacity-100" />
+                          </Link>
+                        ))}
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -136,74 +164,96 @@ export function Navbar() {
             ))}
           </nav>
 
+          {/* Right actions */}
           <div className="flex items-center gap-2 sm:gap-3">
             <LanguageSwitcher isScrolled={isScrolled} />
-            <Link href="/donate" className="hidden sm:inline-flex btn-primary px-4 py-2.5">
+            <Link
+              href="/donate"
+              className="btn-primary hidden px-6 py-2.5 text-[13px] sm:inline-flex"
+            >
               {t('donate')}
             </Link>
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen((value) => !value)}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[rgba(122,86,26,0.14)] bg-white/80 text-spiritual-maroon lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--text-strong)] transition-colors hover:border-[var(--brand-gold)] lg:hidden"
               aria-label="Toggle navigation"
             >
-              {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {isMobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
-        </motion.div>
-      </header>
+        </div>
+      </motion.header>
 
+      {/* Mobile menu — full-screen night overlay */}
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 bg-[rgba(28,17,12,0.45)] backdrop-blur-sm lg:hidden"
+            transition={{ duration: 0.3 }}
+            className="bg-night-section fixed inset-0 z-40 overflow-y-auto lg:hidden"
           >
-            <motion.div
-              initial={{ y: -20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="mx-3 mt-24 rounded-[28px] border border-[rgba(122,86,26,0.16)] bg-[rgba(255,252,247,0.98)] p-4 shadow-[0_25px_60px_rgba(41,22,11,0.18)]"
-            >
-              <div className="space-y-1">
-                {navLinks.map((link) => (
-                  <div key={link.name}>
-                    <Link
-                      href={link.children?.[0]?.href || link.href}
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-medium text-spiritual-maroon transition-colors hover:bg-[rgba(92,29,38,0.04)]"
-                    >
-                      <span>{link.name}</span>
-                      <ArrowRight className="h-4 w-4 text-spiritual-saffron" />
-                    </Link>
-                    {link.children && (
-                      <div className="ml-3 space-y-1 border-l border-[rgba(122,86,26,0.12)] pl-3">
-                        {link.children.map((child) => (
-                          <Link
-                            key={child.name}
-                            href={child.href}
-                            onClick={() => setIsMobileMenuOpen(false)}
-                            className="block rounded-xl px-3 py-2 text-sm text-spiritual-warmGray transition-colors hover:bg-[rgba(92,29,38,0.04)] hover:text-spiritual-maroon"
-                          >
-                            {child.name}
-                          </Link>
-                        ))}
+            <div className="container-custom flex min-h-full flex-col justify-between pb-10 pt-28">
+              <nav className="space-y-1">
+                {navLinks.map((link, index) => (
+                  <motion.div
+                    key={link.name}
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.06 * index, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {link.children ? (
+                      <div className="border-b border-white/[0.07] py-4">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[var(--brand-gold-bright)]">
+                          {link.name}
+                        </p>
+                        <div className="mt-3 grid grid-cols-2 gap-2">
+                          {link.children.map((child) => (
+                            <Link
+                              key={child.name}
+                              href={child.href}
+                              onClick={() => setIsMobileMenuOpen(false)}
+                              className="font-display text-xl text-[var(--text-inverse)] transition-colors hover:text-[var(--brand-gold-bright)]"
+                            >
+                              {child.name}
+                            </Link>
+                          ))}
+                        </div>
                       </div>
+                    ) : (
+                      <Link
+                        href={link.href}
+                        onClick={() => setIsMobileMenuOpen(false)}
+                        className="flex items-center justify-between border-b border-white/[0.07] py-4 font-display text-2xl text-[var(--text-inverse)] transition-colors hover:text-[var(--brand-gold-bright)]"
+                      >
+                        {link.name}
+                        <ArrowUpRight className="h-5 w-5 text-[var(--brand-gold)]" />
+                      </Link>
                     )}
-                  </div>
+                  </motion.div>
                 ))}
-              </div>
-              <Link
-                href="/donate"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="mt-4 inline-flex w-full btn-primary justify-center"
+              </nav>
+
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5, duration: 0.5 }}
+                className="mt-10"
               >
-                {t('donate')}
-              </Link>
-            </motion.div>
+                <Link
+                  href="/donate"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="btn-gold w-full justify-center"
+                >
+                  {t('donate')}
+                </Link>
+                <p className="mt-6 text-center font-sanskrit text-sm text-white/40">
+                  ॐ सर्वे भवन्तु सुखिनः
+                </p>
+              </motion.div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

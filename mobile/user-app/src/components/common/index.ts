@@ -6,3 +6,4 @@ export { SectionHeader } from './SectionHeader';
 export { ScreenHeader } from './ScreenHeader';
 export { EmptyStateCard } from './EmptyStateCard';
 export { FloatingInput } from './FloatingInput';
+export { SafeScreen } from './SafeScreen';

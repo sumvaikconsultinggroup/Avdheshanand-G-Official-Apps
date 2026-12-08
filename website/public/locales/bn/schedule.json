@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "দৈনিক দর্শন সময়সূচি",
+  "schedulePriorityTitle": "সবার আগে স্বামীজির কর্মসূচি",
+  "schedulePriorityDescription": "দিল্লি আশ্রম ও হরিদ্বার আশ্রমের নিশ্চিত সময়সূচি এখানে সবার আগে দেখানো হয়, যাতে ভক্তরা সেই অনুযায়ী পরিকল্পনা করতে পারেন।",
+  "loadingSchedules": "সর্বশেষ সময়সূচি লোড হচ্ছে...",
+  "noSchedules": "এখন কোনো সময়সূচি উপলব্ধ নেই।",
+  "fullyBooked": "সাক্ষাৎ সম্পূর্ণ",
+  "appointmentsOpen": "সাক্ষাতের অনুরোধ খোলা আছে",
+  "availability": "উপলব্ধতা",
+  "dayWindow": "দৈনিক সময়",
+  "openSlots": "উপলব্ধ",
+  "viewLive": "লাইভ আপডেট দেখুন",
+  "contactSevaTeam": "সেবা দলের সঙ্গে যোগাযোগ করুন"
 }

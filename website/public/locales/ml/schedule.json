@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "ദൈനംദിന ദർശന സമയക്രമം",
+  "schedulePriorityTitle": "ആദ്യം സ്വാമിജിയുടെ പരിപാടി",
+  "schedulePriorityDescription": "ഡൽഹി ആശ്രമത്തിന്റെയും ഹരിദ്വാർ ആശ്രമത്തിന്റെയും സ്ഥിരീകരിച്ച സമയക്രമങ്ങൾ ഇവിടെ ആദ്യം കാണിക്കുന്നു, ഭക്തർക്ക് അതനുസരിച്ച് ആസൂത്രണം ചെയ്യാം.",
+  "loadingSchedules": "ഏറ്റവും പുതിയ സമയക്രമം ലോഡ് ചെയ്യുന്നു...",
+  "noSchedules": "നിലവിൽ സമയക്രമങ്ങളൊന്നും ലഭ്യമല്ല.",
+  "fullyBooked": "കൂടിക്കാഴ്ചകൾ നിറഞ്ഞു",
+  "appointmentsOpen": "കൂടിക്കാഴ്ച അഭ്യർത്ഥനകൾ തുറന്നിരിക്കുന്നു",
+  "availability": "ലഭ്യത",
+  "dayWindow": "ദിവസ സമയം",
+  "openSlots": "ലഭ്യമാണ്",
+  "viewLive": "ലൈവ് അപ്ഡേറ്റുകൾ കാണുക",
+  "contactSevaTeam": "സേവാ ടീമുമായി ബന്ധപ്പെടുക"
 }

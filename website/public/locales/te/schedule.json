@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "దైనందిన దర్శన కార్యక్రమం",
+  "schedulePriorityTitle": "ముందుగా స్వామీజీ కార్యక్రమం",
+  "schedulePriorityDescription": "ఢిల్లీ ఆశ్రమం మరియు హరిద్వార్ ఆశ్రమం యొక్క ధృవీకరించిన కార్యక్రమాలు ఇక్కడ ముందుగా చూపబడతాయి, భక్తులు తదనుగుణంగా ప్రణాళిక వేసుకోవచ్చు.",
+  "loadingSchedules": "తాజా కార్యక్రమం లోడ్ అవుతోంది...",
+  "noSchedules": "ప్రస్తుతం ఏ కార్యక్రమం అందుబాటులో లేదు.",
+  "fullyBooked": "దర్శన సమయాలు నిండిపోయాయి",
+  "appointmentsOpen": "దర్శన అభ్యర్థనలు తెరిచి ఉన్నాయి",
+  "availability": "లభ్యత",
+  "dayWindow": "రోజు సమయం",
+  "openSlots": "ఖాళీగా ఉంది",
+  "viewLive": "లైవ్ అప్‌డేట్లు చూడండి",
+  "contactSevaTeam": "సేవా బృందాన్ని సంప్రదించండి"
 }

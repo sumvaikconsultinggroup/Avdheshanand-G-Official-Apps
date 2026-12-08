@@ -7,48 +7,48 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Enhanced spiritual/traditional Indian palette
+        // Sacred Editorial palette — muted maroon ink, burnished gold, warm ivory
         primary: {
-          50: '#FFF8E7',
-          100: '#FFECB3',
-          200: '#FFD54F',
-          300: '#FFB300',
-          400: '#FF9800',
-          500: '#FF6B00',  // Deep Saffron - primary brand
-          600: '#E65100',
-          700: '#BF360C',
-          800: '#800020',  // Sacred Maroon
-          900: '#4A0010',
+          50: '#F8F4EA',
+          100: '#F1E7CF',
+          200: '#E3CFA3',
+          300: '#D0AC66',
+          400: '#C2803B',
+          500: '#BD5A1E',  // Muted saffron - primary brand
+          600: '#A34A18',
+          700: '#7E3512',
+          800: '#58151F',  // Deep Maroon
+          900: '#3A0E16',
         },
         gold: {
-          50: '#FFFDF5',
-          100: '#FFF8E1',
-          200: '#FFECB3',
-          300: '#FFD54F',
-          400: '#D4A017',  // Temple Gold
-          500: '#B8860B',
-          600: '#996515',
-          700: '#7A5200',
+          50: '#FBF7EC',
+          100: '#F4EAD3',
+          200: '#E8D6A8',
+          300: '#D9BC74',
+          400: '#C99B3F',  // Burnished Gold
+          500: '#A9812E',
+          600: '#8B6823',
+          700: '#6D4F1A',
         },
         spiritual: {
-          cream: '#FFF8E7',
-          parchment: '#F5E6CC',
-          sandstone: '#E8D5B7',
-          warmWhite: '#FFFDF5',
-          saffron: '#FF6B00',
-          maroon: '#800020',
-          deepRed: '#6E0000',
-          vermillion: '#E34234',
-          peacock: '#006D6F',
-          lotus: '#E8A0BF',
-          warmGray: '#8B7E74',
+          cream: '#F8F4EA',
+          parchment: '#F1EADB',
+          sandstone: '#E5D9C0',
+          warmWhite: '#FDFAF3',
+          saffron: '#BD5A1E',
+          maroon: '#58151F',
+          deepRed: '#3A0E16',
+          vermillion: '#B04D24',
+          peacock: '#1F5B5D',
+          lotus: '#C98FA5',
+          warmGray: '#5C4A42',
         },
         accent: {
-          gold: '#D4A017',
-          lotus: '#E8A0BF',
-          sage: '#B8C4A8',
-          peacock: '#006D6F',
-          vermillion: '#E34234',
+          gold: '#C99B3F',
+          lotus: '#C98FA5',
+          sage: '#A8B497',
+          peacock: '#1F5B5D',
+          vermillion: '#B04D24',
         },
       },
       fontFamily: {

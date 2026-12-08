@@ -13,12 +13,12 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator,
+  View, Text, StyleSheet, ScrollView, RefreshControl,
   TouchableOpacity, Alert, TextInput, Modal, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { colors, spacing, borderRadius, TAB_BAR_CLEARANCE } from '../../theme';
-import { Badge } from '../../components/common';
+import { AppSpinner, Badge } from '../../components/common';
 import api from '../../services/api';
 import {
   usePermissions,
@@ -359,7 +359,7 @@ export function TeamManagementScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.centeredText}>Loading team…</Text>
       </View>
     );
@@ -582,7 +582,7 @@ export function TeamManagementScreen() {
                 onPress={handleAddMember}
                 disabled={saving}
               >
-                {saving ? <ActivityIndicator size="small" color="#fff" />
+                {saving ? <AppSpinner size="small" color="#fff" />
                         : <Text style={styles.confirmBtnText}>Add member</Text>}
               </TouchableOpacity>
             </View>
@@ -631,7 +631,7 @@ export function TeamManagementScreen() {
                 onPress={handleSaveAccess}
                 disabled={!accessDirty || saving}
               >
-                {saving ? <ActivityIndicator size="small" color="#fff" />
+                {saving ? <AppSpinner size="small" color="#fff" />
                         : <Text style={styles.confirmBtnText}>Save access</Text>}
               </TouchableOpacity>
             </View>

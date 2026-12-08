@@ -53,7 +53,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`scroll-smooth ${inter.variable} ${playfair.variable} ${cormorant.variable} ${notoSerif.variable}`}>
-      <body className="min-h-screen bg-spiritual-warmWhite overflow-x-hidden font-body text-spiritual-warmGray">
+      <body className="min-h-screen overflow-x-hidden font-body">
         <I18nProvider>
           <ScrollProgress />
           <Navbar />

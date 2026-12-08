@@ -31,6 +31,7 @@ const publicApiEndpoints: { path: string; methods?: string[] }[] = [
   { path: "/api/articles", methods: ["GET"] },
   { path: "/api/podcasts", methods: ["GET"] },
   { path: "/api/videoseries", methods: ["GET"] },
+  { path: "/api/videos", methods: ["GET"] },
   { path: "/api/allbooks", methods: ["GET"] },
   { path: "/api/glimpse", methods: ["GET"] },
   { path: "/api/printmedia", methods: ["GET"] },
@@ -150,6 +151,20 @@ export async function middleware(req: NextRequest) {
       perms?: unknown;
       permissions?: unknown;
     };
+
+    const tokenUserId = (verifiedToken as { userId?: unknown }).userId;
+    const ownScheduleList =
+      method === "GET" &&
+      pathname === "/api/scheduleRegistration" &&
+      tokenUserId != null &&
+      req.nextUrl.searchParams.get("userId") === String(tokenUserId);
+    const devoteeAppointment =
+      method === "POST" &&
+      pathname === "/api/scheduleRegistration" &&
+      tokenUserId != null;
+    if (ownScheduleList || devoteeAppointment) {
+      return res;
+    }
 
     // Which routes are governed by the module permission system?
     const superadminOnly = isSuperadminOnlyPath(pathname);

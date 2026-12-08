@@ -631,15 +631,24 @@ export function ScheduleScreen() {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary.saffron} />
-        <Text style={styles.loadingText}>{t('common.loading')}</Text>
+      <View style={styles.container}>
+        <ScreenHeader
+          compact
+          eyebrow={t('schedule.title')}
+          title={t('schedule.title')}
+          subtitle={t('schedule.emptySchedulesSubtitle')}
+          icon="calendar-clock"
+        />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={colors.primary.saffron} />
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
+        </View>
       </View>
     );
   }
 
-  return (
-    <View style={styles.container}>
+  const pageHeader = (
+    <>
       <ScreenHeader
         compact
         eyebrow={t('schedule.title')}
@@ -680,12 +689,18 @@ export function ScheduleScreen() {
           </TouchableOpacity>
         </View>
       </View>
+    </>
+  );
 
+  return (
+    <View style={styles.container}>
       {activeTab === 'events' ? (
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          decelerationRate="normal"
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -695,6 +710,7 @@ export function ScheduleScreen() {
             />
           }
         >
+          {pageHeader}
           <View style={styles.sectionWrap}>
             <SectionHeader
               title={t('home.upcomingEvents')}
@@ -719,6 +735,7 @@ export function ScheduleScreen() {
         <SectionList
           sections={schedules}
           keyExtractor={(item) => item._id}
+          ListHeaderComponent={pageHeader}
           renderItem={renderScheduleItem}
           renderSectionHeader={({ section: { title } }) => (
             <View style={styles.sectionHeaderBar}>
@@ -726,6 +743,8 @@ export function ScheduleScreen() {
             </View>
           )}
           showsVerticalScrollIndicator={false}
+          decelerationRate="normal"
+          scrollEventThrottle={16}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl
@@ -828,7 +847,6 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     paddingBottom: TAB_BAR_CLEARANCE,
   },
   listContent: {
-    padding: spacing.lg,
     paddingBottom: TAB_BAR_CLEARANCE,
   },
   sectionWrap: {
@@ -926,6 +944,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   scheduleItem: {
     flexDirection: 'row',
+    marginHorizontal: spacing.lg,
     marginBottom: spacing.md,
     padding: spacing.md,
   },

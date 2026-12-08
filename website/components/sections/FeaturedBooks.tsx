@@ -1,11 +1,23 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { SectionHeading } from '../ui/SectionHeading';
-import { ChevronLeft, ChevronRight, BookOpen } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
+import api from '@/lib/api';
 
-const books = [
+interface ShelfBook {
+  id: string | number;
+  title: string;
+  subtitle: string;
+  category: string;
+  coverImage?: string;
+  purchaseUrl?: string;
+}
+
+const fallbackBooks: ShelfBook[] = [
   {
     id: 1,
     title: 'Eternal Wisdom',
@@ -56,12 +68,50 @@ const books = [
   },
 ];
 
+// Two alternating cover treatments keep the shelf lively but restrained
+const coverTones = [
+  'bg-[linear-gradient(165deg,#3a2024_0%,#58151f_55%,#2a1014_100%)]',
+  'bg-[linear-gradient(165deg,#2b1a10_0%,#4a3116_60%,#241408_100%)]',
+];
+
 export function FeaturedBooks() {
   const carouselRef = useRef<HTMLDivElement>(null);
+  const [books, setBooks] = useState<ShelfBook[]>(fallbackBooks);
+
+  useEffect(() => {
+    api
+      .get('/allbooks')
+      .then((response) => {
+        const data = response.data?.data || response.data || [];
+        if (!Array.isArray(data) || data.length === 0) return;
+        const mapped: ShelfBook[] = data.map(
+          (book: {
+            _id?: string;
+            title?: string;
+            author?: string;
+            description?: string;
+            genre?: string;
+            coverImage?: string;
+            purchaseUrl?: string;
+          }, index: number) => ({
+            id: book._id || index,
+            title: book.title || 'Untitled',
+            subtitle: book.author || book.description?.slice(0, 80) || '',
+            category: book.genre || 'Book',
+            coverImage: book.coverImage,
+            purchaseUrl: book.purchaseUrl,
+          })
+        );
+        setBooks(mapped.slice(0, 12));
+      })
+      .catch(() => {
+        // keep fallback
+      });
+  }, []);
 
   const scroll = (direction: 'left' | 'right') => {
     if (carouselRef.current) {
-      const scrollAmount = 260; // book card width + gap
+      const scrollAmount = 280;
       carouselRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
         behavior: 'smooth',
@@ -70,119 +120,124 @@ export function FeaturedBooks() {
   };
 
   return (
-    <section id="books-showcase" className="section-padding bg-maroon-gradient relative overflow-hidden">
-      {/* Decorative Background Elements */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-10 left-10 text-9xl font-sanskrit text-gold-400">ॐ</div>
-        <div className="absolute bottom-10 right-10 text-9xl font-sanskrit text-gold-400">ॐ</div>
-      </div>
-
-      <div className="container-custom relative z-10">
-        <SectionHeading
-          title="Sacred Literature"
-          subtitle="Explore the profound wisdom penned by Swami Ji"
-          className="[&_h2]:text-gold-300 [&_p]:text-gold-100/80"
-        />
-
-        {/* Navigation Buttons */}
-        <div className="flex justify-center gap-4 mb-8">
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scroll('left')}
-            className="p-3 rounded-full border-2 border-gold-400/50 text-gold-400 hover:bg-gold-400/10 transition-colors"
-            aria-label="Scroll left"
-          >
-            <ChevronLeft className="w-6 h-6" />
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => scroll('right')}
-            className="p-3 rounded-full border-2 border-gold-400/50 text-gold-400 hover:bg-gold-400/10 transition-colors"
-            aria-label="Scroll right"
-          >
-            <ChevronRight className="w-6 h-6" />
-          </motion.button>
+    <section
+      id="books-showcase"
+      className="section-padding relative overflow-hidden border-y border-[var(--line-soft)] bg-[var(--bg-sunken)]/50"
+    >
+      <div className="container-wide relative">
+        {/* Header row */}
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-6 md:mb-16">
+          <SectionHeading
+            eyebrow="Sacred literature"
+            title="Words That Awaken"
+            subtitle="Explore the profound wisdom penned by Swami Ji"
+            align="left"
+            className="mb-0 max-w-xl"
+          />
+          <div className="flex items-center gap-3 pb-1">
+            <button
+              onClick={() => scroll('left')}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--text-strong)] transition-colors duration-300 hover:border-[var(--brand-gold)] hover:text-[var(--brand-gold)]"
+              aria-label="Scroll left"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => scroll('right')}
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--text-strong)] transition-colors duration-300 hover:border-[var(--brand-gold)] hover:text-[var(--brand-gold)]"
+              aria-label="Scroll right"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        {/* Book Carousel */}
-        <div ref={carouselRef} className="book-carousel">
+        {/* Shelf */}
+        <div
+          ref={carouselRef}
+          className="-mx-5 flex snap-x snap-mandatory gap-7 overflow-x-auto px-5 pb-10 pt-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-8 sm:px-8"
+        >
           {books.map((book, index) => (
             <motion.div
               key={book.id}
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="book-card"
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ delay: (index % 4) * 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+              className="group w-[210px] shrink-0 snap-start sm:w-[230px]"
             >
-              <div className="relative h-80 rounded-lg overflow-hidden cursor-pointer group">
-                {/* Book Cover Background */}
-                <div className="absolute inset-0 bg-gradient-to-br from-spiritual-maroon via-spiritual-deepRed to-primary-900" />
-                
-                {/* Ornamental Gold Border Frame */}
-                <div className="absolute inset-2 border-2 border-gold-400/40 rounded-md group-hover:border-gold-400/70 transition-colors" />
-                <div className="absolute inset-3 border border-gold-400/20 rounded" />
-                
-                {/* Decorative Om Watermark */}
-                <div className="absolute inset-0 flex items-center justify-center opacity-10 group-hover:opacity-15 transition-opacity">
-                  <span className="text-8xl font-sanskrit text-gold-400">ॐ</span>
-                </div>
-                
-                {/* Book Icon Top */}
-                <div className="absolute top-4 left-1/2 -translate-x-1/2">
-                  <BookOpen className="w-6 h-6 text-gold-400/60" />
-                </div>
+              {/* Cover */}
+              <a
+                href={book.purchaseUrl || '/books'}
+                target={book.purchaseUrl ? '_blank' : undefined}
+                rel={book.purchaseUrl ? 'noopener noreferrer' : undefined}
+                className={`relative block aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-[4px] ${coverTones[index % 2]} shadow-[0_18px_36px_-18px_rgba(41,17,10,0.5)] transition-all duration-500 ease-out group-hover:-translate-y-3 group-hover:shadow-[0_34px_50px_-20px_rgba(41,17,10,0.55)]`}
+              >
+                {book.coverImage ? (
+                  <>
+                    <Image
+                      src={book.coverImage}
+                      alt={book.title}
+                      fill
+                      sizes="230px"
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1d0e11]/85 to-transparent p-4 pt-10">
+                      <h3 className="line-clamp-2 font-display text-[15px] leading-tight text-[#f4ead8]">
+                        {book.title}
+                      </h3>
+                      <p className="mt-1 text-[9px] font-semibold uppercase tracking-[0.24em] text-[#c99b3f]">
+                        {book.category}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-between p-7 text-center">
+                    <span className="font-sanskrit text-base text-[#c99b3f]/60">ॐ</span>
+                    <div>
+                      <h3 className="font-display text-[1.35rem] leading-tight text-[#ecd9ae]">
+                        {book.title}
+                      </h3>
+                      <p className="mt-3 line-clamp-3 font-spiritual text-[13px] italic leading-relaxed text-[#ecd9ae]/60">
+                        {book.subtitle}
+                      </p>
+                    </div>
+                    <span className="text-[9px] font-semibold uppercase tracking-[0.3em] text-[#c99b3f]/80">
+                      {book.category}
+                    </span>
+                  </div>
+                )}
 
-                {/* Book Content */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-                  <h3 className="font-display text-xl text-gold-300 mb-2 leading-tight group-hover:text-gold-200 transition-colors">
-                    {book.title}
-                  </h3>
-                  <p className="font-spiritual text-sm text-spiritual-parchment/80 leading-relaxed mb-4 line-clamp-3">
-                    {book.subtitle}
-                  </p>
-                </div>
+                {/* Spine highlight */}
+                <div className="absolute inset-y-0 left-0 w-[7px] bg-gradient-to-r from-black/40 to-transparent" />
+                <div className="absolute inset-y-0 left-[7px] w-px bg-white/10" />
 
-                {/* Category Badge */}
-                <div className="absolute bottom-4 left-1/2 -translate-x-1/2">
-                  <span className="inline-block px-3 py-1 text-xs font-medium bg-gold-400/20 text-gold-300 rounded-full border border-gold-400/30">
-                    {book.category}
-                  </span>
-                </div>
+                {/* Gold frame */}
+                {!book.coverImage && (
+                  <div className="absolute inset-3 rounded-sm border border-[#c99b3f]/30 transition-colors duration-500 group-hover:border-[#c99b3f]/60" />
+                )}
 
-                {/* Corner Decorations */}
-                <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-gold-400/50 rounded-tl" />
-                <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-gold-400/50 rounded-tr" />
-                <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-gold-400/50 rounded-bl" />
-                <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-gold-400/50 rounded-br" />
-              </div>
+                {/* Sheen on hover */}
+                <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.07] to-transparent transition-transform duration-1000 ease-out group-hover:translate-x-full" />
+              </a>
+
+              {/* Shelf shadow */}
+              <div className="mx-auto mt-3 h-1.5 w-3/4 rounded-full bg-[#3a1a0c]/10 blur-[3px] transition-all duration-500 group-hover:w-1/2 group-hover:bg-[#3a1a0c]/5" />
             </motion.div>
           ))}
         </div>
 
-        {/* Featured Quote */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-          className="mt-16 text-center max-w-3xl mx-auto"
-        >
-          <div className="relative px-8 py-6">
-            {/* Quote Marks */}
-            <span className="absolute top-0 left-4 text-5xl font-display text-gold-400/40 leading-none">&ldquo;</span>
-            <span className="absolute bottom-0 right-4 text-5xl font-display text-gold-400/40 leading-none rotate-180">&rdquo;</span>
-            
-            <blockquote className="font-spiritual text-xl md:text-2xl text-gold-100 italic leading-relaxed">
-              The true purpose of reading sacred texts is not to gather information, but to transform the reader.
-            </blockquote>
-            <cite className="block mt-4 font-display text-gold-400 not-italic">
-              — Swami Avdheshanand Giri Ji
-            </cite>
-          </div>
-        </motion.div>
+        {/* Footer row: quote + CTA */}
+        <div className="mt-10 flex flex-col items-center gap-8 border-t border-[var(--line-soft)] pt-12 text-center">
+          <blockquote className="max-w-2xl font-spiritual fluid-text-lg italic leading-relaxed text-[var(--text-strong)]">
+            &ldquo;The true purpose of reading sacred texts is not to gather information,
+            but to transform the reader.&rdquo;
+          </blockquote>
+          <Link href="/books" className="btn-secondary">
+            Browse the library
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );

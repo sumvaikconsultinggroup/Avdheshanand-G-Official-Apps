@@ -1,12 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { Clock, Headphones, Loader2, Play, Radio } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Clock, Headphones, Loader2, Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../lib/api';
 import { PageHero } from '@/components/ui/PageHero';
-import { SectionHeading } from '@/components/ui/SectionHeading';
 
 const fallbackPodcasts = [
   {
@@ -65,6 +64,23 @@ interface Podcast {
   videoUrl?: string;
   audioUrl?: string;
   link?: string;
+  thumbnail?: string;
+  coverImage?: string;
+  category?: string;
+  date?: string;
+  featured?: boolean;
+  videoId?: string;
+}
+
+const isUrl = (value?: string) => Boolean(value && /^https?:\/\//.test(value));
+
+// The CMS sometimes stores titles in the thumbnail field — fall back to the
+// YouTube thumbnail derived from videoId.
+function podcastThumb(podcast: Podcast): string | undefined {
+  if (isUrl(podcast.thumbnail)) return podcast.thumbnail;
+  if (isUrl(podcast.coverImage)) return podcast.coverImage;
+  if (podcast.videoId) return `https://i.ytimg.com/vi/${podcast.videoId}/hqdefault.jpg`;
+  return undefined;
 }
 
 export default function PodcastsPage() {
@@ -102,51 +118,46 @@ export default function PodcastsPage() {
 
   const getPodcastLink = (podcast: Podcast) => podcast.audioUrl || podcast.videoUrl || podcast.link || '';
 
-  const visiblePodcasts = podcasts.slice(0, visibleCount);
+  const featuredPodcast = podcasts.find((p) => p.featured) || podcasts[0];
+  const archive = podcasts.filter((p) => p !== featuredPodcast);
+  const visibleArchive = archive.slice(0, visibleCount - 1);
   const canLoadMore = visibleCount < podcasts.length;
-  const featuredPodcast = podcasts[0];
 
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         tone="dark"
         eyebrow={t('hero.sanskritTitle')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<Headphones className="h-8 w-8" />}
       />
 
-      <section className="section-padding bg-parchment">
+      <section className="section-padding grain relative">
         <div className="container-custom">
-          <SectionHeading
-            eyebrow="Audio Library"
-            title="A quieter, more focused listening experience"
-            subtitle="The podcast page now leads with the newest episode, cleaner metadata, and clearer listening actions across the archive."
-          />
-
           {loading && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="mb-4 h-12 w-12 animate-spin text-spiritual-saffron" />
-              <p className="text-spiritual-warmGray">Loading podcasts...</p>
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+              <p className="text-sm text-[var(--text-soft)]">Loading podcasts...</p>
             </div>
           )}
 
           {!loading && podcasts.length === 0 && (
-            <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 py-20 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)]">
-              <Headphones className="mx-auto mb-4 h-16 w-16 text-gold-500" />
-              <h3 className="font-display text-2xl text-spiritual-maroon">{t('noPodcasts')}</h3>
+            <div className="py-24 text-center">
+              <Headphones className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+              <h3 className="font-display text-2xl text-[var(--text-strong)]">{t('noPodcasts')}</h3>
             </div>
           )}
 
+          {/* Featured episode */}
           {!loading && featuredPodcast && (
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mb-14 rounded-[32px] border border-[rgba(122,86,26,0.12)] bg-white/92 p-8 shadow-[0_22px_50px_rgba(60,34,12,0.08)]"
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              className="card-night grain mx-auto max-w-4xl p-9 md:p-14"
             >
-              <div className="grid gap-8 md:grid-cols-[auto_1fr] md:items-center">
+              <div className="grid gap-9 md:grid-cols-[auto,1fr] md:items-center">
                 <button
                   type="button"
                   onClick={() => {
@@ -155,28 +166,49 @@ export default function PodcastsPage() {
                       window.open(podcastLink, '_blank', 'noopener,noreferrer');
                     }
                   }}
-                  className="flex h-24 w-24 items-center justify-center rounded-full bg-spiritual-maroon text-white shadow-[0_18px_40px_rgba(70,18,30,0.22)] transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="group relative mx-auto block disabled:cursor-not-allowed disabled:opacity-50 md:mx-0"
                   disabled={!getPodcastLink(featuredPodcast)}
                   aria-label="Play latest episode"
                 >
-                  <Play className="ml-1 h-10 w-10" fill="currentColor" />
+                  {podcastThumb(featuredPodcast) ? (
+                    <span className="relative block h-40 w-40 overflow-hidden rounded-2xl ring-1 ring-[#c99b3f]/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={podcastThumb(featuredPodcast)}
+                        alt={featuredPodcast.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-[#160a0c]/30 transition-colors duration-300 group-hover:bg-[#160a0c]/15">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-white/60 bg-white/10 text-white backdrop-blur-sm">
+                          <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        </span>
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="relative flex h-24 w-24 items-center justify-center rounded-full border border-[#c99b3f]/50 text-[#ecd9ae] transition-all duration-400 group-hover:border-[#c99b3f]">
+                      <Play className="ml-1 h-8 w-8 fill-current" />
+                      <span className="absolute inset-0 rounded-full border border-[#c99b3f]/25 transition-transform duration-700 group-hover:scale-125 group-hover:opacity-0" />
+                    </span>
+                  )}
                 </button>
 
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.28em] text-spiritual-saffron">Latest Episode</p>
-                  <h2 className="mt-3 font-display text-3xl leading-tight text-spiritual-maroon">
+                <div className="text-center md:text-left">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-[var(--brand-gold-bright)]">
+                    Latest episode
+                  </p>
+                  <h2 className="mt-4 font-display text-2xl leading-snug text-[var(--text-inverse)] md:text-4xl">
                     {featuredPodcast.title}
                   </h2>
-                  <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">
+                  <p className="mt-4 text-sm leading-relaxed text-white/55 md:text-[15px]">
                     {featuredPodcast.description}
                   </p>
-                  <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-spiritual-warmGray">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Clock className="h-4 w-4 text-gold-500" />
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-xs text-white/45 md:justify-start">
+                    <span className="inline-flex items-center gap-2 uppercase tracking-[0.18em]">
+                      <Clock className="h-3.5 w-3.5 text-[var(--brand-gold-bright)]" />
                       {featuredPodcast.duration || '45 min'}
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <Headphones className="h-4 w-4 text-gold-500" />
+                    <span className="inline-flex items-center gap-2 uppercase tracking-[0.18em]">
+                      <Headphones className="h-3.5 w-3.5 text-[var(--brand-gold-bright)]" />
                       {formatListens(featuredPodcast.listens || featuredPodcast.listenCount)} listens
                     </span>
                   </div>
@@ -185,63 +217,58 @@ export default function PodcastsPage() {
             </motion.div>
           )}
 
-          {!loading && podcasts.length > 0 && (
-            <>
-              <SectionHeading
-                eyebrow="Episodes"
-                title="Browse the full archive"
-                subtitle="Designed as a calm list, so listeners can scan titles and themes without wading through unnecessary motion or decoration."
-                align="left"
-              />
-              <div className="space-y-4">
-                {visiblePodcasts.map((podcast, index) => (
-                  <motion.article
-                    key={podcast._id || podcast.title}
-                    initial={{ opacity: 0, y: 18 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.04 }}
-                    className="flex flex-col gap-4 rounded-[26px] border border-[rgba(122,86,26,0.12)] bg-white/92 p-5 shadow-[0_16px_36px_rgba(60,34,12,0.07)] sm:flex-row sm:items-center"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const podcastLink = getPodcastLink(podcast);
-                        if (podcastLink) {
-                          window.open(podcastLink, '_blank', 'noopener,noreferrer');
-                        }
-                      }}
-                      className="flex h-14 w-14 items-center justify-center rounded-full bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_12px_28px_rgba(181,123,29,0.24)] transition hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-60"
-                      disabled={!getPodcastLink(podcast)}
-                      aria-label={`Play ${podcast.title}`}
+          {/* Archive */}
+          {!loading && archive.length > 0 && (
+            <div className="mx-auto mt-20 max-w-4xl">
+              <p className="eyebrow mb-8">The archive</p>
+              <div className="divide-y divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
+                {visibleArchive.map((podcast, index) => {
+                  const link = getPodcastLink(podcast);
+                  return (
+                    <motion.article
+                      key={podcast._id || podcast.title}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '-30px' }}
+                      transition={{ delay: (index % 8) * 0.04, duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                      className="group flex items-center gap-6 py-6"
                     >
-                      <Play className="ml-1 h-6 w-6" fill="currentColor" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (link) window.open(link, '_blank', 'noopener,noreferrer');
+                        }}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[var(--line-strong)] text-[var(--brand-maroon)] transition-all duration-300 hover:border-[var(--brand-gold)] hover:bg-[var(--brand-maroon)] hover:text-[#f4ead8] disabled:cursor-not-allowed disabled:opacity-40"
+                        disabled={!link}
+                        aria-label={`Play ${podcast.title}`}
+                      >
+                        <Play className="ml-0.5 h-4 w-4 fill-current" />
+                      </button>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-2 flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-spiritual-warmGray">
-                        <span className="rounded-full bg-[rgba(128,0,32,0.06)] px-3 py-1 text-spiritual-saffron">
-                          {getEpisode(podcast, index)}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5 text-gold-500" />
-                          {podcast.duration || '30 min'}
-                        </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
+                          {getEpisode(podcast, index + 1)}
+                          {podcast.duration && (
+                            <span className="ml-3 normal-case tracking-normal text-[var(--text-soft)]">
+                              · {podcast.duration}
+                            </span>
+                          )}
+                        </p>
+                        <h3 className="mt-1.5 truncate font-display text-lg leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)] md:text-xl">
+                          {podcast.title}
+                        </h3>
+                        <p className="mt-1 line-clamp-1 text-sm leading-relaxed text-[var(--text-body)]">
+                          {podcast.description}
+                        </p>
                       </div>
-                      <h3 className="font-display text-2xl leading-tight text-spiritual-maroon">
-                        {podcast.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-spiritual-warmGray">
-                        {podcast.description}
-                      </p>
-                    </div>
 
-                    <div className="inline-flex items-center gap-2 text-sm font-medium text-spiritual-warmGray sm:justify-end">
-                      <Headphones className="h-4 w-4 text-gold-500" />
-                      {formatListens(podcast.listens || podcast.listenCount)} listens
-                    </div>
-                  </motion.article>
-                ))}
+                      <span className="hidden shrink-0 items-center gap-1.5 text-xs text-[var(--text-soft)] sm:inline-flex">
+                        <Headphones className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                        {formatListens(podcast.listens || podcast.listenCount)}
+                      </span>
+                    </motion.article>
+                  );
+                })}
               </div>
 
               {canLoadMore && (
@@ -251,43 +278,42 @@ export default function PodcastsPage() {
                     onClick={() => setVisibleCount((current) => current + 8)}
                     className="btn-secondary"
                   >
-                    Load More Episodes
+                    Load more episodes
+                    <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </section>
 
-      <section className="section-padding bg-temple-warm">
-        <div className="container-custom max-w-3xl">
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 p-8 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)] md:p-10">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_14px_34px_rgba(181,123,29,0.26)]">
-              <Radio className="h-8 w-8" />
-            </div>
-            <h3 className="font-display text-3xl text-spiritual-maroon">Listen on your preferred platform</h3>
-            <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">
-              Follow updates across Spotify, Apple Podcasts, YouTube Music, and the official YouTube channel.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              {[
-                { label: 'Spotify', href: 'https://open.spotify.com/search/avdheshanandg' },
-                { label: 'Apple Podcasts', href: 'https://podcasts.apple.com/us/search?term=avdheshanandg' },
-                { label: 'YouTube Music', href: 'https://music.youtube.com/search?q=avdheshanandg' },
-                { label: 'YouTube (@avdheshanandg)', href: 'https://www.youtube.com/@avdheshanandg' },
-              ].map((platform) => (
-                <a
-                  key={platform.label}
-                  href={platform.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-full border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-5 py-3 text-sm font-medium text-spiritual-maroon transition hover:border-[rgba(122,86,26,0.28)] hover:bg-white"
-                >
-                  {platform.label}
-                </a>
-              ))}
-            </div>
+      {/* Platforms */}
+      <section className="border-t border-[var(--line-soft)] bg-[var(--bg-raised)] py-20">
+        <div className="container-custom max-w-3xl text-center">
+          <p className="eyebrow eyebrow-center">Listen anywhere</p>
+          <h3 className="heading-display mt-5 text-3xl">On your preferred platform</h3>
+          <p className="mt-4 text-sm leading-relaxed text-[var(--text-soft)]">
+            Follow updates across Spotify, Apple Podcasts, YouTube Music, and the official YouTube channel.
+          </p>
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            {[
+              { label: 'Spotify', href: 'https://open.spotify.com/search/avdheshanandg' },
+              { label: 'Apple Podcasts', href: 'https://podcasts.apple.com/us/search?term=avdheshanandg' },
+              { label: 'YouTube Music', href: 'https://music.youtube.com/search?q=avdheshanandg' },
+              { label: 'YouTube', href: 'https://www.youtube.com/@avdheshanandg' },
+            ].map((platform) => (
+              <a
+                key={platform.label}
+                href={platform.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] px-6 py-3 text-sm font-medium text-[var(--text-strong)] transition-colors duration-300 hover:border-[var(--brand-gold)] hover:text-[var(--brand-maroon)]"
+              >
+                {platform.label}
+                <ArrowUpRight className="h-3.5 w-3.5 text-[var(--brand-gold)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </a>
+            ))}
           </div>
         </div>
       </section>

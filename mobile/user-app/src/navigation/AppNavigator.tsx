@@ -55,6 +55,7 @@ import { MissionScreen } from '../screens/about/MissionScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
 import { TermsScreen } from '../screens/legal/TermsScreen';
 import { MantraDikshaScreen } from '../screens/spiritual/MantraDikshaScreen';
+import { RoomsScreen } from '../screens/stay/RoomsScreen';
 
 export type RootStackParamList = {
   Main: undefined;
@@ -92,6 +93,7 @@ export type RootStackParamList = {
   PrivacyPolicy: undefined;
   TermsOfService: undefined;
   MantraDiksha: undefined;
+  Rooms: undefined;
   OnboardingWelcome: undefined;
   OnboardingNotifications: undefined;
   OnboardingLocation: undefined;
@@ -345,7 +347,7 @@ function MainTabs() {
       <Tab.Screen
         name="Schedule"
         component={ScheduleScreen}
-        options={{ title: t('tabs.schedule') }}
+        options={{ title: t('tabs.schedule'), headerShown: false }}
       />
       <Tab.Screen
         name="Donate"
@@ -556,6 +558,11 @@ export function AppNavigator() {
           <Stack.Screen
             name="MantraDiksha"
             component={MantraDikshaScreen}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name="Rooms"
+            component={RoomsScreen}
             options={{ headerShown: false, animation: 'slide_from_right' }}
           />
           <Stack.Screen

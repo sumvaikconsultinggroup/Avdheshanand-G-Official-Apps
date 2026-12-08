@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "ਰੋਜ਼ਾਨਾ ਦਰਸ਼ਨ ਸਮਾਂ-ਸਾਰਣੀ",
+  "schedulePriorityTitle": "ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਸਵਾਮੀ ਜੀ ਦਾ ਪ੍ਰੋਗਰਾਮ",
+  "schedulePriorityDescription": "ਦਿੱਲੀ ਆਸ਼ਰਮ ਅਤੇ ਹਰਿਦੁਆਰ ਆਸ਼ਰਮ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ ਸਮਾਂ-ਸਾਰਣੀ ਇੱਥੇ ਸਭ ਤੋਂ ਪਹਿਲਾਂ ਦਿਖਾਈ ਜਾਂਦੀ ਹੈ ਤਾਂ ਜੋ ਸ਼ਰਧਾਲੂ ਉਸ ਅਨੁਸਾਰ ਯੋਜਨਾ ਬਣਾ ਸਕਣ।",
+  "loadingSchedules": "ਨਵੀਨਤਮ ਸਮਾਂ-ਸਾਰਣੀ ਲੋਡ ਹੋ ਰਹੀ ਹੈ...",
+  "noSchedules": "ਇਸ ਵੇਲੇ ਕੋਈ ਸਮਾਂ-ਸਾਰਣੀ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
+  "fullyBooked": "ਮੁਲਾਕਾਤਾਂ ਭਰ ਗਈਆਂ ਹਨ",
+  "appointmentsOpen": "ਮੁਲਾਕਾਤ ਬੇਨਤੀਆਂ ਖੁੱਲ੍ਹੀਆਂ ਹਨ",
+  "availability": "ਉਪਲਬਧਤਾ",
+  "dayWindow": "ਰੋਜ਼ਾਨਾ ਸਮਾਂ",
+  "openSlots": "ਉਪਲਬਧ",
+  "viewLive": "ਲਾਈਵ ਅੱਪਡੇਟ ਵੇਖੋ",
+  "contactSevaTeam": "ਸੇਵਾ ਟੀਮ ਨਾਲ ਸੰਪਰਕ ਕਰੋ"
 }

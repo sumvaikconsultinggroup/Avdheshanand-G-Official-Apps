@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
-import { Appearance } from 'react-native';
+import { Appearance, AppState, type ColorSchemeName } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { darkColors, lightColors, type ColorPalette } from '../theme';
 
@@ -7,6 +7,10 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 type Scheme = 'light' | 'dark';
 
 const STORAGE_KEY = 'app_theme_mode';
+
+function resolveSystemScheme(colorScheme?: ColorSchemeName | null): Scheme {
+  return colorScheme === 'dark' ? 'dark' : 'light';
+}
 
 interface ThemeContextValue {
   /** Active palette to use in styles. */
@@ -24,8 +28,8 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>('system');
-  const [systemScheme, setSystemScheme] = useState<Scheme>(
-    (Appearance.getColorScheme() as Scheme) || 'light'
+  const [systemScheme, setSystemScheme] = useState<Scheme>(() =>
+    resolveSystemScheme(Appearance.getColorScheme())
   );
   const [isReady, setIsReady] = useState(false);
 
@@ -40,17 +44,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       } catch {
         // ignore — fall back to system
       } finally {
+        // Re-read after boot — Expo can report light while UI style was locked.
+        setSystemScheme(resolveSystemScheme(Appearance.getColorScheme()));
         setIsReady(true);
       }
     })();
   }, []);
 
-  // Track OS appearance changes (only matters when mode === 'system').
+  // Track OS appearance changes + refresh when app returns to foreground.
   useEffect(() => {
     const sub = Appearance.addChangeListener(({ colorScheme }) => {
-      setSystemScheme((colorScheme as Scheme) || 'light');
+      setSystemScheme(resolveSystemScheme(colorScheme));
     });
-    return () => sub.remove();
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        setSystemScheme(resolveSystemScheme(Appearance.getColorScheme()));
+      }
+    });
+    return () => {
+      sub.remove();
+      appSub.remove();
+    };
   }, []);
 
   const setMode = (next: ThemeMode) => {

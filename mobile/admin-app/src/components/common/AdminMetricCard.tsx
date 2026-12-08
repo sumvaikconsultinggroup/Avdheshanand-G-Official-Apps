@@ -22,7 +22,6 @@ export function AdminMetricCard({
 }: AdminMetricCardProps) {
   const content = (
     <View style={styles.card}>
-      <View style={[styles.accentBar, { backgroundColor: tone }]} />
       <View style={[styles.iconWrap, { backgroundColor: `${tone}14`, borderColor: `${tone}2A` }]}>
         <Icon name={icon} size={20} color={tone} />
       </View>
@@ -58,14 +57,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border.gold as string,
     overflow: 'hidden',
     ...shadows.soft,
-  },
-  accentBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-    opacity: 0.9,
   },
   iconWrap: {
     width: 40,

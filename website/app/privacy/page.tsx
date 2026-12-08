@@ -1,58 +1,60 @@
 import { Metadata } from 'next';
 import { PageHero } from '@/components/ui/PageHero';
-import { ShieldCheck } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Avdheshanand Mission',
-  description: 'Privacy policy for Avdheshanand Mission web and mobile platforms.',
+  title: 'Privacy Policy | Swami Avdheshanand G',
+  description: 'Privacy policy for the Swami Avdheshanand G web and mobile platforms.',
 };
+
+const sections = [
+  {
+    title: 'Information We Collect',
+    body: 'We collect information you provide directly, including contact details, volunteer form submissions, event registrations, and donation details needed to process requests securely.',
+  },
+  {
+    title: 'How We Use Information',
+    body: 'We use your information to manage services, communicate updates, improve platform experience, support mission activities, and maintain safety and fraud prevention controls.',
+  },
+  {
+    title: 'Data Sharing',
+    body: 'We do not sell personal information. We may share limited data with trusted service providers for operations such as hosting, secure payments, and analytics under contractual safeguards.',
+  },
+  {
+    title: 'Your Choices',
+    body: 'You may request correction or deletion of personal data where legally permitted. For requests, contact us through the platform contact form.',
+  },
+];
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen pt-20">
+    <main className="min-h-screen">
       <PageHero
         eyebrow="Policy"
         title="Privacy"
         highlight="Policy"
-        subtitle="How platform data is collected, protected, and used across the AGM website and connected products."
-        icon={<ShieldCheck className="h-7 w-7" />}
+        subtitle="How platform data is collected, protected, and used across the website and connected products."
       />
-      <div className="bg-temple-warm py-12">
-        <div className="container-custom max-w-4xl">
-          <p className="mb-8 text-sm uppercase tracking-[0.24em] text-spiritual-warmGray">Last updated: April 4, 2026</p>
+      <div className="section-padding grain relative">
+        <div className="container-custom max-w-3xl">
+          <p className="mb-12 text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--brand-gold)]">
+            Last updated: April 4, 2026
+          </p>
 
-          <div className="card-temple space-y-8 p-8 text-spiritual-warmGray leading-relaxed md:p-10">
-            <section>
-              <h2 className="mb-3 font-display text-2xl text-spiritual-maroon">Information We Collect</h2>
-            <p>
-              We collect information you provide directly, including contact details, volunteer form
-              submissions, event registrations, and donation details needed to process requests securely.
-            </p>
-            </section>
-
-            <section>
-              <h2 className="mb-3 font-display text-2xl text-spiritual-maroon">How We Use Information</h2>
-            <p>
-              We use your information to manage services, communicate updates, improve platform experience,
-              support mission activities, and maintain safety and fraud prevention controls.
-            </p>
-            </section>
-
-            <section>
-              <h2 className="mb-3 font-display text-2xl text-spiritual-maroon">Data Sharing</h2>
-            <p>
-              We do not sell personal information. We may share limited data with trusted service providers
-              for operations such as hosting, secure payments, and analytics under contractual safeguards.
-            </p>
-            </section>
-
-            <section>
-              <h2 className="mb-3 font-display text-2xl text-spiritual-maroon">Your Choices</h2>
-            <p>
-              You may request correction or deletion of personal data where legally permitted. For requests,
-              contact us through the platform contact form.
-            </p>
-            </section>
+          <div className="space-y-14">
+            {sections.map((section, index) => (
+              <section key={section.title} className="grid gap-4 md:grid-cols-[56px,1fr] md:gap-10">
+                <span className="font-display text-sm tracking-[0.2em] text-[var(--text-faint)]">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <div>
+                  <h2 className="font-display text-2xl text-[var(--text-strong)]">{section.title}</h2>
+                  <span className="mt-4 block h-px w-10 bg-[var(--line-gold)]" />
+                  <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-body)]">
+                    {section.body}
+                  </p>
+                </div>
+              </section>
+            ))}
           </div>
         </div>
       </div>

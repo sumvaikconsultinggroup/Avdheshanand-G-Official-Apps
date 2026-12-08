@@ -28,8 +28,8 @@ export default function Home() {
       <LiveBanner />
       <DailyVichar />
       <PanchangSummary />
-      <LifeStory />
       <CoreTeachings />
+      <LifeStory />
       <SpiritualLineage />
       <Initiatives />
       <FeaturedBooks />

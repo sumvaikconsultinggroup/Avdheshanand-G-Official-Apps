@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
@@ -81,6 +82,11 @@ const categories: { key: Category; icon: 'file-document' | 'video' | 'book-open-
   { key: 'Gallery', icon: 'image-multiple' },
 ];
 
+const categoryPages = Array.from(
+  { length: Math.ceil(categories.length / 2) },
+  (_, index) => categories.slice(index * 2, index * 2 + 2),
+);
+
 const apiEndpoints: Record<Category, string> = {
   Articles: '/articles',
   Videos: '/videoseries',
@@ -103,6 +109,7 @@ export function ExploreScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryBarWidth, setCategoryBarWidth] = useState(0);
 
   const dateLocale = useCallback(() => {
     const language = i18n.language?.split('-')[0] || 'en';
@@ -361,31 +368,64 @@ export function ExploreScreen() {
       />
 
       <View style={styles.controlsWrap}>
-        <SurfaceCard compact style={styles.categoryPanel}>
-          <FlatList
-            horizontal
-            data={categories}
-            keyExtractor={(item) => item.key}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoryList}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={[styles.categoryTab, selectedCategory === item.key && styles.categoryTabActive]}
-                onPress={() => setSelectedCategory(item.key)}
-                activeOpacity={0.85}
-              >
-                <Icon
-                  name={item.icon}
-                  size={18}
-                  color={selectedCategory === item.key ? colors.text.white : colors.primary.maroon}
-                />
-                <Text style={[styles.categoryText, selectedCategory === item.key && styles.categoryTextActive]}>
-                  {categoryLabels[item.key]}
-                </Text>
-              </TouchableOpacity>
-            )}
-          />
-        </SurfaceCard>
+        <View
+          style={styles.categorySlider}
+          onLayout={(event) => {
+            const nextWidth = event.nativeEvent.layout.width;
+            setCategoryBarWidth((current) => (current === nextWidth ? current : nextWidth));
+          }}
+        >
+          {categoryBarWidth > 0 ? (
+            <ScrollView
+              horizontal
+              pagingEnabled
+              decelerationRate="fast"
+              snapToInterval={categoryBarWidth}
+              snapToAlignment="start"
+              disableIntervalMomentum
+              showsHorizontalScrollIndicator={false}
+              nestedScrollEnabled
+              scrollEventThrottle={16}
+              style={{ width: categoryBarWidth }}
+            >
+              {categoryPages.map((page) => (
+                <View key={page.map((item) => item.key).join('-')} style={[styles.categoryPage, { width: categoryBarWidth }]}>
+                  {page.map((item) => {
+                    const alone = page.length === 1;
+                    const selected = selectedCategory === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        style={[
+                          styles.categoryTab,
+                          { width: alone ? categoryBarWidth : (categoryBarWidth - spacing.sm) / 2 },
+                          selected && styles.categoryTabActive,
+                        ]}
+                        onPress={() => setSelectedCategory(item.key)}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={categoryLabels[item.key]}
+                      >
+                        <Icon
+                          name={item.icon}
+                          size={18}
+                          color={selected ? colors.text.white : colors.primary.maroon}
+                        />
+                        <Text
+                          style={[styles.categoryText, selected && styles.categoryTextActive]}
+                          numberOfLines={1}
+                        >
+                          {categoryLabels[item.key]}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
 
         <SurfaceCard compact style={styles.searchPanel}>
           <View style={styles.searchBar}>
@@ -432,6 +472,9 @@ export function ExploreScreen() {
         selectedCategory === 'Gallery' && styles.galleryContainer,
       ]}
       showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
+      scrollEventThrottle={16}
+      nestedScrollEnabled
       ListHeaderComponent={listHeader}
       refreshControl={
         <RefreshControl
@@ -467,20 +510,21 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
   },
-  categoryPanel: {
-    marginBottom: spacing.md,
-    paddingVertical: spacing.sm,
+  categorySlider: {
+    marginBottom: spacing.sm,
   },
-  categoryList: {
-    paddingRight: spacing.xs,
+  categoryPage: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   categoryTab: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 7,
-    paddingHorizontal: spacing.md + 2,
-    paddingVertical: spacing.sm + 1,
-    marginRight: spacing.sm,
+    minHeight: 48,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: borderRadius.full,
     backgroundColor: colors.background.sandstone,
   },
@@ -493,6 +537,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     elevation: 4,
   },
   categoryText: {
+    flexShrink: 1,
     fontSize: 14,
     color: colors.primary.maroon,
     fontWeight: '700',

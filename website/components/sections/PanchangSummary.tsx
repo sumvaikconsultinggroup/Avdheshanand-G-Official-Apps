@@ -30,6 +30,16 @@ function daysUntil(dateStr: string): number {
   return Math.max(0, Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
+const cells = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.1 } },
+};
+
+const cell = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } },
+};
+
 export default function PanchangSummary() {
   const [panchang, setPanchang] = useState<PanchangSummaryData | null>(null);
   const [nextFestival, setNextFestival] = useState<FestivalItem | null>(null);
@@ -68,73 +78,86 @@ export default function PanchangSummary() {
 
   const festivalDays = nextFestival ? daysUntil(nextFestival.date) : null;
 
-  return (
-    <section className="bg-temple-warm py-10">
-      <div className="container-custom">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45 }}
-          className="card-temple mx-auto max-w-5xl p-7 md:p-8"
-        >
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.32em] text-spiritual-saffron">
-                Panchang
-              </p>
-              <h2 className="mt-3 font-display text-3xl text-spiritual-maroon">
-                Today’s spiritual calendar
-              </h2>
-              <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">
-                Real-time tithi, nakshatra, and upcoming observances for daily planning and spiritual practice.
-              </p>
-            </div>
+  const entries = [
+    {
+      icon: MapPin,
+      label: 'Location',
+      value: panchang?.locationName || 'Haridwar',
+      detail: 'Sunrise-anchored calculations',
+    },
+    {
+      icon: Star,
+      label: 'Tithi · Nakshatra',
+      value: panchang?.tithi?.name || 'Unavailable',
+      detail: panchang?.nakshatra?.name
+        ? `Nakshatra — ${panchang.nakshatra.name}`
+        : error || 'Awaiting live data',
+    },
+    {
+      icon: CalendarDays,
+      label: 'Next observance',
+      value: nextFestival?.name || 'No festival loaded',
+      detail:
+        festivalDays === null
+          ? 'Syncing observances'
+          : festivalDays === 0
+            ? 'Today'
+            : `In ${festivalDays} day${festivalDays === 1 ? '' : 's'}`,
+    },
+  ];
 
-            <Link href="/panchang" className="btn-secondary whitespace-nowrap">
+  return (
+    <section className="border-y border-[var(--line-soft)] bg-[var(--bg-sunken)]/60 py-14 md:py-16">
+      <div className="container-custom">
+        <div className="grid items-center gap-10 lg:grid-cols-[0.9fr,1.6fr]">
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-80px' }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <p className="eyebrow">Panchang</p>
+            <h2 className="heading-display mt-5 text-3xl md:text-4xl">
+              Today&rsquo;s sacred almanac
+            </h2>
+            <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-[var(--text-body)]">
+              Live tithi, nakshatra, and upcoming observances — computed for daily
+              sadhana and planning.
+            </p>
+            <Link
+              href="/panchang"
+              className="link-underline mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[var(--brand-maroon)]"
+            >
               View full Panchang
               <ArrowRight className="h-4 w-4" />
             </Link>
-          </div>
+          </motion.div>
 
-          <div className="mt-7 grid gap-4 md:grid-cols-3">
-            <div className="rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-white/75 p-5">
-              <div className="flex items-center gap-2 text-spiritual-saffron">
-                <MapPin className="h-4 w-4" />
-                <span className="text-xs uppercase tracking-[0.24em]">Location</span>
-              </div>
-              <p className="mt-3 font-display text-xl text-spiritual-maroon">
-                {panchang?.locationName || 'Haridwar'}
-              </p>
-            </div>
-
-            <div className="rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-white/75 p-5">
-              <div className="flex items-center gap-2 text-spiritual-saffron">
-                <Star className="h-4 w-4" />
-                <span className="text-xs uppercase tracking-[0.24em]">Today</span>
-              </div>
-              <p className="mt-3 font-display text-xl text-spiritual-maroon">
-                {panchang?.tithi?.name || 'Unavailable'}
-              </p>
-              <p className="mt-1 text-sm text-spiritual-warmGray">
-                {panchang?.nakshatra?.name ? `Nakshatra: ${panchang.nakshatra.name}` : error || 'Awaiting live data'}
-              </p>
-            </div>
-
-            <div className="rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-white/75 p-5">
-              <div className="flex items-center gap-2 text-spiritual-saffron">
-                <CalendarDays className="h-4 w-4" />
-                <span className="text-xs uppercase tracking-[0.24em]">Upcoming</span>
-              </div>
-              <p className="mt-3 font-display text-xl text-spiritual-maroon">
-                {nextFestival?.name || 'No festival loaded'}
-              </p>
-              <p className="mt-1 text-sm text-spiritual-warmGray">
-                {festivalDays === null ? 'Syncing observances' : festivalDays === 0 ? 'Today' : `In ${festivalDays} day${festivalDays === 1 ? '' : 's'}`}
-              </p>
-            </div>
-          </div>
-        </motion.div>
+          <motion.div
+            variants={cells}
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: '-80px' }}
+            className="grid divide-y divide-[var(--line-soft)] overflow-hidden rounded-2xl border border-[var(--line-soft)] bg-[var(--bg-raised)] sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          >
+            {entries.map((entry) => (
+              <motion.div key={entry.label} variants={cell} className="p-6 md:p-7">
+                <div className="flex items-center gap-2.5 text-[var(--brand-gold)]">
+                  <entry.icon className="h-4 w-4" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.26em]">
+                    {entry.label}
+                  </span>
+                </div>
+                <p className="mt-4 font-display text-xl leading-tight text-[var(--text-strong)]">
+                  {entry.value}
+                </p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-soft)]">
+                  {entry.detail}
+                </p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
       </div>
     </section>
   );

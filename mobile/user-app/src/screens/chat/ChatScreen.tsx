@@ -11,6 +11,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { spacing, borderRadius, type ColorPalette } from '../../theme';
@@ -29,6 +30,7 @@ export function ChatScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: '1',
@@ -162,8 +164,9 @@ export function ChatScreen() {
   );
 
   return (
+    <SafeAreaView style={styles.container} edges={['top']}>
     <KeyboardAvoidingView
-      style={styles.container}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={90}
     >
@@ -197,7 +200,7 @@ export function ChatScreen() {
       )}
 
       {/* Input */}
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
         <TextInput
           style={styles.input}
           value={inputText}
@@ -217,6 +220,7 @@ export function ChatScreen() {
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -225,11 +229,14 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background.warmWhite,
   },
+  flex: {
+    flex: 1,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: spacing.md,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.md,
     backgroundColor: colors.primary.maroon,
     gap: spacing.sm,
   },

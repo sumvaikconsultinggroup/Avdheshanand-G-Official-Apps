@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -15,16 +14,13 @@ import {
   Platform,
 } from 'react-native';
 import {
-  Card,
   FAB,
-  ActivityIndicator,
   ProgressBar,
-  IconButton,
   SegmentedButtons,
 } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows, gradients, TAB_BAR_CLEARANCE } from '../../theme';
-import { Badge, Avatar } from '../../components/common';
+import { colors, spacing, borderRadius, TAB_BAR_CLEARANCE } from '../../theme';
+import { AdminEmptyState, AdminSurface, AppSpinner, Avatar, Badge, PagedFlatList, PagedPillRow } from '../../components/common';
 import api from '../../services/api';
 import { DonationAnalytics, DonationCampaign, DonationRecord, LocalizedText } from '../../types';
 
@@ -346,28 +342,33 @@ export function DonationsScreen() {
 
     return (
       <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>Campaign Summary</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.analyticsRangeRow}>
-          {(['today', '7d', '30d', 'custom'] as AnalyticsRange[]).map((value) => (
-            <TouchableOpacity
-              key={value}
-              style={[
-                styles.rangeChip,
-                analyticsRange === value && styles.rangeChipActive,
-              ]}
-              onPress={() => setAnalyticsRange(value)}
-            >
-              <Text
+        <Text style={styles.summaryEyebrow}>Donations</Text>
+        <Text style={styles.summaryTitle}>Campaign summary</Text>
+
+        <View style={styles.rangeBlock}>
+          <PagedPillRow>
+            {(['today', '7d', '30d', 'custom'] as AnalyticsRange[]).map((value) => (
+              <TouchableOpacity
+                key={value}
                 style={[
-                  styles.rangeChipText,
-                  analyticsRange === value && styles.rangeChipTextActive,
+                  styles.rangeChip,
+                  analyticsRange === value && styles.rangeChipActive,
                 ]}
+                onPress={() => setAnalyticsRange(value)}
+                activeOpacity={0.85}
               >
-                {value === 'today' ? 'Today' : value === '7d' ? '7 Days' : value === '30d' ? '30 Days' : 'Custom'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+                <Text
+                  style={[
+                    styles.rangeChipText,
+                    analyticsRange === value && styles.rangeChipTextActive,
+                  ]}
+                >
+                  {value === 'today' ? 'Today' : value === '7d' ? '7 Days' : value === '30d' ? '30 Days' : 'Custom'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </PagedPillRow>
+        </View>
 
         {analyticsRange === 'custom' ? (
           <View style={styles.customDateRow}>
@@ -390,19 +391,31 @@ export function DonationsScreen() {
 
         {analyticsLoading ? (
           <View style={styles.analyticsLoader}>
-            <ActivityIndicator size="small" color={colors.gold.light} />
+            <AppSpinner size="small" color={colors.gold.light} />
           </View>
         ) : analytics ? (
           <View style={styles.analyticsCard}>
             <Text style={styles.analyticsValue}>
               {formatCurrency(analytics.totals.totalAmount)}
             </Text>
-            <Text style={styles.analyticsLabel}>Collected in selected range</Text>
+            <Text style={styles.analyticsLabel}>Collected in this range</Text>
             <View style={styles.analyticsStatsGrid}>
-              <Text style={styles.analyticsStatText}>Donations: {analytics.totals.donationsCount}</Text>
-              <Text style={styles.analyticsStatText}>Unique donors: {analytics.totals.uniqueDonors}</Text>
-              <Text style={styles.analyticsStatText}>Repeat donors: {analytics.totals.repeatDonors}</Text>
-              <Text style={styles.analyticsStatText}>Average gift: {formatCurrency(analytics.totals.averageDonation)}</Text>
+              <View style={styles.analyticsStatCell}>
+                <Text style={styles.analyticsStatValue}>{analytics.totals.donationsCount}</Text>
+                <Text style={styles.analyticsStatText}>Donations</Text>
+              </View>
+              <View style={styles.analyticsStatCell}>
+                <Text style={styles.analyticsStatValue}>{analytics.totals.uniqueDonors}</Text>
+                <Text style={styles.analyticsStatText}>Unique donors</Text>
+              </View>
+              <View style={styles.analyticsStatCell}>
+                <Text style={styles.analyticsStatValue}>{analytics.totals.repeatDonors}</Text>
+                <Text style={styles.analyticsStatText}>Repeat donors</Text>
+              </View>
+              <View style={styles.analyticsStatCell}>
+                <Text style={styles.analyticsStatValue}>{formatCurrency(analytics.totals.averageDonation)}</Text>
+                <Text style={styles.analyticsStatText}>Average gift</Text>
+              </View>
             </View>
             {analytics.topDonor ? (
               <View style={styles.topDonorCard}>
@@ -421,14 +434,12 @@ export function DonationsScreen() {
             <Text style={styles.summaryValue}>{totalCampaigns}</Text>
             <Text style={styles.summaryLabel}>Total</Text>
           </View>
-          <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
             <Text style={styles.summaryValue}>{activeCampaigns}</Text>
             <Text style={styles.summaryLabel}>Active</Text>
           </View>
-          <View style={styles.summaryDivider} />
           <View style={styles.summaryItem}>
-            <Text style={styles.summaryValueSmall}>{formatCurrency(totalRaised)}</Text>
+            <Text style={styles.summaryValue}>{formatCurrency(totalRaised)}</Text>
             <Text style={styles.summaryLabel}>Raised</Text>
           </View>
         </View>
@@ -442,214 +453,174 @@ export function DonationsScreen() {
     const percentage = Math.round(progress * 100);
 
     return (
-      <Card style={styles.card}>
-        <Card.Content>
-          <View style={styles.cardHeader}>
-            <Avatar
-              name={getPrimaryLocalizedValue(item.titleTranslations, item.title)}
-              size={44}
+      <AdminSurface style={styles.card}>
+        <View style={styles.cardHeader}>
+          <Avatar
+            name={getPrimaryLocalizedValue(item.titleTranslations, item.title)}
+            size={44}
+          />
+          <Text style={styles.campaignTitle} numberOfLines={2}>
+            {getPrimaryLocalizedValue(item.titleTranslations, item.title)}
+          </Text>
+          <Badge
+            label={item.isActive ? 'Active' : 'Closed'}
+            tone={item.isActive ? colors.status.success : colors.text.secondary}
+            variant="soft"
+            dot
+          />
+        </View>
+
+        {(item.description || item.descriptionTranslations) ? (
+          <Text style={styles.description} numberOfLines={2}>
+            {getPrimaryLocalizedValue(item.descriptionTranslations, item.description)}
+          </Text>
+        ) : null}
+
+        <View style={styles.progressSection}>
+          <View style={styles.amountRow}>
+            <Text style={styles.achievedAmount}>{formatCurrency(item.achieved)}</Text>
+            <Text style={styles.goalAmount}>of {formatCurrency(item.goal)}</Text>
+          </View>
+
+          <View style={styles.progressBarContainer}>
+            <ProgressBar
+              progress={progress}
+              color={getProgressColor(percentage)}
+              style={styles.progressBar}
             />
-            <Text style={styles.campaignTitle} numberOfLines={2}>
-              {getPrimaryLocalizedValue(item.titleTranslations, item.title)}
+          </View>
+
+          <View style={styles.statsRow}>
+            <Text style={[styles.percentage, { color: getProgressColor(percentage) }]}>
+              {percentage}% Complete
             </Text>
-            <View style={styles.cardActions}>
-              <Badge
-                label={item.isActive ? 'Active' : 'Closed'}
-                tone={item.isActive ? colors.status.success : colors.text.secondary}
-                variant="soft"
-                dot
+            <View style={styles.donorsRow}>
+              <MaterialCommunityIcons
+                name="account-heart-outline"
+                size={14}
+                color={colors.primary.maroon}
               />
+              <Text style={styles.donorsText}>{item.donors || 0} donors</Text>
             </View>
           </View>
+        </View>
 
-          {(item.description || item.descriptionTranslations) ? (
-            <Text style={styles.description} numberOfLines={2}>
-              {getPrimaryLocalizedValue(item.descriptionTranslations, item.description)}
-            </Text>
-          ) : null}
-
-          <View style={styles.progressSection}>
-            <View style={styles.amountRow}>
-              <Text style={styles.achievedAmount}>{formatCurrency(item.achieved)}</Text>
-              <Text style={styles.goalAmount}>of {formatCurrency(item.goal)}</Text>
-            </View>
-
-            <View style={styles.progressBarContainer}>
-              <ProgressBar
-                progress={progress}
-                color={getProgressColor(percentage)}
-                style={styles.progressBar}
-              />
-            </View>
-
-            <View style={styles.statsRow}>
-              <Text style={[styles.percentage, { color: getProgressColor(percentage) }]}>
-                {percentage}% Complete
-              </Text>
-              <View style={styles.donorsRow}>
-                <MaterialCommunityIcons
-                  name="account-heart-outline"
-                  size={14}
-                  color={colors.primary.maroon}
-                  style={styles.donorsIcon}
-                />
-                <Text style={styles.donorsText}>{item.donors || 0} donors</Text>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.cardActionRow}>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => openEditModal(item)}
-            >
-              <IconButton icon="pencil" iconColor={colors.primary.maroon} size={20} />
-              <Text style={styles.actionButtonText}>Edit</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={() => handleDelete(item)}
-            >
-              <IconButton icon="delete" iconColor={colors.status.error} size={20} />
-              <Text style={[styles.actionButtonText, { color: colors.status.error }]}>
-                Delete
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Card.Content>
-      </Card>
+        <View style={styles.cardActionRow}>
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={() => openEditModal(item)}
+            activeOpacity={0.85}
+          >
+            <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.primary.maroon} />
+            <Text style={styles.actionButtonText}>Edit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={() => handleDelete(item)}
+            activeOpacity={0.85}
+          >
+            <MaterialCommunityIcons name="delete-outline" size={18} color={colors.status.error} />
+            <Text style={[styles.actionButtonText, styles.actionButtonTextDanger]}>Delete</Text>
+          </TouchableOpacity>
+        </View>
+      </AdminSurface>
     );
   };
 
   // ── Donation record card ──
   const renderRecordCard = ({ item }: { item: DonationRecord }) => (
-    <Card style={styles.recordCard}>
-      <Card.Content style={styles.recordContent}>
-        <View style={styles.recordLeft}>
-          <Text style={styles.recordAmount}>
-            {item.currency === 'INR' ? '\u20B9' : item.currency}{' '}
-            {item.amount.toLocaleString('en-IN')}
-          </Text>
-          <View style={styles.recordMetaRow}>
-            <MaterialCommunityIcons
-              name="credit-card-outline"
-              size={13}
-              color={colors.primary.maroon}
-              style={styles.recordMetaIcon}
-            />
-            <Text style={styles.recordMethod}>{item.method || 'N/A'}</Text>
-          </View>
-          {item.email ? (
-            <View style={styles.recordMetaRow}>
-              <MaterialCommunityIcons
-                name="email-outline"
-                size={13}
-                color={colors.text.secondary}
-                style={styles.recordMetaIcon}
-              />
-              <Text style={styles.recordContact} numberOfLines={1}>
-                {item.email}
-              </Text>
-            </View>
-          ) : null}
-          {item.contact ? (
-            <View style={styles.recordMetaRow}>
-              <MaterialCommunityIcons
-                name="phone-outline"
-                size={13}
-                color={colors.text.secondary}
-                style={styles.recordMetaIcon}
-              />
-              <Text style={styles.recordContact}>{item.contact}</Text>
-            </View>
-          ) : null}
-          {item.description ? (
-            <Text style={styles.recordDesc} numberOfLines={1}>
-              {item.description}
-            </Text>
-          ) : null}
-          <View style={styles.receiptMetaBlock}>
-            <View style={styles.recordMetaRow}>
-              <MaterialCommunityIcons
-                name="receipt"
-                size={13}
-                color={colors.primary.maroon}
-                style={styles.recordMetaIcon}
-              />
-              <Text style={styles.receiptMetaTitle}>
-                {item.receiptNumber || 'Receipt pending'}
-              </Text>
-            </View>
-            <Text style={styles.receiptMetaText}>
-              Email: {item.receiptEmailSentAt ? new Date(item.receiptEmailSentAt).toLocaleDateString('en-IN') : 'Pending'}
-            </Text>
-            <Text style={styles.receiptMetaText}>
-              WhatsApp: {item.receiptWhatsappSentAt ? new Date(item.receiptWhatsappSentAt).toLocaleDateString('en-IN') : 'Pending'}
-            </Text>
-          </View>
+    <AdminSurface style={styles.recordCard}>
+      <View style={styles.recordTop}>
+        <Text style={styles.recordAmount}>
+          {item.currency === 'INR' ? '\u20B9' : item.currency}{' '}
+          {item.amount.toLocaleString('en-IN')}
+        </Text>
+        <Badge
+          label={item.status}
+          tone={getStatusColor(item.status)}
+          variant="soft"
+          dot
+        />
+      </View>
+      <Text style={styles.recordDate}>{formatUnixDate(item.created)}</Text>
+      <View style={styles.recordMetaRow}>
+        <MaterialCommunityIcons name="credit-card-outline" size={14} color={colors.primary.maroon} />
+        <Text style={styles.recordMethod}>{item.method || 'N/A'}</Text>
+      </View>
+      {item.email ? (
+        <View style={styles.recordMetaRow}>
+          <MaterialCommunityIcons name="email-outline" size={14} color={colors.text.secondary} />
+          <Text style={styles.recordContact} numberOfLines={1}>{item.email}</Text>
         </View>
-        <View style={styles.recordRight}>
-          <Badge
-            label={item.status}
-            tone={getStatusColor(item.status)}
-            variant="soft"
-            dot
-            style={styles.recordStatusBadge}
-          />
-          <Text style={styles.recordDate}>{formatUnixDate(item.created)}</Text>
-          <TouchableOpacity
-            style={[
-              styles.resendButton,
-              resendingReceiptId === item.id && styles.resendButtonDisabled,
-            ]}
-            onPress={() => handleResendReceipt(item)}
-            disabled={resendingReceiptId === item.id}
-          >
-            {resendingReceiptId === item.id ? (
-              <ActivityIndicator size="small" color={colors.text.white} />
-            ) : (
-              <Text style={styles.resendButtonText}>Resend Receipt</Text>
-            )}
-          </TouchableOpacity>
+      ) : null}
+      {item.contact ? (
+        <View style={styles.recordMetaRow}>
+          <MaterialCommunityIcons name="phone-outline" size={14} color={colors.text.secondary} />
+          <Text style={styles.recordContact}>{item.contact}</Text>
         </View>
-      </Card.Content>
-    </Card>
+      ) : null}
+      {item.description ? (
+        <Text style={styles.recordDesc} numberOfLines={1}>{item.description}</Text>
+      ) : null}
+      <View style={styles.receiptMetaBlock}>
+        <View style={styles.recordMetaRow}>
+          <MaterialCommunityIcons name="receipt" size={14} color={colors.primary.maroon} />
+          <Text style={styles.receiptMetaTitle}>{item.receiptNumber || 'Receipt pending'}</Text>
+        </View>
+        <Text style={styles.receiptMetaText}>
+          Email: {item.receiptEmailSentAt ? new Date(item.receiptEmailSentAt).toLocaleDateString('en-IN') : 'Pending'}
+        </Text>
+        <Text style={styles.receiptMetaText}>
+          WhatsApp: {item.receiptWhatsappSentAt ? new Date(item.receiptWhatsappSentAt).toLocaleDateString('en-IN') : 'Pending'}
+        </Text>
+      </View>
+      <TouchableOpacity
+        style={[styles.resendButton, resendingReceiptId === item.id && styles.resendButtonDisabled]}
+        onPress={() => handleResendReceipt(item)}
+        disabled={resendingReceiptId === item.id}
+        activeOpacity={0.85}
+      >
+        {resendingReceiptId === item.id ? (
+          <AppSpinner size="small" color={colors.text.white} />
+        ) : (
+          <Text style={styles.resendButtonText}>Resend Receipt</Text>
+        )}
+      </TouchableOpacity>
+    </AdminSurface>
   );
 
   // ── Tab bar ──
   const renderTabBar = () => (
     <View style={styles.tabContainer}>
-      <SegmentedButtons
-        value={activeTab}
-        onValueChange={(value) => setActiveTab(value as TabKey)}
-        buttons={[
-          { value: 'campaigns', label: 'Campaigns' },
-          { value: 'records', label: 'Payment Records' },
-        ]}
-        style={styles.segmentedButtons}
-      />
+      <View style={styles.segmentedWrap}>
+        <SegmentedButtons
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as TabKey)}
+          buttons={[
+            { value: 'campaigns', label: 'Campaigns' },
+            { value: 'records', label: 'Records' },
+          ]}
+          style={styles.segmentedButtons}
+        />
+      </View>
     </View>
   );
 
   // ── Empty states ──
   const renderEmptyCampaigns = () => (
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyStateIcon}>💰</Text>
-      <Text style={styles.emptyStateText}>No donation campaigns</Text>
-      <Text style={styles.emptyStateSubtext}>
-        Tap the + button to create your first campaign
-      </Text>
-    </View>
+    <AdminEmptyState
+      icon="hand-heart-outline"
+      title="No donation campaigns"
+      message="Tap the add button to create the first campaign."
+    />
   );
 
   const renderEmptyRecords = () => (
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyStateIcon}>📋</Text>
-      <Text style={styles.emptyStateText}>No payment records</Text>
-      <Text style={styles.emptyStateSubtext}>
-        Donation payments will appear here once received
-      </Text>
-    </View>
+    <AdminEmptyState
+      icon="receipt"
+      title="No payment records"
+      message="Donation payments will appear here once they are received."
+    />
   );
 
   // ── Create / Edit modal ──
@@ -669,12 +640,15 @@ export function DonationsScreen() {
             <Text style={styles.modalTitle}>
               {editingCampaign ? 'Edit Campaign' : 'Create Campaign'}
             </Text>
-            <IconButton
-              icon="close"
-              iconColor={colors.text.primary}
-              size={24}
+            <TouchableOpacity
+              style={styles.modalClose}
               onPress={() => setModalVisible(false)}
-            />
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <MaterialCommunityIcons name="close" size={22} color={colors.text.primary} />
+            </TouchableOpacity>
           </View>
 
           <ScrollView
@@ -795,7 +769,7 @@ export function DonationsScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color={colors.text.white} />
+                  <AppSpinner size="small" color={colors.text.white} />
                 ) : (
                   <Text style={styles.saveButtonText}>
                     {editingCampaign ? 'Update' : 'Create'}
@@ -813,7 +787,7 @@ export function DonationsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading campaigns...</Text>
       </View>
     );
@@ -836,11 +810,12 @@ export function DonationsScreen() {
       {renderTabBar()}
 
       {activeTab === 'campaigns' ? (
-        <FlatList
-          data={campaigns}
+        <PagedFlatList
+          items={campaigns}
+          resetKey="campaigns"
           keyExtractor={(item) => item._id}
           renderItem={renderCampaignCard}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, styles.listContentWithFab]}
           ListHeaderComponent={campaigns.length > 0 ? renderHeader : null}
           refreshControl={
             <RefreshControl
@@ -855,12 +830,13 @@ export function DonationsScreen() {
         />
       ) : recordsLoading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={colors.primary.maroon} />
+          <AppSpinner size="large" color={colors.primary.maroon} />
           <Text style={styles.loadingText}>Loading payment records...</Text>
         </View>
       ) : (
-        <FlatList
-          data={records}
+        <PagedFlatList
+          items={records}
+          resetKey="records"
           keyExtractor={(item) => item.id}
           renderItem={renderRecordCard}
           contentContainerStyle={styles.listContent}
@@ -883,6 +859,7 @@ export function DonationsScreen() {
           style={styles.fab}
           onPress={openCreateModal}
           color={colors.text.white}
+          customSize={56}
         />
       )}
 
@@ -923,16 +900,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   listContent: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: TAB_BAR_CLEARANCE,
+  },
+  listContentWithFab: {
+    paddingBottom: TAB_BAR_CLEARANCE + 72,
   },
 
   // ── Tab bar ──
   tabContainer: {
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.background.parchment,
+  },
+  segmentedWrap: {
+    borderRadius: borderRadius.lg,
+    overflow: 'hidden',
   },
   segmentedButtons: {
     backgroundColor: colors.background.sandstone,
@@ -943,17 +928,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary.maroon,
     borderRadius: borderRadius.lg,
     padding: spacing.lg,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+  },
+  summaryEyebrow: {
+    color: colors.gold.light,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   summaryTitle: {
-    color: colors.gold.light,
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginBottom: spacing.md,
+    color: colors.text.white,
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700',
+    marginTop: spacing.xs,
   },
-  analyticsRangeRow: {
-    gap: spacing.sm,
+  rangeBlock: {
+    marginTop: spacing.lg,
     marginBottom: spacing.md,
   },
   rangeChip: {
@@ -961,7 +954,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.35)',
     borderRadius: borderRadius.full,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rangeChipActive: {
     backgroundColor: colors.gold.main,
@@ -971,6 +966,7 @@ const styles = StyleSheet.create({
     color: colors.text.white,
     fontSize: 12,
     fontWeight: '600',
+    textAlign: 'center',
   },
   rangeChipTextActive: {
     color: colors.primary.maroon,
@@ -989,28 +985,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   analyticsCard: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
     marginBottom: spacing.md,
   },
   analyticsValue: {
     color: colors.text.white,
-    fontSize: 24,
+    fontSize: 28,
+    lineHeight: 34,
     fontWeight: '700',
   },
   analyticsLabel: {
     color: colors.gold.light,
-    fontSize: 12,
+    fontSize: 13,
     marginTop: spacing.xs,
   },
   analyticsStatsGrid: {
-    gap: spacing.xs,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
-  analyticsStatText: {
+  analyticsStatCell: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+  },
+  analyticsStatValue: {
     color: colors.text.white,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700',
+  },
+  analyticsStatText: {
+    color: colors.gold.light,
     fontSize: 12,
+    lineHeight: 16,
+    marginTop: 2,
   },
   topDonorCard: {
     marginTop: spacing.md,
@@ -1036,60 +1048,48 @@ const styles = StyleSheet.create({
   },
   summaryRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.2)',
   },
   summaryItem: {
-    alignItems: 'center',
     flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: spacing.xs,
   },
   summaryValue: {
     color: colors.text.white,
-    fontSize: 28,
-    fontWeight: 'bold',
-  },
-  summaryValueSmall: {
-    color: colors.text.white,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   summaryLabel: {
     color: colors.gold.light,
     fontSize: 12,
+    lineHeight: 16,
     marginTop: spacing.xs,
-  },
-  summaryDivider: {
-    width: 1,
-    height: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    textAlign: 'center',
   },
 
   // ── Campaign card ──
   card: {
     marginBottom: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    padding: spacing.xs,
-    ...shadows.soft,
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.sm,
-  },
-  cardActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   campaignTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: colors.text.primary,
     flex: 1,
-    marginHorizontal: spacing.sm,
   },
   description: {
     fontSize: 13,
@@ -1099,8 +1099,9 @@ const styles = StyleSheet.create({
   },
   progressSection: {
     backgroundColor: colors.background.sandstone,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
     padding: spacing.md,
+    overflow: 'hidden',
   },
   amountRow: {
     flexDirection: 'row',
@@ -1119,10 +1120,12 @@ const styles = StyleSheet.create({
   },
   progressBarContainer: {
     marginVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    overflow: 'hidden',
   },
   progressBar: {
-    height: 10,
-    borderRadius: 5,
+    height: 8,
+    borderRadius: borderRadius.full,
     backgroundColor: colors.border.gold,
   },
   statsRow: {
@@ -1137,9 +1140,7 @@ const styles = StyleSheet.create({
   donorsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  donorsIcon: {
-    marginRight: spacing.xs,
+    gap: spacing.xs,
   },
   donorsText: {
     fontSize: 12,
@@ -1149,48 +1150,42 @@ const styles = StyleSheet.create({
   cardActionRow: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    marginTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.gold,
-    paddingTop: spacing.xs,
+    gap: spacing.sm,
+    marginTop: spacing.md,
   },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.background.parchment,
   },
   actionButtonText: {
-    fontSize: 13,
+    fontSize: 14,
     color: colors.primary.maroon,
-    fontWeight: '500',
-    marginLeft: -spacing.sm,
+    fontWeight: '600',
+  },
+  actionButtonTextDanger: {
+    color: colors.status.error,
   },
 
   // ── Record card ──
   recordCard: {
     marginBottom: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    padding: spacing.xs,
-    ...shadows.soft,
+  },
+  recordTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
   recordMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 2,
-  },
-  recordMetaIcon: {
-    marginRight: spacing.xs,
-  },
-  recordContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  recordLeft: {
-    flex: 1,
-    marginRight: spacing.sm,
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
   recordAmount: {
     fontSize: 18,
@@ -1227,23 +1222,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.text.secondary,
   },
-  recordRight: {
-    alignItems: 'flex-end',
-  },
-  recordStatusBadge: {
-    marginBottom: spacing.xs,
-  },
   recordDate: {
-    fontSize: 11,
+    fontSize: 12,
     color: colors.text.secondary,
+    marginTop: spacing.xs,
   },
   resendButton: {
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
     backgroundColor: colors.primary.maroon,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    minHeight: 44,
     borderRadius: borderRadius.md,
-    minWidth: 124,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1260,9 +1249,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: spacing.lg,
-    bottom: spacing.lg,
+    bottom: TAB_BAR_CLEARANCE - 8,
     backgroundColor: colors.primary.maroon,
-    ...shadows.maroonGlow,
+    borderRadius: 28,
   },
 
   // ── Modal ──
@@ -1286,6 +1275,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border.gold,
     paddingBottom: spacing.sm,
+  },
+  modalClose: {
+    width: 44,
+    height: 44,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalTitle: {
     fontSize: 20,
@@ -1313,7 +1309,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background.parchment,
     borderWidth: 1,
     borderColor: colors.border.gold,
-    borderRadius: borderRadius.sm,
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 15,
@@ -1337,11 +1334,13 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   cancelButton: {
+    minHeight: 44,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
     borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: colors.text.secondary,
+    borderColor: colors.border.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cancelButtonText: {
     color: colors.text.secondary,
@@ -1349,12 +1348,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   saveButton: {
-    backgroundColor: colors.primary.saffron,
+    backgroundColor: colors.primary.maroon,
     paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm,
     borderRadius: borderRadius.md,
     minWidth: 100,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   saveButtonText: {
     color: colors.text.white,
@@ -1363,26 +1363,5 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.6,
-  },
-
-  // ── Empty state ──
-  emptyState: {
-    padding: spacing.xxl,
-    alignItems: 'center',
-  },
-  emptyStateIcon: {
-    fontSize: 48,
-    marginBottom: spacing.md,
-  },
-  emptyStateText: {
-    color: colors.text.secondary,
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  emptyStateSubtext: {
-    color: colors.text.secondary,
-    fontSize: 14,
-    marginTop: spacing.sm,
-    textAlign: 'center',
   },
 });

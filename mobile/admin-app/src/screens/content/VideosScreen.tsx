@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -18,7 +17,6 @@ import {
 } from 'react-native';
 import {
   Card,
-  ActivityIndicator,
   FAB,
   TextInput,
   Button,
@@ -27,7 +25,7 @@ import {
   Snackbar,
 } from 'react-native-paper';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { AdminHero, Badge } from '../../components/common';
+import { AdminHero, AppSpinner, Badge, PagedFlatList } from '../../components/common';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   colors,
@@ -520,7 +518,7 @@ export function VideosScreen() {
               style={styles.submitButtonGradient}
             >
               {submitting ? (
-                <ActivityIndicator size="small" color={colors.text.white} />
+                <AppSpinner size="small" color={colors.text.white} />
               ) : (
                 <Text style={styles.submitButtonText}>
                   {editingSeries ? 'Update Series' : 'Create Series'}
@@ -546,7 +544,7 @@ export function VideosScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading video series...</Text>
       </View>
     );
@@ -565,8 +563,8 @@ export function VideosScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={series}
+      <PagedFlatList
+        items={series}
         keyExtractor={(item) => item._id}
         renderItem={renderSeriesCard}
         contentContainerStyle={styles.listContent}

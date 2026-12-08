@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import { borderRadius, type ColorPalette } from '../theme';
+import { useTheme } from '../context/ThemeContext';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -28,6 +30,8 @@ export default function LanguageSwitcher({
   onLanguageChange,
 }: LanguageSwitcherProps) {
   const { i18n, t } = useTranslation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const currentLanguage = (i18n.resolvedLanguage || i18n.language || 'en').split('-')[0];
 
   return (
@@ -35,7 +39,7 @@ export default function LanguageSwitcher({
       {showHeader && (
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Icon name="translate" size={18} color="#B45309" />
+            <Icon name="translate" size={18} color={colors.primary.saffron} />
             <Text style={styles.title}>{t('profile.language')}</Text>
           </View>
           <Text style={styles.subtitle}>{currentLanguage.toUpperCase()}</Text>
@@ -71,75 +75,75 @@ export default function LanguageSwitcher({
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#FFFDF8',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#F4D9A5',
-    padding: 12,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  title: {
-    marginLeft: 6,
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#7F1D1D',
-  },
-  subtitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#B45309',
-    letterSpacing: 0.5,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -4,
-  },
-  option: {
-    width: '33.33%',
-    paddingHorizontal: 4,
-    marginBottom: 8,
-  },
-  activeOption: {
-    transform: [{ scale: 1.01 }],
-  },
-  optionCode: {
-    textAlign: 'center',
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#9A3412',
-    marginBottom: 3,
-  },
-  activeCode: {
-    color: '#C2410C',
-  },
-  optionText: {
-    backgroundColor: '#FFF7E6',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#F6D8A8',
-    textAlign: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#5B3A29',
-  },
-  activeText: {
-    backgroundColor: '#F97316',
-    borderColor: '#EA580C',
-    color: '#FFFFFF',
-  },
-});
-
+const makeStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    container: {
+      backgroundColor: colors.background.warmWhite,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border.gold as string,
+      padding: 12,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 10,
+    },
+    headerLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    title: {
+      marginLeft: 6,
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.primary.maroon,
+    },
+    subtitle: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.primary.saffron,
+      letterSpacing: 0.5,
+    },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      marginHorizontal: -4,
+    },
+    option: {
+      width: '33.33%',
+      paddingHorizontal: 4,
+      marginBottom: 8,
+    },
+    activeOption: {
+      transform: [{ scale: 1.01 }],
+    },
+    optionCode: {
+      textAlign: 'center',
+      fontSize: 10,
+      fontWeight: '700',
+      color: colors.gold.dark,
+      marginBottom: 3,
+    },
+    activeCode: {
+      color: colors.primary.saffron,
+    },
+    optionText: {
+      backgroundColor: colors.background.sandstone,
+      borderRadius: borderRadius.md,
+      borderWidth: 1,
+      borderColor: colors.border.gold as string,
+      textAlign: 'center',
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.text.primary,
+    },
+    activeText: {
+      backgroundColor: colors.primary.saffron,
+      borderColor: colors.primary.maroon,
+      color: colors.text.white,
+    },
+  });

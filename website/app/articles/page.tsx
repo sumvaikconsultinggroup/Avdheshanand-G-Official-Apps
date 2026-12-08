@@ -1,12 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, Calendar, Clock, FileText, Loader2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FileText, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../lib/api';
 import { PageHero } from '@/components/ui/PageHero';
-import { SectionHeading } from '@/components/ui/SectionHeading';
 
 const fallbackArticles = [
   {
@@ -58,24 +57,35 @@ const fallbackArticles = [
   },
 ];
 
+type LocalizedText = Record<string, string | undefined>;
+
 interface Article {
   _id?: string;
   title: string;
   excerpt?: string;
   description?: string;
+  titleTranslations?: LocalizedText;
+  descriptionTranslations?: LocalizedText;
+  categoryTranslations?: LocalizedText;
+  coverImage?: string;
   link?: string;
   date?: string;
+  publishedDate?: string;
   createdAt?: string;
-  readTime?: string;
+  readTime?: string | number;
   category?: string;
 }
 
 export default function ArticlesPage() {
-  const { t } = useTranslation('articles');
+  const { t, i18n } = useTranslation('articles');
+  const lang = i18n.language?.split('-')[0] || 'en';
+
+  const localized = (translations: LocalizedText | undefined, fallback?: string) =>
+    translations?.[lang] || translations?.en || fallback || '';
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [visibleCount, setVisibleCount] = useState(6);
+  const [visibleCount, setVisibleCount] = useState(7);
 
   useEffect(() => {
     api
@@ -106,13 +116,16 @@ export default function ArticlesPage() {
     return articles.filter((article) => article.category === selectedCategory);
   }, [articles, selectedCategory]);
 
-  const visibleArticles = filteredArticles.slice(0, visibleCount);
+  const [lead, ...rest] = filteredArticles;
+  const visibleRest = rest.slice(0, visibleCount - 1);
   const canLoadMore = visibleCount < filteredArticles.length;
 
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return '';
     try {
-      return new Date(dateStr).toLocaleDateString('en-US', {
+      const parsed = new Date(dateStr);
+      if (Number.isNaN(parsed.getTime())) return dateStr;
+      return parsed.toLocaleDateString('en-US', {
         month: 'long',
         day: 'numeric',
         year: 'numeric',
@@ -122,37 +135,45 @@ export default function ArticlesPage() {
     }
   };
 
+  const readLink = (article: Article, className: string, showLabel = true) =>
+    article.link ? (
+      <a
+        href={article.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+      >
+        {showLabel && t('readArticle')}
+        <ArrowUpRight className="h-4 w-4" />
+      </a>
+    ) : null;
+
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         eyebrow={t('hero.sanskritTitle')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<FileText className="h-8 w-8" />}
       />
 
-      <section className="section-padding bg-parchment">
+      <section className="section-padding grain relative">
         <div className="container-custom">
-          <SectionHeading
-            eyebrow="Library"
-            title="Teachings, reflections, and spiritual writing"
-            subtitle="A cleaner reading experience with stronger structure, clearer filtering, and less visual noise around the content itself."
-          />
-
-          <div className="mb-10 flex flex-wrap justify-center gap-3">
+          {/* Category filter — quiet text tabs */}
+          <div className="mb-14 flex flex-wrap items-baseline justify-center gap-x-8 gap-y-3 border-b border-[var(--line-soft)] pb-5">
             {categories.map((category) => (
               <button
                 key={category}
                 type="button"
                 onClick={() => {
                   setSelectedCategory(category);
-                  setVisibleCount(6);
+                  setVisibleCount(7);
                 }}
-                className={`rounded-full border px-5 py-2.5 text-sm font-medium transition-all ${
+                data-active={selectedCategory === category}
+                className={`link-underline pb-1 text-[13px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
                   selectedCategory === category
-                    ? 'border-transparent bg-spiritual-maroon text-white shadow-[0_12px_28px_rgba(70,18,30,0.18)]'
-                    : 'border-[rgba(122,86,26,0.16)] bg-white/88 text-spiritual-maroon hover:border-[rgba(122,86,26,0.28)] hover:bg-white'
+                    ? 'text-[var(--brand-maroon)]'
+                    : 'text-[var(--text-soft)] hover:text-[var(--text-strong)]'
                 }`}
               >
                 {category}
@@ -161,111 +182,158 @@ export default function ArticlesPage() {
           </div>
 
           {loading && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="mb-4 h-12 w-12 animate-spin text-spiritual-saffron" />
-              <p className="text-spiritual-warmGray">Loading articles...</p>
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+              <p className="text-sm text-[var(--text-soft)]">Loading articles...</p>
             </div>
           )}
 
-          {!loading && articles.length === 0 && (
-            <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 py-20 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)]">
-              <FileText className="mx-auto mb-4 h-16 w-16 text-gold-500" />
-              <h3 className="font-display text-2xl text-spiritual-maroon">{t('noArticles')}</h3>
+          {!loading && filteredArticles.length === 0 && (
+            <div className="py-24 text-center">
+              <FileText className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+              <h3 className="font-display text-2xl text-[var(--text-strong)]">{t('noArticles')}</h3>
             </div>
           )}
 
-          {!loading && articles.length > 0 && (
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {visibleArticles.map((article, index) => (
-                <motion.article
-                  key={article._id || article.title}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className="flex h-full flex-col rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/90 p-7 shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
-                >
-                  <div className="mb-4 flex items-center justify-between gap-4">
-                    <span className="inline-flex rounded-full bg-[rgba(128,0,32,0.06)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-spiritual-saffron">
-                      {article.category || 'Article'}
-                    </span>
-                    <BookOpen className="h-5 w-5 text-gold-500" />
+          {!loading && lead && (
+            <>
+              {/* Lead article — magazine opener */}
+              <motion.article
+                initial={{ opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                className="group mx-auto max-w-3xl pb-16 text-center md:pb-20"
+              >
+                <p className="eyebrow eyebrow-center">
+                  {localized(lead.categoryTranslations, lead.category) || 'Featured'}
+                  {formatDate(lead.publishedDate || lead.date || lead.createdAt) &&
+                    ` · ${formatDate(lead.publishedDate || lead.date || lead.createdAt)}`}
+                </p>
+                {lead.coverImage && (
+                  <div className="frame-editorial relative mx-auto mt-8 aspect-[16/8] max-w-2xl overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={lead.coverImage}
+                      alt={localized(lead.titleTranslations, lead.title)}
+                      className="h-full w-full object-cover"
+                    />
                   </div>
-
-                  <div className="mb-5 flex flex-wrap items-center gap-4 text-sm text-spiritual-warmGray">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Calendar className="h-4 w-4 text-gold-500" />
-                      {formatDate(article.date || article.createdAt)}
-                    </span>
-                    {article.readTime && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="h-4 w-4 text-gold-500" />
-                        {article.readTime}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3 className="font-display text-2xl leading-tight text-spiritual-maroon">
-                    {article.title}
-                  </h3>
-                  <p className="mt-4 flex-grow text-base leading-relaxed text-spiritual-warmGray">
-                    {article.excerpt || article.description || ''}
-                  </p>
-
-                  {article.link ? (
-                    <a
-                      href={article.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-spiritual-saffron"
-                    >
-                      {t('readArticle')}
-                      <ArrowRight className="h-4 w-4" />
-                    </a>
-                  ) : (
-                    <span className="mt-6 inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-spiritual-warmGray/70">
-                      {t('readArticle')} Unavailable
+                )}
+                <h2 className="heading-display fluid-text-3xl mt-7 text-balance transition-colors duration-300 group-hover:text-[var(--brand-maroon)]">
+                  {localized(lead.titleTranslations, lead.title)}
+                </h2>
+                <p className="lead-serif mx-auto mt-6 max-w-2xl text-balance">
+                  {localized(lead.descriptionTranslations, lead.excerpt || lead.description)}
+                </p>
+                <div className="mt-8 flex items-center justify-center gap-6 text-xs text-[var(--text-soft)]">
+                  {lead.readTime && (
+                    <span className="uppercase tracking-[0.2em]">
+                      {typeof lead.readTime === 'number' ? `${lead.readTime} min read` : lead.readTime}
                     </span>
                   )}
-                </motion.article>
-              ))}
-            </div>
-          )}
+                  {readLink(
+                    lead,
+                    'btn-secondary px-6 py-2.5 text-[13px]'
+                  )}
+                </div>
+              </motion.article>
 
-          {!loading && filteredArticles.length > 0 && canLoadMore && (
-            <div className="mt-12 text-center">
-              <button
-                type="button"
-                onClick={() => setVisibleCount((current) => current + 6)}
-                className="btn-primary"
-              >
-                Load More Articles
-              </button>
-            </div>
+              {/* Journal index */}
+              <div className="mx-auto max-w-4xl divide-y divide-[var(--line-soft)] border-t border-[var(--line-soft)]">
+                {visibleRest.map((article, index) => (
+                  <motion.article
+                    key={article._id || article.title}
+                    initial={{ opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ delay: (index % 6) * 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className="group relative grid gap-3 py-9 md:grid-cols-[160px,1fr,44px] md:items-baseline md:gap-10"
+                  >
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-gold)]">
+                        {localized(article.categoryTranslations, article.category) || 'Article'}
+                      </p>
+                      <p className="mt-1.5 text-xs text-[var(--text-soft)]">
+                        {formatDate(article.publishedDate || article.date || article.createdAt)}
+                        {article.readTime &&
+                          ` · ${typeof article.readTime === 'number' ? `${article.readTime} min` : article.readTime}`}
+                      </p>
+                    </div>
+
+                    <div>
+                      <h3 className="font-display text-xl leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)] md:text-2xl">
+                        {article.link ? (
+                          <a
+                            href={article.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="after:absolute after:inset-0"
+                          >
+                            {localized(article.titleTranslations, article.title)}
+                          </a>
+                        ) : (
+                          localized(article.titleTranslations, article.title)
+                        )}
+                      </h3>
+                      <p className="mt-2.5 line-clamp-2 max-w-2xl text-[14.5px] leading-relaxed text-[var(--text-body)]">
+                        {localized(article.descriptionTranslations, article.excerpt || article.description)}
+                      </p>
+                    </div>
+
+                    <span
+                      className={`hidden h-10 w-10 items-center justify-center self-center rounded-full border transition-all duration-300 md:flex ${
+                        article.link
+                          ? 'border-[var(--line-strong)] text-[var(--text-soft)] group-hover:border-[var(--brand-gold)] group-hover:text-[var(--brand-gold)]'
+                          : 'border-[var(--line-soft)] text-[var(--text-faint)]'
+                      }`}
+                    >
+                      <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </motion.article>
+                ))}
+              </div>
+
+              {canLoadMore && (
+                <div className="mt-14 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((current) => current + 6)}
+                    className="btn-secondary"
+                  >
+                    Load more articles
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
 
-      <section className="section-padding bg-temple-warm">
-        <div className="container-custom max-w-3xl">
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 p-8 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)] md:p-10">
-            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_14px_34px_rgba(181,123,29,0.26)]">
-              <FileText className="h-8 w-8" />
-            </div>
-            <h3 className="font-display text-3xl text-spiritual-maroon">Subscribe for Wisdom</h3>
-            <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">
+      {/* Newsletter — quiet night band */}
+      <section className="bg-night-section grain relative overflow-hidden">
+        <div className="container-custom py-20 md:py-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="eyebrow eyebrow-center text-[var(--brand-gold-bright)]">Stay close to the teachings</p>
+            <h3 className="heading-display mt-6 text-3xl text-[var(--text-inverse)] md:text-4xl">
+              Subscribe for Wisdom
+            </h3>
+            <p className="mt-4 text-sm leading-relaxed text-white/55">
               Receive fresh articles, reflection notes, and spiritual insights directly in your inbox.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <form
+              className="mx-auto mt-9 flex max-w-md flex-col gap-3 sm:flex-row"
+              onSubmit={(e) => e.preventDefault()}
+            >
               <input
                 type="email"
                 placeholder="Enter your email"
-                className="flex-1 rounded-2xl border border-[rgba(122,86,26,0.16)] bg-[rgba(248,243,232,0.92)] px-4 py-3.5 text-spiritual-maroon outline-none transition focus:border-[rgba(122,86,26,0.35)] focus:bg-white"
+                className="flex-1 rounded-full border border-white/15 bg-white/[0.06] px-6 py-3.5 text-sm text-[var(--text-inverse)] placeholder:text-white/35 outline-none transition-colors duration-300 focus:border-[var(--brand-gold-bright)]/60"
               />
-              <button type="button" className="btn-primary whitespace-nowrap">
+              <button type="submit" className="btn-gold whitespace-nowrap">
                 Subscribe
               </button>
-            </div>
+            </form>
           </div>
         </div>
       </section>

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import axios from "axios";
+import { ArrowRight } from "lucide-react";
 
 export default function LiveBanner() {
   const [isLive, setIsLive] = useState(false);
@@ -39,20 +40,23 @@ export default function LiveBanner() {
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
-          className="bg-gradient-to-r from-red-600 to-red-700 text-white overflow-hidden"
+          className="overflow-hidden bg-[var(--brand-maroon-deep)] text-[var(--text-inverse)]"
         >
-          <Link href="/live" className="block">
-            <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-center gap-3 text-sm">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                LIVE NOW
+          <Link href="/live" className="group block">
+            <div className="container-custom flex items-center justify-center gap-4 py-3 text-[13px]">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.24em]">
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#e8b04b] opacity-75" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#e8b04b]" />
+                </span>
+                Live now
               </span>
-              <span className="hidden sm:inline">·</span>
-              <span className="hidden sm:inline font-medium">
+              <span className="hidden truncate font-medium text-white/85 sm:inline">
                 {streamTitle}
               </span>
-              <span className="text-red-200 hover:text-white transition-colors">
-                Watch →
+              <span className="inline-flex items-center gap-1.5 text-[var(--brand-gold-bright)] transition-colors group-hover:text-white">
+                Watch
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
               </span>
             </div>
           </Link>

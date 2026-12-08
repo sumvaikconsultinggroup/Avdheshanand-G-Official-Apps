@@ -1,71 +1,70 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Animated, Image } from 'react-native';
-import { colors } from '../theme';
+import React, { useEffect, useRef } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Image,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { lightColors, spacing, typography } from '../theme';
 
 const LOGO_SOURCE = require('../../assets/images/avdheshanandg-mission-logo.png');
+const HOLD_MS = 640;
 
 interface SplashScreenProps {
   onComplete: () => void;
 }
 
 export function SplashScreen({ onComplete }: SplashScreenProps) {
-  const omScale = new Animated.Value(0.5);
-  const omOpacity = new Animated.Value(0);
-  const textOpacity = new Animated.Value(0);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+  const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.sequence([
-      // Om symbol appears and scales
-      Animated.parallel([
-        Animated.spring(omScale, {
-          toValue: 1,
-          friction: 4,
-          useNativeDriver: true,
-        }),
-        Animated.timing(omOpacity, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]),
-      // Text fades in
-      Animated.timing(textOpacity, {
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    let cancelled = false;
+
+    const finish = () => {
+      hold = setTimeout(() => onCompleteRef.current(), HOLD_MS);
+    };
+
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (cancelled) return;
+      if (reduced) {
+        opacity.setValue(1);
+        finish();
+        return;
+      }
+      Animated.timing(opacity, {
         toValue: 1,
-        duration: 500,
+        duration: 320,
+        easing: Easing.bezier(0.23, 1, 0.32, 1),
         useNativeDriver: true,
-      }),
-      // Hold for a moment
-      Animated.delay(800),
-    ]).start(() => onComplete());
-  }, []);
+      }).start(({ finished }) => {
+        if (finished && !cancelled) finish();
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (hold) clearTimeout(hold);
+      opacity.stopAnimation();
+    };
+  }, [opacity]);
 
   return (
-    <View style={styles.container}>
-      <Animated.View
-        style={[
-          styles.logoCircle,
-          {
-            transform: [{ scale: omScale }],
-            opacity: omOpacity,
-          },
-        ]}
-      >
-        <Image source={LOGO_SOURCE} resizeMode="contain" style={styles.logo} />
-      </Animated.View>
-      <Animated.Text
-        style={[
-          styles.omSymbol,
-          {
-            transform: [{ scale: omScale }],
-            opacity: omOpacity,
-          },
-        ]}
-      >
-        ॐ
-      </Animated.Text>
-      <Animated.View style={{ opacity: textOpacity }}>
+    <View
+      style={styles.container}
+      accessibilityLabel="Swami Avdheshanand. Hari Om Tat Sat"
+    >
+      <StatusBar style="dark" />
+      <Animated.View style={{ opacity }}>
+        <Image source={LOGO_SOURCE} resizeMode="contain" style={styles.logo} accessibilityIgnoresInvertColors />
         <Text style={styles.title}>Swami Avdheshanand</Text>
-        <Text style={styles.subtitle}>Hari Om Tat Sat</Text>
+        <Text style={styles.greeting}>Hari Om Tat Sat</Text>
       </Animated.View>
     </View>
   );
@@ -76,45 +75,24 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.background.parchment,
-  },
-  logoCircle: {
-    width: 148,
-    height: 148,
-    borderRadius: 74,
     backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: '#F0D8AF',
-    shadowColor: colors.gold.dark,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
-    elevation: 6,
+    paddingHorizontal: spacing.lg,
   },
   logo: {
-    width: 116,
-    height: 116,
-  },
-  omSymbol: {
-    fontSize: 64,
-    color: colors.gold.main,
-    marginBottom: 24,
+    width: 168,
+    height: 168,
+    alignSelf: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.primary.maroon,
+    ...typography.h2,
+    color: lightColors.primary.brand,
     textAlign: 'center',
+    marginTop: spacing.lg,
   },
-  subtitle: {
-    fontSize: 16,
-    color: colors.text.secondary,
-    fontStyle: 'italic',
+  greeting: {
+    ...typography.body,
+    color: lightColors.text.secondary,
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: spacing.xs,
   },
 });

@@ -79,11 +79,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (email: string, password: string) => {
-    const response = await api.post('/creduser/login', { email, password });
-    if (response.data?.token) {
-      await SecureStore.setItemAsync('auth_token', response.data.token);
-      setUser(response.data.user);
+    const response = await api.post('/creduser/login', {
+      email: email.trim().toLowerCase(),
+      password,
+    });
+    const payload = response.data;
+    const token = payload?.token;
+    const userPayload = payload?.user;
+    if (!token || !userPayload) {
+      const message =
+        payload?.message ||
+        'Login succeeded but no session was returned. Check API URL / backend.';
+      throw Object.assign(new Error(message), {
+        response: { data: { message }, status: 500 },
+      });
     }
+    await SecureStore.setItemAsync('auth_token', token);
+    setUser(userPayload);
   };
 
   const register = async (data: RegisterData) => {

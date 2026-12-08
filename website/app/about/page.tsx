@@ -6,13 +6,12 @@ import { motion } from 'framer-motion';
 import {
   Award,
   Calendar,
-  ChevronDown,
   Crown,
   Flame,
   GraduationCap,
   MapPin,
   Mountain,
-  Quote,
+  Plus,
   Star,
 } from 'lucide-react';
 import { LucideIcon } from 'lucide-react';
@@ -93,9 +92,9 @@ const faqs = [
       'Swami Avdheshanand Giri Ji Maharaj is the Acharya Mahamandaleshwar of Juna Akhara and President of the Hindu Dharma Acharya Sabha. He is a Vedanta scholar, a spiritual guide, a prolific author, and a humanitarian leader.',
   },
   {
-    question: 'What is Avdheshanandg Mission?',
+    question: 'What is the mission of Swami Avdheshanand G?',
     answer:
-      'Avdheshanandg Mission supports the dissemination of Vedic wisdom, satsang, education, healthcare, social outreach, and humanitarian service under Swami Ji’s guidance.',
+      'The mission supports the dissemination of Vedic wisdom, satsang, education, healthcare, social outreach, and humanitarian service under Swami Ji’s guidance.',
   },
   {
     question: 'Where is the main ashram located?',
@@ -121,26 +120,32 @@ function FAQItem({
   onClick: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-white/90 shadow-[0_16px_40px_rgba(60,34,12,0.08)]">
+    <div className="border-b border-[var(--line-soft)]">
       <button
         type="button"
         onClick={onClick}
-        className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+        className="group flex w-full items-center justify-between gap-6 py-6 text-left"
       >
-        <span className="font-display text-xl text-spiritual-maroon">{question}</span>
-        <ChevronDown
-          className={`h-5 w-5 flex-shrink-0 text-spiritual-saffron transition-transform duration-300 ${
-            isOpen ? 'rotate-180' : ''
+        <span className="font-display text-lg text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)] md:text-xl">
+          {question}
+        </span>
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all duration-400 ${
+            isOpen
+              ? 'rotate-45 border-[var(--brand-gold)] text-[var(--brand-gold)]'
+              : 'border-[var(--line-strong)] text-[var(--text-soft)] group-hover:border-[var(--brand-gold)]'
           }`}
-        />
+        >
+          <Plus className="h-4 w-4" />
+        </span>
       </button>
       <motion.div
         initial={false}
         animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.25 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="overflow-hidden"
       >
-        <p className="px-6 pb-6 text-base leading-relaxed text-spiritual-warmGray">{answer}</p>
+        <p className="max-w-2xl pb-7 text-[15px] leading-relaxed text-[var(--text-body)]">{answer}</p>
       </motion.div>
     </div>
   );
@@ -150,68 +155,80 @@ export default function AboutPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   return (
-    <div className="bg-parchment pt-20">
+    <div className="pt-0">
       <PageHero
         tone="dark"
         eyebrow="Spiritual Legacy"
         title="Swami Avdheshanand"
         highlight="Giri Ji Maharaj"
         subtitle="A life rooted in tapasya, Vedantic wisdom, universal compassion, and service to humanity through Sanatan Dharma."
-        icon={<Quote className="h-8 w-8" />}
       />
 
-      <section className="section-padding bg-parchment">
+      {/* ------------------------------------------------ Introduction */}
+      <section className="section-padding grain relative overflow-hidden">
         <div className="container-custom">
-          <div className="grid gap-10 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+          <div className="grid gap-14 lg:grid-cols-[0.9fr,1.1fr] lg:items-center lg:gap-20">
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="relative overflow-hidden rounded-[32px] border border-[rgba(122,86,26,0.16)] bg-[linear-gradient(135deg,rgba(255,255,255,0.94),rgba(245,235,214,0.9))] p-6 shadow-[0_30px_80px_rgba(58,35,14,0.12)]"
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="relative mx-auto w-full max-w-md"
             >
-              <div className="relative aspect-[4/5] overflow-hidden rounded-[24px] bg-[#f1e6d0]">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-3xl">
                 <Image
                   src="/newassets/SwamiJi.png"
                   alt="His Holiness Swami Avdheshanand Giri Ji Maharaj"
                   fill
                   priority
+                  sizes="(max-width: 1024px) 90vw, 40vw"
                   className="object-cover object-top"
                 />
               </div>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute -inset-4 rounded-t-[999px] rounded-b-3xl border border-[var(--line-gold)]"
+              />
+              <p className="mt-10 text-center font-sanskrit text-sm text-[var(--text-soft)]">
+                ॥ श्री गुरुभ्यो नमः ॥
+              </p>
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="space-y-6"
+              viewport={{ once: true, margin: '-80px' }}
+              transition={{ duration: 0.9, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             >
               <SectionHeading
                 eyebrow="Introduction"
-                title="A modern spiritual voice anchored in an ancient lineage"
-                subtitle="Swami Ji brings together scriptural depth, practical wisdom, and humanitarian action in a way that feels deeply rooted yet fully relevant to the present moment."
+                title="A Modern Voice, an Ancient Lineage"
+                subtitle="Scriptural depth, practical wisdom, and humanitarian action — deeply rooted, fully present."
                 align="left"
+                className="mb-8"
               />
-              <p className="text-lg leading-relaxed text-spiritual-warmGray">
-                As Acharya Mahamandaleshwar of Juna Akhara and President of the Hindu Dharma Acharya Sabha,
-                he represents one of the most important living continuities of India’s monastic and spiritual traditions.
-              </p>
-              <p className="text-lg leading-relaxed text-spiritual-warmGray">
-                His work spans satsang, scripture, meditation, literature, social upliftment, ecological awareness,
-                education, and compassionate engagement with society across India and the world.
-              </p>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="space-y-5 text-[15.5px] leading-relaxed text-[var(--text-body)]">
+                <p>
+                  As Acharya Mahamandaleshwar of Juna Akhara and President of the Hindu Dharma
+                  Acharya Sabha, he represents one of the most important living continuities of
+                  India&rsquo;s monastic and spiritual traditions.
+                </p>
+                <p>
+                  His work spans satsang, scripture, meditation, literature, social upliftment,
+                  ecological awareness, education, and compassionate engagement with society
+                  across India and the world.
+                </p>
+              </div>
+
+              <div className="mt-10 grid grid-cols-3 divide-x divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
                 {[
                   { value: '50+', label: 'Books authored' },
                   { value: '500K+', label: 'Sadhus in Juna Akhara' },
-                  { value: '40+', label: 'Years of spiritual service' },
+                  { value: '40+', label: 'Years of service' },
                 ].map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="rounded-[22px] border border-[rgba(122,86,26,0.12)] bg-white/85 px-5 py-6 text-center shadow-[0_14px_34px_rgba(60,34,12,0.08)]"
-                  >
-                    <p className="font-display text-3xl text-spiritual-maroon">{stat.value}</p>
-                    <p className="mt-2 text-sm uppercase tracking-[0.18em] text-spiritual-warmGray">
+                  <div key={stat.label} className="px-4 py-7 text-center">
+                    <p className="font-display text-3xl text-[var(--brand-maroon)]">{stat.value}</p>
+                    <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--text-soft)]">
                       {stat.label}
                     </p>
                   </div>
@@ -222,115 +239,147 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="section-padding bg-temple-warm">
+      {/* ------------------------------------------------ Biography */}
+      <section className="section-padding border-y border-[var(--line-soft)] bg-[var(--bg-sunken)]/50">
         <div className="container-custom">
           <SectionHeading
             eyebrow="Biography"
-            title="A life journey shaped by sadhana and service"
+            title="A Life Shaped by Sadhana and Service"
             subtitle="The arc of Swami Ji’s life reflects renunciation, rigorous spiritual discipline, and expanding responsibility toward the world."
           />
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
             {biographyTimeline.map((item, index) => (
               <motion.div
                 key={item.title}
                 initial={{ opacity: 0, y: 24 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.06 }}
-                className="rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/88 p-7 shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
+                viewport={{ once: true, margin: '-50px' }}
+                transition={{ delay: (index % 2) * 0.1, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                className="card-editorial p-8"
               >
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_12px_28px_rgba(181,123,29,0.26)]">
-                  <item.icon className="h-7 w-7" />
+                <div className="flex items-center justify-between">
+                  <item.icon className="h-5 w-5 text-[var(--brand-gold)]" />
+                  <span className="font-display text-sm tracking-[0.2em] text-[var(--text-faint)]">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
                 </div>
-                <h3 className="font-display text-2xl text-spiritual-maroon">{item.title}</h3>
-                <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">{item.description}</p>
+                <h3 className="mt-6 font-display text-xl text-[var(--text-strong)] md:text-2xl">
+                  {item.title}
+                </h3>
+                <span className="mt-4 block h-px w-10 bg-[var(--line-gold)]" />
+                <p className="mt-4 text-[14.5px] leading-relaxed text-[var(--text-body)]">
+                  {item.description}
+                </p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section-padding bg-parchment">
-        <div className="container-custom grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 p-8 shadow-[0_22px_50px_rgba(60,34,12,0.08)]">
+      {/* ------------------------------------------------ Vision + Ashram */}
+      <section className="section-padding grain relative overflow-hidden">
+        <div className="container-custom grid gap-16 lg:grid-cols-[1.15fr,0.85fr] lg:gap-20">
+          <div>
             <SectionHeading
               eyebrow="Spiritual Vision"
-              title="The core message"
-              subtitle="The teachings consistently return to inner discipline, oneness, humility, seva, and remembrance of the divine as the basis of a meaningful life."
+              title="The Core Message"
+              subtitle="Inner discipline, oneness, humility, seva, and remembrance of the divine as the basis of a meaningful life."
               align="left"
             />
-            <div className="space-y-4">
-              {guidingThoughts.map((thought) => (
-                <div
+            <div className="space-y-9">
+              {guidingThoughts.map((thought, index) => (
+                <motion.blockquote
                   key={thought}
-                  className="rounded-[22px] border border-[rgba(122,86,26,0.1)] bg-[rgba(248,243,232,0.92)] px-5 py-4"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ delay: index * 0.06, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                  className="border-l border-[var(--line-gold)] pl-7"
                 >
-                  <p className="font-spiritual text-xl leading-relaxed text-spiritual-maroon">“{thought}”</p>
-                </div>
+                  <p className="font-spiritual text-xl italic leading-relaxed text-[var(--text-strong)]">
+                    &ldquo;{thought}&rdquo;
+                  </p>
+                </motion.blockquote>
               ))}
             </div>
           </div>
 
-          <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-[linear-gradient(180deg,rgba(128,0,32,0.94),rgba(89,8,28,0.96))] p-8 text-white shadow-[0_26px_60px_rgba(45,10,18,0.22)]">
-            <div className="flex items-center gap-3 text-gold-200">
-              <MapPin className="h-5 w-5" />
-              <span className="text-sm uppercase tracking-[0.28em]">Ashram Presence</span>
+          <motion.aside
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="card-night grain self-start p-9"
+          >
+            <div className="flex items-center gap-3 text-[var(--brand-gold-bright)]">
+              <MapPin className="h-4 w-4" />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.3em]">
+                Ashram Presence
+              </span>
             </div>
-            <h3 className="mt-5 font-display text-3xl text-white">Haridwar at the heart, global in reach</h3>
-            <p className="mt-4 text-base leading-relaxed text-gold-50/80">
-              From Harihar Ashram, Kankhal, to spiritual gatherings across India and abroad, the mission combines personal guidance, public discourse, and humanitarian participation.
+            <h3 className="mt-6 font-display text-2xl leading-snug text-[var(--text-inverse)] md:text-3xl">
+              Haridwar at the heart, global in reach
+            </h3>
+            <p className="mt-4 text-sm leading-relaxed text-white/55">
+              From Harihar Ashram, Kankhal, to spiritual gatherings across India and abroad, the
+              mission combines personal guidance, public discourse, and humanitarian participation.
             </p>
-            <div className="mt-8 space-y-4 text-sm text-gold-50/78">
-              <div className="rounded-[20px] border border-white/10 bg-white/8 px-5 py-4">
+            <ul className="mt-8 space-y-5 border-t border-white/10 pt-7 text-sm leading-relaxed text-white/60">
+              <li className="flex gap-3.5">
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--brand-gold-bright)]" />
                 Harihar Ashram, Kankhal, Haridwar remains the spiritual anchor for devotees and seekers.
-              </div>
-              <div className="rounded-[20px] border border-white/10 bg-white/8 px-5 py-4">
-                The mission’s influence extends through satsangs, publications, seva programs, and educational activity.
-              </div>
-              <div className="rounded-[20px] border border-white/10 bg-white/8 px-5 py-4">
-                Swami Ji’s message is centered on unity, consciousness, compassion, and dharmic living.
-              </div>
-            </div>
-          </div>
+              </li>
+              <li className="flex gap-3.5">
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--brand-gold-bright)]" />
+                The mission&rsquo;s influence extends through satsangs, publications, seva programs, and education.
+              </li>
+              <li className="flex gap-3.5">
+                <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--brand-gold-bright)]" />
+                Swami Ji&rsquo;s message is centered on unity, consciousness, compassion, and dharmic living.
+              </li>
+            </ul>
+          </motion.aside>
         </div>
       </section>
 
-      <section className="section-padding bg-temple-warm">
+      {/* ------------------------------------------------ Recognition */}
+      <section className="section-padding border-y border-[var(--line-soft)] bg-[var(--bg-raised)]">
         <div className="container-custom">
           <SectionHeading
             eyebrow="Recognition"
-            title="Honors that reflect impact, not spectacle"
-            subtitle="These recognitions matter less as awards and more as markers of the influence of a life committed to dharma, education, and service."
+            title="Honors That Reflect Impact, Not Spectacle"
+            subtitle="Markers of the influence of a life committed to dharma, education, and service."
           />
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="mx-auto max-w-4xl divide-y divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
             {recognitions.map((item, index) => (
               <motion.div
                 key={item.title}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.06 }}
-                className="rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/88 p-7 shadow-[0_18px_42px_rgba(60,34,12,0.08)]"
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ delay: index * 0.05, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                className="grid gap-3 py-8 md:grid-cols-[56px,1fr,1.4fr] md:items-baseline md:gap-8"
               >
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#f3d894,#b57b1d)] text-white shadow-[0_12px_28px_rgba(181,123,29,0.26)]">
-                  <item.icon className="h-7 w-7" />
-                </div>
-                <h3 className="font-display text-2xl text-spiritual-maroon">{item.title}</h3>
-                <p className="mt-3 text-base leading-relaxed text-spiritual-warmGray">{item.description}</p>
+                <item.icon className="h-5 w-5 text-[var(--brand-gold)]" />
+                <h3 className="font-display text-xl text-[var(--text-strong)]">{item.title}</h3>
+                <p className="text-[14.5px] leading-relaxed text-[var(--text-body)]">
+                  {item.description}
+                </p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="section-padding bg-parchment">
-        <div className="container-custom max-w-4xl">
+      {/* ------------------------------------------------ FAQ */}
+      <section className="section-padding grain relative">
+        <div className="container-custom max-w-3xl">
           <SectionHeading
             eyebrow="Frequently Asked"
-            title="Common questions from seekers and devotees"
-            subtitle="A concise introduction for those discovering the mission, the ashram, and Swami Ji’s work for the first time."
+            title="Questions From Seekers"
+            subtitle="A concise introduction for those discovering the ashram and Swami Ji’s work for the first time."
           />
-          <div className="space-y-4">
+          <div className="border-t border-[var(--line-soft)]">
             {faqs.map((faq, index) => (
               <FAQItem
                 key={faq.question}

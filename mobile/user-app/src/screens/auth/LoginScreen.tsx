@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { TextInput, Button } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { spacing, borderRadius, type ColorPalette } from '../../theme';
@@ -27,7 +28,7 @@ export function LoginScreen({ navigation }: any) {
   const { login, googleLogin } = useAuth();
   const { t } = useTranslation();
 
-  const { signIn: googleSignIn } = useGoogleSignIn(
+  const { signIn: googleSignIn, unavailableInExpoGo } = useGoogleSignIn(
     async (idToken) => {
       setGoogleLoading(true);
       try {
@@ -72,8 +73,9 @@ export function LoginScreen({ navigation }: any) {
   };
 
   return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
     <KeyboardAvoidingView
-      style={styles.container}
+      style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
@@ -156,6 +158,11 @@ export function LoginScreen({ navigation }: any) {
           >
             {t('auth.continueWithGoogle')}
           </Button>
+          {unavailableInExpoGo ? (
+            <Text style={styles.googleHint}>
+              Google sign-in needs a native/dev build. Use email & password in Expo Go.
+            </Text>
+          ) : null}
         </View>
 
         {/* Register Link */}
@@ -181,6 +188,7 @@ export function LoginScreen({ navigation }: any) {
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -188,6 +196,9 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background.parchment,
+  },
+  flex: {
+    flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
@@ -261,6 +272,13 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   googleButton: {
     borderRadius: borderRadius.md,
     borderColor: colors.primary.maroon,
+  },
+  googleHint: {
+    marginTop: spacing.sm,
+    color: colors.text.secondary,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 16,
   },
   registerContainer: {
     flexDirection: 'row',

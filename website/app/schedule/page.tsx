@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function SchedulePage() {
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <ScheduleHero />
       <ScheduleBoard />
       <Events />

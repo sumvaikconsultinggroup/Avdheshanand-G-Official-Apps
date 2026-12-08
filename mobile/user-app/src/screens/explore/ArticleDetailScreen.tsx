@@ -12,6 +12,7 @@ import {
   Share,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +32,7 @@ export function ArticleDetailScreen() {
   const navigation = useNavigation();
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { articleId } = route.params as RouteParams;
 
@@ -118,13 +120,16 @@ export function ArticleDetailScreen() {
           />
           {/* Back Button */}
           <TouchableOpacity
-            style={styles.backButtonOverlay}
+            style={[styles.backButtonOverlay, { top: insets.top + spacing.sm }]}
             onPress={() => navigation.goBack()}
           >
             <Icon name="arrow-left" size={24} color={colors.text.white} />
           </TouchableOpacity>
           {/* Share Button */}
-          <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
+          <TouchableOpacity
+            style={[styles.shareButton, { top: insets.top + spacing.sm }]}
+            onPress={handleShare}
+          >
             <Icon name="share-variant" size={22} color={colors.text.white} />
           </TouchableOpacity>
         </View>

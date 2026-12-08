@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
   Modal,
   ScrollView,
   Switch,
@@ -21,14 +20,17 @@ import {
   AdminHero,
   AdminMetricCard,
   AdminPill,
+  PagedFlatList,
+  PagedPillRow,
   AdminSectionHeader,
   AdminSurface,
   Avatar,
   Badge,
 } from '../../components/common';
 import { borderRadius, colors, shadows, spacing, typography, TAB_BAR_CLEARANCE } from '../../theme';
+import { isAssignedToAdmin } from '../../utils/assignedToMe';
 
-type FilterKey = 'all' | 'open' | 'assigned' | 'auto_assigned' | 'acknowledged' | 'completed';
+type FilterKey = 'mine' | 'all' | 'open' | 'assigned' | 'auto_assigned' | 'acknowledged' | 'completed';
 type Priority = 'low' | 'medium' | 'high';
 
 interface TeamMember {
@@ -60,7 +62,7 @@ const EMPTY_FORM: NoteForm = {
   assigneeName: '',
 };
 
-const FILTERS: FilterKey[] = ['all', 'open', 'assigned', 'auto_assigned', 'acknowledged', 'completed'];
+const FILTERS: FilterKey[] = ['mine', 'all', 'open', 'assigned', 'auto_assigned', 'acknowledged', 'completed'];
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
 
 const priorityTone = (priority?: Priority) => {
@@ -211,19 +213,21 @@ export function SmartNotesScreen() {
     const completed = by('completed');
     return {
       all: notes.length,
+      mine: notes.filter((note) => isAssignedToAdmin(note, admin)).length,
       open: notes.length - completed,
       assigned: by('assigned'),
       auto_assigned: by('auto_assigned'),
       acknowledged: by('acknowledged'),
       completed,
     };
-  }, [notes]);
+  }, [admin, notes]);
 
   const filteredNotes = useMemo(() => {
+    if (activeFilter === 'mine') return notes.filter((note) => isAssignedToAdmin(note, admin));
     if (activeFilter === 'all') return notes;
     if (activeFilter === 'open') return notes.filter((note) => note.assignmentStatus !== 'completed');
     return notes.filter((note) => note.assignmentStatus === activeFilter);
-  }, [activeFilter, notes]);
+  }, [activeFilter, admin, notes]);
 
   const statusTone = (status?: SmartNote['assignmentStatus']) => {
     switch (status) {
@@ -253,8 +257,9 @@ export function SmartNotesScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={filteredNotes}
+      <PagedFlatList
+        items={filteredNotes}
+        resetKey={activeFilter}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -294,16 +299,16 @@ export function SmartNotesScreen() {
               title="Active notes"
               subtitle="Filter by workflow state and keep execution moving."
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <PagedPillRow>
               {FILTERS.map((filter) => (
                 <AdminPill
                   key={filter}
-                  label={`${filter.replace('_', ' ')} (${counts[filter]})`}
+                  label={`${filter === 'mine' ? 'Mine' : filter.replace('_', ' ')} (${counts[filter]})`}
                   selected={filter === activeFilter}
                   onPress={() => setActiveFilter(filter)}
                 />
               ))}
-            </ScrollView>
+            </PagedPillRow>
           </View>
         }
         ListEmptyComponent={

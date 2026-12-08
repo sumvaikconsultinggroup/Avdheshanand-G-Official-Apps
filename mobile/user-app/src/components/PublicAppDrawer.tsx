@@ -29,6 +29,7 @@ type DrawerTarget =
         | 'AboutSwami'
         | 'Mission'
         | 'MantraDiksha'
+        | 'Rooms'
         | 'ContactForm'
         | 'VolunteerForm'
         | 'PrivacyPolicy'
@@ -51,8 +52,8 @@ interface PublicAppDrawerProps {
 export default function PublicAppDrawer({ visible, onClose }: PublicAppDrawerProps) {
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => makeStyles(colors, isDark), [colors, isDark]);
   const [languageVisible, setLanguageVisible] = useState(false);
 
   const primaryItems = useMemo(
@@ -82,6 +83,11 @@ export default function PublicAppDrawer({ visible, onClose }: PublicAppDrawerPro
         icon: 'om',
         label: t('appDrawer.items.mantraDiksha'),
         target: { type: 'screen', name: 'MantraDiksha' } as DrawerTarget,
+      },
+      {
+        icon: 'bed-outline',
+        label: t('appDrawer.items.ashramStay', 'Ashram stay'),
+        target: { type: 'screen', name: 'Rooms' } as DrawerTarget,
       },
       {
         icon: 'email-heart-outline',
@@ -159,7 +165,7 @@ export default function PublicAppDrawer({ visible, onClose }: PublicAppDrawerPro
             activeOpacity={0.7}
           >
             <View style={styles.itemIconWrap}>
-              <Icon name={item.icon} size={19} color={colors.primary.maroon} />
+              <Icon name={item.icon} size={19} color={isDark ? colors.gold.main : colors.primary.maroon} />
             </View>
             <Text style={styles.itemLabel}>{item.label}</Text>
             <Icon name="chevron-right" size={18} color={colors.gold.dark} />
@@ -219,18 +225,18 @@ export default function PublicAppDrawer({ visible, onClose }: PublicAppDrawerPro
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
+const makeStyles = (colors: ColorPalette, isDark: boolean) => StyleSheet.create({
   overlay: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: 'rgba(46, 27, 10, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   backdrop: {
     flex: 1,
   },
   drawer: {
     width: '100%',
-    backgroundColor: '#FFF8EB',
+    backgroundColor: colors.background.parchment,
     overflow: 'hidden',
     ...shadows.temple,
   },
@@ -327,15 +333,15 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   itemDivider: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212,160,23,0.16)',
+    borderBottomColor: colors.border.gold as string,
   },
   itemIconWrap: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFF2DB',
+    backgroundColor: colors.background.cream,
     borderWidth: 1,
-    borderColor: 'rgba(212,160,23,0.25)',
+    borderColor: colors.border.gold as string,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
@@ -348,14 +354,14 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   footerCard: {
     borderRadius: borderRadius.xl,
-    backgroundColor: '#FFF2DB',
+    backgroundColor: colors.background.sandstone,
     borderWidth: 1,
-    borderColor: '#F0D29D',
+    borderColor: colors.border.gold as string,
     padding: spacing.lg,
   },
   footerTitle: {
     ...typography.title,
-    color: colors.primary.maroon,
+    color: isDark ? colors.text.primary : colors.primary.maroon,
     marginBottom: spacing.sm,
   },
   footerText: {

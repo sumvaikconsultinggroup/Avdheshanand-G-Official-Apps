@@ -7,10 +7,9 @@ import {
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator,
-  Dimensions,
   Image,
+  useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
@@ -24,8 +23,7 @@ import PanchangCard from './PanchangCard';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import { EmptyStateCard, ScreenHeader, SectionHeader, SurfaceCard } from '../../components/common';
 
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.74;
+const CARD_GAP = spacing.md;
 
 interface Event {
   _id: string;
@@ -57,8 +55,11 @@ export function HomeScreen() {
   const navigation = useNavigation<any>();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const { openDrawer } = useAppShell();
   const { colors } = useTheme();
+  const contentWidth = windowWidth - spacing.lg * 2;
+  const pairedCardWidth = (contentWidth - CARD_GAP) / 2;
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -198,6 +199,8 @@ export function HomeScreen() {
       style={styles.container}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
+      scrollEventThrottle={16}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -279,11 +282,22 @@ export function HomeScreen() {
           icon="calendar-star"
         />
         {events.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-            {events.map((event) => (
+          <ScrollView
+            horizontal
+            scrollEnabled={events.length > 1}
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={pairedCardWidth + CARD_GAP}
+            snapToAlignment="start"
+            disableIntervalMomentum
+          >
+            {events.map((event, index) => (
               <TouchableOpacity
                 key={event._id}
-                style={styles.eventCard}
+                style={[
+                  { width: events.length > 1 ? pairedCardWidth : contentWidth },
+                  index < events.length - 1 && styles.cardGap,
+                ]}
                 onPress={() => navigation.navigate('EventDetail', { eventId: event._id })}
                 accessibilityRole="button"
                 accessibilityLabel={`${event.eventName}, ${formatDate(event.eventDate)}`}
@@ -335,11 +349,22 @@ export function HomeScreen() {
           icon="file-document-outline"
         />
         {articles.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
-            {articles.map((article) => (
+          <ScrollView
+            horizontal
+            scrollEnabled={articles.length > 1}
+            showsHorizontalScrollIndicator={false}
+            decelerationRate="fast"
+            snapToInterval={pairedCardWidth + CARD_GAP}
+            snapToAlignment="start"
+            disableIntervalMomentum
+          >
+            {articles.map((article, index) => (
               <TouchableOpacity
                 key={article._id}
-                style={styles.articleCard}
+                style={[
+                  { width: articles.length > 1 ? pairedCardWidth : contentWidth },
+                  index < articles.length - 1 && styles.cardGap,
+                ]}
                 onPress={() => navigation.navigate('ArticleDetail', { articleId: article._id })}
                 accessibilityRole="button"
                 accessibilityLabel={article.title}
@@ -385,12 +410,7 @@ export function HomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={`${t('home.donationSpotlight')}: ${featuredCampaign.title}`}
           >
-            <LinearGradient
-              colors={[colors.gold.light, colors.gold.main]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.donationCardGradient}
-            >
+            <View style={styles.donationCardBody}>
               <View style={styles.donationHeader}>
                 <Icon name="hand-heart" size={24} color={colors.primary.maroon} />
                 <Text style={styles.donationTitle}>{featuredCampaign.title}</Text>
@@ -426,7 +446,7 @@ export function HomeScreen() {
                 <Text style={styles.donateButtonText}>{t('donate.donateNow')}</Text>
                 <Icon name="arrow-right" size={18} color={colors.text.white} />
               </View>
-            </LinearGradient>
+            </View>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -585,12 +605,8 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     color: colors.text.secondary,
     marginTop: spacing.xs,
   },
-  horizontalScroll: {
-    paddingRight: spacing.lg,
-  },
-  eventCard: {
-    width: CARD_WIDTH,
-    marginRight: spacing.md,
+  cardGap: {
+    marginRight: CARD_GAP,
   },
   eventCardSurface: {
     height: 248,
@@ -628,10 +644,6 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     marginLeft: spacing.xs,
     flexShrink: 1,
   },
-  articleCard: {
-    width: CARD_WIDTH * 0.78,
-    marginRight: spacing.md,
-  },
   articleCardSurface: {
     height: 248,
   },
@@ -666,9 +678,12 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   donationCard: {
     borderRadius: borderRadius.xl,
     overflow: 'hidden',
-    ...shadows.temple,
+    backgroundColor: colors.background.warmWhite,
+    borderWidth: 1,
+    borderColor: colors.border.gold as string,
+    ...shadows.warm,
   },
-  donationCardGradient: {
+  donationCardBody: {
     padding: spacing.lg,
   },
   donationHeader: {

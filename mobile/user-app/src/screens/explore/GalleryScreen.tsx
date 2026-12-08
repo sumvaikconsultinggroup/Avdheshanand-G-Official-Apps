@@ -12,6 +12,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
@@ -27,6 +28,7 @@ const ITEM_WIDTH = (width - spacing.md * 2 - GAP) / COLUMN_COUNT;
 export function GalleryScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { t } = useTranslation();
   const [images, setImages] = useState<GlimpseImage[]>([]);
@@ -127,7 +129,7 @@ export function GalleryScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -176,14 +178,14 @@ export function GalleryScreen() {
         <View style={styles.modalContainer}>
           {/* Close Button */}
           <TouchableOpacity
-            style={styles.closeButton}
+            style={[styles.closeButton, { top: insets.top + spacing.sm }]}
             onPress={closeImageViewer}
           >
             <Icon name="close" size={28} color={colors.text.white} />
           </TouchableOpacity>
 
           {/* Image Counter */}
-          <View style={styles.imageCounter}>
+          <View style={[styles.imageCounter, { top: insets.top + spacing.sm }]}>
             <Text style={styles.counterText}>
               {selectedIndex !== null ? selectedIndex + 1 : 0} / {images.length}
             </Text>
@@ -236,7 +238,7 @@ export function GalleryScreen() {
           )}
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -261,7 +263,7 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.md,
     backgroundColor: colors.background.warmWhite,
     borderBottomWidth: 1,
@@ -354,7 +356,6 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   closeButton: {
     position: 'absolute',
-    top: spacing.xxl,
     right: spacing.md,
     width: 44,
     height: 44,
@@ -366,7 +367,6 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   },
   imageCounter: {
     position: 'absolute',
-    top: spacing.xxl,
     left: 0,
     right: 0,
     alignItems: 'center',

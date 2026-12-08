@@ -24,7 +24,8 @@ const LANGUAGES = [
   { code: 'as', label: 'অসমীয়া' },
 ];
 
-export function LanguageSwitcher({ isScrolled = false }: LanguageSwitcherProps) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function LanguageSwitcher(_props: LanguageSwitcherProps) {
   const { i18n, t } = useTranslation('common');
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,29 +64,24 @@ export function LanguageSwitcher({ isScrolled = false }: LanguageSwitcherProps) 
         aria-expanded={open}
         aria-label={t('changeLanguage')}
         onClick={() => setOpen((value) => !value)}
-        className={cn(
-          'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-medium transition-all duration-300',
-          isScrolled
-            ? 'border-white/15 bg-white/8 text-gold-100 hover:bg-white/14'
-            : 'border-[rgba(122,86,26,0.14)] bg-white/80 text-spiritual-maroon hover:bg-white'
-        )}
+        className="inline-flex items-center gap-2 rounded-full border border-[var(--line-strong)] bg-transparent px-3.5 py-2 text-[13px] font-medium text-[var(--text-strong)] transition-colors duration-300 hover:border-[var(--brand-gold)]"
       >
-        <Languages className="h-4 w-4" />
+        <Languages className="h-4 w-4 text-[var(--brand-gold)]" />
         <span className="hidden sm:inline">{current.label}</span>
         <span className="sm:hidden">{current.code.toUpperCase()}</span>
-        <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-3.5 w-3.5 transition-transform duration-300', open && 'rotate-180')} />
       </button>
 
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-3 w-64 rounded-[24px] border border-[rgba(122,86,26,0.16)] bg-[rgba(255,252,247,0.98)] p-2 shadow-[0_22px_60px_rgba(41,22,11,0.18)] backdrop-blur-xl"
+          className="absolute right-0 z-50 mt-3 w-64 rounded-2xl border border-[var(--line-soft)] bg-[var(--bg-raised)] p-2 shadow-[var(--shadow-lift)]"
         >
-          <div className="px-3 py-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-spiritual-saffron">
+          <div className="px-3.5 py-2.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--brand-gold)]">
               {t('language')}
             </p>
-            <p className="mt-1 text-xs text-spiritual-warmGray">{t('changeLanguage')}</p>
+            <p className="mt-1 text-xs text-[var(--text-soft)]">{t('changeLanguage')}</p>
           </div>
           <div className="mt-1 grid grid-cols-2 gap-1">
             {LANGUAGES.map((language) => {
@@ -102,10 +98,10 @@ export function LanguageSwitcher({ isScrolled = false }: LanguageSwitcherProps) 
                     setOpen(false);
                   }}
                   className={cn(
-                    'rounded-2xl px-3 py-2 text-left text-sm transition-colors',
+                    'rounded-xl px-3.5 py-2 text-left text-sm transition-colors duration-200',
                     active
-                      ? 'bg-[rgba(200,107,36,0.12)] text-spiritual-maroon'
-                      : 'text-spiritual-warmGray hover:bg-[rgba(92,29,38,0.04)] hover:text-spiritual-maroon'
+                      ? 'bg-[var(--bg-sunken)] font-medium text-[var(--brand-maroon)]'
+                      : 'text-[var(--text-body)] hover:bg-[var(--bg-sunken)]/60 hover:text-[var(--text-strong)]'
                   )}
                 >
                   {language.label}

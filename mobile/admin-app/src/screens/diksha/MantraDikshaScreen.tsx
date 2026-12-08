@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { ActivityIndicator, Button, Modal, Portal } from 'react-native-paper';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Button, Modal, Portal } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import api from '../../services/api';
 import { MantraDikshaRegistration } from '../../types';
 import { borderRadius, colors, shadows, spacing } from '../../theme';
-import { Avatar, Badge } from '../../components/common';
+import { AdminPill, AppSpinner, Avatar, Badge, PagedFlatList, PagedPillRow } from '../../components/common';
 
 type ReviewFilter = 'all' | 'pending' | 'under_review' | 'approved' | 'rejected';
 
@@ -122,15 +122,16 @@ export function MantraDikshaScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={filtered}
+      <PagedFlatList
+        items={filtered}
+        resetKey={filter}
         keyExtractor={(item) => item._id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchRegistrations(); }} tintColor={colors.primary.maroon} colors={[colors.primary.maroon]} />}
         contentContainerStyle={styles.content}
@@ -138,21 +139,16 @@ export function MantraDikshaScreen() {
           <View style={styles.header}>
             <Text style={styles.title}>Mantra Diksha</Text>
             <Text style={styles.subtitle}>Review, assign, and approve registrations from mobile.</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-              {(['all', 'pending', 'under_review', 'approved', 'rejected'] as ReviewFilter[]).map((item) => {
-                const active = filter === item;
-                const tone = item === 'all' ? colors.primary.maroon : STATUS_COLORS[item];
-                return (
-                  <TouchableOpacity key={item} activeOpacity={0.85} onPress={() => setFilter(item)}>
-                    <Badge
-                      label={item === 'all' ? 'All' : item.replace('_', ' ')}
-                      tone={tone}
-                      variant={active ? 'solid' : 'outline'}
-                    />
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <PagedPillRow>
+              {(['all', 'pending', 'under_review', 'approved', 'rejected'] as ReviewFilter[]).map((item) => (
+                <AdminPill
+                  key={item}
+                  label={item === 'all' ? 'All' : item.replace('_', ' ')}
+                  selected={filter === item}
+                  onPress={() => setFilter(item)}
+                />
+              ))}
+            </PagedPillRow>
           </View>
         }
         renderItem={renderItem}

@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "ದೈನಂದಿನ ದರ್ಶನ ವೇಳಾಪಟ್ಟಿ",
+  "schedulePriorityTitle": "ಮೊದಲು ಸ್ವಾಮೀಜಿಯವರ ಕಾರ್ಯಕ್ರಮ",
+  "schedulePriorityDescription": "ದೆಹಲಿ ಆಶ್ರಮ ಮತ್ತು ಹರಿದ್ವಾರ ಆಶ್ರಮದ ದೃಢೀಕೃತ ವೇಳಾಪಟ್ಟಿಗಳನ್ನು ಇಲ್ಲಿ ಮೊದಲು ತೋರಿಸಲಾಗುತ್ತದೆ, ಭಕ್ತರು ಅದರಂತೆ ಯೋಜಿಸಬಹುದು.",
+  "loadingSchedules": "ಇತ್ತೀಚಿನ ವೇಳಾಪಟ್ಟಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+  "noSchedules": "ಸದ್ಯ ಯಾವುದೇ ವೇಳಾಪಟ್ಟಿ ಲಭ್ಯವಿಲ್ಲ.",
+  "fullyBooked": "ಭೇಟಿಗಳು ಭರ್ತಿಯಾಗಿವೆ",
+  "appointmentsOpen": "ಭೇಟಿ ವಿನಂತಿಗಳು ತೆರೆದಿವೆ",
+  "availability": "ಲಭ್ಯತೆ",
+  "dayWindow": "ದಿನದ ಸಮಯ",
+  "openSlots": "ಲಭ್ಯವಿದೆ",
+  "viewLive": "ಲೈವ್ ಅಪ್‌ಡೇಟ್ ನೋಡಿ",
+  "contactSevaTeam": "ಸೇವಾ ತಂಡವನ್ನು ಸಂಪರ್ಕಿಸಿ"
 }

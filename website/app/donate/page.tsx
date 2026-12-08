@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -28,11 +28,16 @@ declare global {
   }
 }
 
+type LocalizedText = Record<string, string | undefined>;
+
 type Campaign = {
   _id: string;
   title: string;
   description?: string;
   additionalText?: string;
+  titleTranslations?: LocalizedText;
+  descriptionTranslations?: LocalizedText;
+  additionalTextTranslations?: LocalizedText;
   goal?: number;
   achieved?: number;
   donors?: number;
@@ -84,6 +89,11 @@ const initialForm: DonorForm = {
 };
 
 const quickAmounts = ['501', '1100', '2501', '5001'];
+
+const fieldLabel =
+  'block text-[10px] font-semibold uppercase tracking-[0.24em] text-[var(--text-soft)]';
+const fieldInput =
+  'w-full rounded-xl border border-[var(--line-soft)] bg-[var(--bg-sunken)]/50 px-4 py-3 text-[14.5px] text-[var(--text-strong)] placeholder:text-[var(--text-faint)] outline-none transition-colors duration-300 focus:border-[var(--brand-gold)] focus:bg-[var(--bg-raised)]';
 
 function loadRazorpayScript() {
   return new Promise<boolean>((resolve) => {
@@ -138,10 +148,14 @@ function getProgress(campaign: Campaign) {
   return Math.max(0, Math.min(100, Math.round((achieved / goal) * 100)));
 }
 
-export default function DonatePage() {
+function DonatePageContent() {
   const { t, i18n } = useTranslation('donate');
   const { t: tCommon } = useTranslation('common');
   const searchParams = useSearchParams();
+  const lang = i18n.language?.split('-')[0] || 'en';
+
+  const localized = (translations: LocalizedText | undefined, fallback?: string) =>
+    translations?.[lang] || translations?.en || fallback || '';
 
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [recentDonations, setRecentDonations] = useState<RecentDonation[]>([]);
@@ -159,22 +173,6 @@ export default function DonatePage() {
     amount: number;
     campaignTitle: string;
   } | null>(null);
-
-  const localeByLanguage: Record<string, string> = {
-    en: 'en-IN',
-    hi: 'hi-IN',
-    bn: 'bn-IN',
-    ta: 'ta-IN',
-    te: 'te-IN',
-    mr: 'mr-IN',
-    gu: 'gu-IN',
-    kn: 'kn-IN',
-    ml: 'ml-IN',
-    pa: 'pa-IN',
-    or: 'or-IN',
-    as: 'as-IN',
-  };
-  const dateLocale = localeByLanguage[i18n.language] || 'en-IN';
 
   const selectedCampaign = useMemo(
     () => campaigns.find((campaign) => campaign._id === selectedCampaignId) || campaigns[0] || null,
@@ -372,29 +370,28 @@ export default function DonatePage() {
   };
 
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         tone="dark"
         eyebrow={t('hero.eyebrow')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<Heart className="h-8 w-8" />}
       />
 
       {returnToAppUrl && (
-        <section className="border-b border-[rgba(122,86,26,0.12)] bg-[rgba(247,234,192,0.72)]">
+        <section className="border-b border-[var(--line-soft)] bg-[var(--bg-accent)]/60">
           <div className="container-custom flex flex-col items-start justify-between gap-3 py-4 sm:flex-row sm:items-center">
-            <p className="text-sm font-medium text-spiritual-maroon">{t('handoff.message')}</p>
-            <a href={returnToAppUrl} className="btn-secondary px-4 py-2 text-sm">
+            <p className="text-sm font-medium text-[var(--brand-maroon)]">{t('handoff.message')}</p>
+            <a href={returnToAppUrl} className="btn-secondary px-5 py-2 text-[13px]">
               {t('handoff.returnToApp')}
             </a>
           </div>
         </section>
       )}
 
-      <section className="section-padding bg-parchment">
-        <div className="container-custom">
+      <section className="section-padding grain relative">
+        <div className="container-wide">
           <SectionHeading
             eyebrow={t('overview.eyebrow')}
             title={t('overview.title')}
@@ -402,14 +399,11 @@ export default function DonatePage() {
           />
 
           {recentDonations.length > 0 && (
-            <div className="mb-8 overflow-hidden rounded-full border border-[rgba(122,86,26,0.12)] bg-white/92 px-4 py-3 shadow-[0_18px_42px_rgba(60,34,12,0.08)]">
-              <div className="flex flex-wrap items-center gap-3 text-sm text-spiritual-maroon">
-                <Sparkles className="h-4 w-4 text-gold-600" />
+            <div className="mb-12 border-y border-[var(--line-soft)] py-4">
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-[13px] text-[var(--text-body)]">
+                <Sparkles className="h-4 w-4 text-[var(--brand-gold)]" />
                 {recentDonations.map((donation) => (
-                  <span
-                    key={donation.id}
-                    className="rounded-full bg-[rgba(247,234,192,0.78)] px-3 py-1.5 text-xs font-semibold"
-                  >
+                  <span key={donation.id} className="whitespace-nowrap">
                     {t('socialProof.item', {
                       name: donation.donorName,
                       amount: formatCurrency(donation.amount),
@@ -422,367 +416,377 @@ export default function DonatePage() {
           )}
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="mb-4 h-12 w-12 animate-spin text-spiritual-saffron" />
-              <p className="text-spiritual-warmGray">{tCommon('loadingCauses')}</p>
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+              <p className="text-sm text-[var(--text-soft)]">{tCommon('loadingCauses')}</p>
             </div>
           ) : (
-            <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
-              <div className="space-y-6">
-                <div className="grid gap-6 md:grid-cols-2">
-                  {campaigns.map((campaign, index) => {
-                    const progress = getProgress(campaign);
-                    const daysLeft = calculateDaysLeft(campaign);
-                    const isSelected = selectedCampaign?._id === campaign._id;
+            <div className="grid items-start gap-12 lg:grid-cols-[1.1fr,0.9fr] lg:gap-14">
+              {/* ------------------------------------ Campaigns */}
+              <div className="grid gap-7 md:grid-cols-2">
+                {campaigns.map((campaign, index) => {
+                  const progress = getProgress(campaign);
+                  const daysLeft = calculateDaysLeft(campaign);
+                  const isSelected = selectedCampaign?._id === campaign._id;
 
-                    return (
-                      <motion.article
-                        key={campaign._id}
-                        initial={{ opacity: 0, y: 24 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: index * 0.04 }}
-                        className={`overflow-hidden rounded-[28px] border ${
-                          isSelected
-                            ? 'border-[rgba(181,123,29,0.42)] shadow-[0_22px_56px_rgba(181,123,29,0.16)]'
-                            : 'border-[rgba(122,86,26,0.12)] shadow-[0_18px_42px_rgba(60,34,12,0.08)]'
-                        } bg-white/92`}
+                  return (
+                    <motion.article
+                      key={campaign._id}
+                      initial={{ opacity: 0, y: 24 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, margin: '-40px' }}
+                      transition={{ delay: (index % 2) * 0.06, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      className={`card-editorial ${
+                        isSelected
+                          ? '!border-[var(--brand-gold)] shadow-[var(--shadow-card)]'
+                          : ''
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className="block w-full text-left"
+                        onClick={() => setSelectedCampaignId(campaign._id)}
                       >
-                        <button type="button" className="block w-full text-left" onClick={() => setSelectedCampaignId(campaign._id)}>
-                          <div className="relative h-52 bg-[linear-gradient(135deg,#f2e0b1,#b57b1d)]">
-                            {campaign.backgroundImage ? (
-                              <img
-                                src={campaign.backgroundImage}
-                                alt={campaign.title}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-white/80">
-                                <ImageIcon className="h-10 w-10" />
-                              </div>
+                        <div className="relative h-48 bg-[var(--bg-sunken)]">
+                          {campaign.backgroundImage ? (
+                            <img
+                              src={campaign.backgroundImage}
+                              alt={campaign.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center text-[var(--text-faint)]">
+                              <ImageIcon className="h-9 w-9" strokeWidth={1.25} />
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(29,14,17,0.02),rgba(29,14,17,0.72))]" />
+                          <div className="absolute left-5 right-5 top-5 flex items-start justify-between gap-3">
+                            <span className="rounded-full bg-[#fdfaf3]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--brand-maroon)]">
+                              {progress}% {t('labels.raised')}
+                            </span>
+                            {daysLeft !== null && (
+                              <span className="rounded-full bg-[var(--brand-maroon)]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#f4ead8]">
+                                {t('labels.daysLeft', { count: daysLeft })}
+                              </span>
                             )}
-                            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(38,17,4,0.02),rgba(38,17,4,0.78))]" />
-                            <div className="absolute left-5 right-5 top-5 flex items-start justify-between gap-3">
-                              <span className="rounded-full bg-white/88 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-spiritual-maroon">
-                                {progress}% {t('labels.raised')}
+                          </div>
+                          <div className="absolute bottom-5 left-5 right-5">
+                            <h3 className="font-display text-2xl leading-tight text-white">
+                              {localized(campaign.titleTranslations, campaign.title)}
+                            </h3>
+                          </div>
+                        </div>
+
+                        <div className="space-y-5 p-6">
+                          <p className="line-clamp-3 text-sm leading-relaxed text-[var(--text-body)]">
+                            {localized(campaign.descriptionTranslations, campaign.description)}
+                          </p>
+                          <div className="space-y-2.5">
+                            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-soft)]">
+                              <span>
+                                {t('labels.raisedValue', {
+                                  amount: formatCurrency(campaign.achieved || 0),
+                                })}
                               </span>
-                              {daysLeft !== null && (
-                                <span className="rounded-full bg-[rgba(128,0,32,0.84)] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
-                                  {t('labels.daysLeft', { count: daysLeft })}
-                                </span>
-                              )}
+                              <span>
+                                {t('labels.goalValue', {
+                                  amount: formatCurrency(campaign.goal || 0),
+                                })}
+                              </span>
                             </div>
-                            <div className="absolute bottom-5 left-5 right-5">
-                              <h3 className="font-display text-3xl leading-tight text-white">{campaign.title}</h3>
-                              <p className="mt-2 text-sm leading-relaxed text-white/82">
-                                {campaign.additionalText || campaign.description}
-                              </p>
+                            <div className="h-1 overflow-hidden rounded-full bg-[var(--line-soft)]">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-[var(--brand-gold)] to-[var(--brand-gold-bright)]"
+                                style={{ width: `${progress}%` }}
+                              />
                             </div>
                           </div>
-                          <div className="space-y-5 p-6">
-                            <p className="text-sm leading-relaxed text-spiritual-warmGray">
-                              {campaign.description}
-                            </p>
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-[0.16em] text-spiritual-warmGray">
-                                <span>
-                                  {t('labels.raisedValue', {
-                                    amount: formatCurrency(campaign.achieved || 0),
-                                  })}
-                                </span>
-                                <span>
-                                  {t('labels.goalValue', {
-                                    amount: formatCurrency(campaign.goal || 0),
-                                  })}
-                                </span>
-                              </div>
-                              <div className="h-2.5 overflow-hidden rounded-full bg-[rgba(122,86,26,0.12)]">
-                                <div
-                                  className="h-full rounded-full bg-[linear-gradient(90deg,#b57b1d,#d6a647)]"
-                                  style={{ width: `${progress}%` }}
-                                />
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between text-sm text-spiritual-maroon">
-                              <span className="inline-flex items-center gap-2 font-medium">
-                                <Users className="h-4 w-4 text-gold-600" />
-                                {t('labels.donorCount', { count: campaign.donors || 0 })}
-                              </span>
-                              <span className="font-display text-xl text-gradient-gold">
-                                {formatCurrency(campaign.goal || 0)}
-                              </span>
-                            </div>
+                          <div className="flex items-center justify-between border-t border-[var(--line-soft)] pt-4 text-sm">
+                            <span className="inline-flex items-center gap-2 text-xs text-[var(--text-soft)]">
+                              <Users className="h-3.5 w-3.5 text-[var(--brand-gold)]" />
+                              {t('labels.donorCount', { count: campaign.donors || 0 })}
+                            </span>
+                            <span className="font-display text-lg text-[var(--brand-maroon)]">
+                              {formatCurrency(campaign.goal || 0)}
+                            </span>
                           </div>
-                        </button>
-                      </motion.article>
-                    );
-                  })}
-                </div>
+                        </div>
+                      </button>
+                    </motion.article>
+                  );
+                })}
               </div>
 
-              <div className="space-y-6">
-                <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/94 p-8 shadow-[0_20px_48px_rgba(60,34,12,0.08)]">
-                  <SectionHeading
-                    eyebrow={t('form.eyebrow')}
-                    title={t('form.title')}
-                    subtitle={t('form.subtitle')}
-                    align="left"
-                  />
+              {/* ------------------------------------ Donation form */}
+              <div className="card-editorial sticky top-24 p-8 md:p-9">
+                <p className="eyebrow">{t('form.eyebrow')}</p>
+                <h2 className="heading-display mt-4 text-2xl md:text-3xl">{t('form.title')}</h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[var(--text-soft)]">
+                  {t('form.subtitle')}
+                </p>
 
-                  <div className="mt-6 grid grid-cols-2 gap-3 rounded-full bg-[rgba(248,243,232,0.9)] p-1">
-                    {(['one_time', 'subscription'] as DonateMode[]).map((type) => (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setMode(type)}
-                        className={`rounded-full px-4 py-3 text-sm font-semibold transition ${
-                          mode === type
-                            ? 'bg-spiritual-maroon text-white shadow-[0_12px_26px_rgba(93,13,31,0.18)]'
-                            : 'text-spiritual-maroon'
-                        }`}
-                      >
-                        {type === 'one_time' ? t('form.oneTime') : t('form.monthly')}
-                      </button>
-                    ))}
-                  </div>
+                {/* Mode toggle */}
+                <div className="mt-7 grid grid-cols-2 rounded-full border border-[var(--line-soft)] p-1">
+                  {(['one_time', 'subscription'] as DonateMode[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setMode(type)}
+                      className={`rounded-full px-4 py-2.5 text-[13px] font-semibold transition-all duration-300 ${
+                        mode === type
+                          ? 'bg-[var(--brand-maroon)] text-[#f4ead8]'
+                          : 'text-[var(--text-body)] hover:text-[var(--brand-maroon)]'
+                      }`}
+                    >
+                      {type === 'one_time' ? t('form.oneTime') : t('form.monthly')}
+                    </button>
+                  ))}
+                </div>
 
-                  {successState ? (
-                    <div className="mt-6 space-y-5 rounded-[24px] border border-[rgba(29,122,64,0.14)] bg-[rgba(239,252,243,0.96)] p-6">
-                      <div className="flex items-start gap-4">
-                        <div className="rounded-2xl bg-[rgba(29,122,64,0.12)] p-3 text-[#1D7A40]">
-                          <CheckCircle2 className="h-7 w-7" />
-                        </div>
-                        <div>
-                          <h3 className="font-display text-2xl text-spiritual-maroon">{t('success.title')}</h3>
-                          <p className="mt-2 text-sm leading-relaxed text-spiritual-warmGray">
-                            {t('success.subtitle')}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="grid gap-3 rounded-[20px] bg-white/88 p-4 text-sm text-spiritual-maroon">
-                        <div className="flex items-center justify-between">
-                          <span>{t('success.amount')}</span>
-                          <strong>{formatCurrency(successState.amount)}</strong>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>{t('success.campaign')}</span>
-                          <strong>{successState.campaignTitle}</strong>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>{t('success.reference')}</span>
-                          <strong>{successState.paymentId}</strong>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-3">
-                        <button type="button" className="btn-primary" onClick={shareImpact}>
-                          <Sparkles className="mr-2 h-4 w-4" />
-                          {t('success.share')}
-                        </button>
-                        {returnToAppUrl && (
-                          <a href={returnToAppUrl} className="btn-secondary">
-                            {t('success.returnToApp')}
-                          </a>
-                        )}
+                {successState ? (
+                  <div className="mt-7 space-y-6 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-6">
+                    <div className="flex items-start gap-4">
+                      <CheckCircle2 className="mt-1 h-7 w-7 shrink-0 text-emerald-600" strokeWidth={1.5} />
+                      <div>
+                        <h3 className="font-display text-2xl text-[var(--text-strong)]">
+                          {t('success.title')}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[var(--text-body)]">
+                          {t('success.subtitle')}
+                        </p>
                       </div>
                     </div>
-                  ) : (
-                    <div className="mt-6 space-y-4">
-                      <div className="grid grid-cols-2 gap-3">
-                        {quickAmounts.map((amount) => (
-                          <button
-                            key={amount}
-                            type="button"
-                            onClick={() => setField('amount', amount)}
-                            className={`rounded-full border px-4 py-3 text-sm font-semibold transition ${
-                              form.amount === amount
-                                ? 'border-[rgba(181,123,29,0.42)] bg-[rgba(247,234,192,0.72)] text-spiritual-maroon'
-                                : 'border-[rgba(122,86,26,0.16)] bg-white text-spiritual-maroon'
-                            }`}
-                          >
-                            {formatCurrency(amount)}
-                          </button>
-                        ))}
+                    <div className="divide-y divide-emerald-200/50 rounded-xl bg-white/70 px-5 text-sm text-[var(--text-strong)]">
+                      <div className="flex items-center justify-between py-3">
+                        <span className="text-[var(--text-soft)]">{t('success.amount')}</span>
+                        <strong className="font-display">{formatCurrency(successState.amount)}</strong>
                       </div>
+                      <div className="flex items-center justify-between py-3">
+                        <span className="text-[var(--text-soft)]">{t('success.campaign')}</span>
+                        <strong>{successState.campaignTitle}</strong>
+                      </div>
+                      <div className="flex items-center justify-between gap-4 py-3">
+                        <span className="text-[var(--text-soft)]">{t('success.reference')}</span>
+                        <strong className="truncate text-xs">{successState.paymentId}</strong>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <button type="button" className="btn-primary" onClick={shareImpact}>
+                        <Sparkles className="h-4 w-4" />
+                        {t('success.share')}
+                      </button>
+                      {returnToAppUrl && (
+                        <a href={returnToAppUrl} className="btn-secondary">
+                          {t('success.returnToApp')}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-7 space-y-6">
+                    {/* Quick amounts */}
+                    <div className="grid grid-cols-4 gap-2">
+                      {quickAmounts.map((amount) => (
+                        <button
+                          key={amount}
+                          type="button"
+                          onClick={() => setField('amount', amount)}
+                          className={`rounded-full border px-2 py-2.5 text-[13px] font-semibold transition-all duration-300 ${
+                            form.amount === amount
+                              ? 'border-[var(--brand-maroon)] bg-[var(--brand-maroon)] text-[#f4ead8]'
+                              : 'border-[var(--line-strong)] text-[var(--text-strong)] hover:border-[var(--brand-gold)]'
+                          }`}
+                        >
+                          {formatCurrency(amount)}
+                        </button>
+                      ))}
+                    </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.amountLabel')}</span>
+                        <input
+                          type="number"
+                          value={form.amount}
+                          onChange={(event) => setField('amount', event.target.value.replace(/[^\d]/g, ''))}
+                          placeholder={t('form.amountPlaceholder')}
+                          className={fieldInput}
+                        />
+                      </label>
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.fullNameLabel')}</span>
+                        <input
+                          type="text"
+                          value={form.fullName}
+                          onChange={(event) => setField('fullName', event.target.value)}
+                          placeholder={t('form.fullNamePlaceholder')}
+                          className={fieldInput}
+                        />
+                      </label>
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.emailLabel')}</span>
+                        <input
+                          type="email"
+                          value={form.email}
+                          onChange={(event) => setField('email', event.target.value)}
+                          placeholder={t('form.emailPlaceholder')}
+                          className={fieldInput}
+                        />
+                      </label>
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.mobileLabel')}</span>
+                        <input
+                          type="tel"
+                          value={form.mobile}
+                          onChange={(event) => setField('mobile', event.target.value)}
+                          placeholder={t('form.mobilePlaceholder')}
+                          className={fieldInput}
+                        />
+                      </label>
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.nationalityLabel')}</span>
+                        <select
+                          value={form.nationality}
+                          onChange={(event) => setField('nationality', event.target.value)}
+                          className={`${fieldInput} cursor-pointer`}
+                        >
+                          <option value="Indian">{t('form.nationalityIndian')}</option>
+                          <option value="Foreign">{t('form.nationalityForeign')}</option>
+                        </select>
+                      </label>
+                      <label className="space-y-2">
+                        <span className={fieldLabel}>{t('form.panLabel')}</span>
+                        <input
+                          type="text"
+                          value={form.panNumber}
+                          onChange={(event) => setField('panNumber', event.target.value.toUpperCase())}
+                          placeholder={t('form.panPlaceholder')}
+                          className={fieldInput}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="block space-y-2">
+                      <span className={fieldLabel}>{t('form.addressLabel')}</span>
+                      <textarea
+                        rows={2}
+                        value={form.address}
+                        onChange={(event) => setField('address', event.target.value)}
+                        placeholder={t('form.addressPlaceholder')}
+                        className={`${fieldInput} resize-none`}
+                      />
+                    </label>
+
+                    {/* Dedication */}
+                    <div className="rounded-2xl border border-[var(--line-soft)] p-5">
+                      <div className="grid gap-5 sm:grid-cols-2">
                         <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.amountLabel')}</span>
-                          <input
-                            type="number"
-                            value={form.amount}
-                            onChange={(event) => setField('amount', event.target.value.replace(/[^\d]/g, ''))}
-                            placeholder={t('form.amountPlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                          />
-                        </label>
-                        <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.fullNameLabel')}</span>
-                          <input
-                            type="text"
-                            value={form.fullName}
-                            onChange={(event) => setField('fullName', event.target.value)}
-                            placeholder={t('form.fullNamePlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                          />
-                        </label>
-                        <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.emailLabel')}</span>
-                          <input
-                            type="email"
-                            value={form.email}
-                            onChange={(event) => setField('email', event.target.value)}
-                            placeholder={t('form.emailPlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                          />
-                        </label>
-                        <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.mobileLabel')}</span>
-                          <input
-                            type="tel"
-                            value={form.mobile}
-                            onChange={(event) => setField('mobile', event.target.value)}
-                            placeholder={t('form.mobilePlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                          />
-                        </label>
-                        <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.nationalityLabel')}</span>
+                          <span className={fieldLabel}>{t('form.dedicationTypeLabel')}</span>
                           <select
-                            value={form.nationality}
-                            onChange={(event) => setField('nationality', event.target.value)}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
+                            value={form.dedicationType}
+                            onChange={(event) =>
+                              setField('dedicationType', event.target.value as DonorForm['dedicationType'])
+                            }
+                            className={`${fieldInput} cursor-pointer`}
                           >
-                            <option value="Indian">{t('form.nationalityIndian')}</option>
-                            <option value="Foreign">{t('form.nationalityForeign')}</option>
+                            <option value="general">{t('form.dedicationGeneral')}</option>
+                            <option value="memory">{t('form.dedicationMemory')}</option>
+                            <option value="honor">{t('form.dedicationHonor')}</option>
+                            <option value="occasion">{t('form.dedicationOccasion')}</option>
                           </select>
                         </label>
                         <label className="space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.panLabel')}</span>
+                          <span className={fieldLabel}>{t('form.dedicatedToLabel')}</span>
                           <input
                             type="text"
-                            value={form.panNumber}
-                            onChange={(event) => setField('panNumber', event.target.value.toUpperCase())}
-                            placeholder={t('form.panPlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
+                            value={form.dedicatedTo}
+                            onChange={(event) => setField('dedicatedTo', event.target.value)}
+                            placeholder={t('form.dedicatedToPlaceholder')}
+                            className={fieldInput}
                           />
                         </label>
                       </div>
-
-                      <label className="space-y-2">
-                        <span className="text-sm font-medium text-spiritual-maroon">{t('form.addressLabel')}</span>
+                      <label className="mt-5 block space-y-2">
+                        <span className={fieldLabel}>{t('form.messageLabel')}</span>
                         <textarea
-                          rows={3}
-                          value={form.address}
-                          onChange={(event) => setField('address', event.target.value)}
-                          placeholder={t('form.addressPlaceholder')}
-                          className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-[rgba(248,243,232,0.88)] px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
+                          rows={2}
+                          value={form.dedicationMessage}
+                          onChange={(event) => setField('dedicationMessage', event.target.value)}
+                          placeholder={t('form.messagePlaceholder')}
+                          className={`${fieldInput} resize-none`}
                         />
                       </label>
+                    </div>
 
-                      <div className="rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-[rgba(248,243,232,0.76)] p-4">
-                        <div className="grid gap-4 sm:grid-cols-2">
-                          <label className="space-y-2">
-                            <span className="text-sm font-medium text-spiritual-maroon">{t('form.dedicationTypeLabel')}</span>
-                            <select
-                              value={form.dedicationType}
-                              onChange={(event) =>
-                                setField('dedicationType', event.target.value as DonorForm['dedicationType'])
-                              }
-                              className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-white px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                            >
-                              <option value="general">{t('form.dedicationGeneral')}</option>
-                              <option value="memory">{t('form.dedicationMemory')}</option>
-                              <option value="honor">{t('form.dedicationHonor')}</option>
-                              <option value="occasion">{t('form.dedicationOccasion')}</option>
-                            </select>
-                          </label>
-                          <label className="space-y-2">
-                            <span className="text-sm font-medium text-spiritual-maroon">{t('form.dedicatedToLabel')}</span>
-                            <input
-                              type="text"
-                              value={form.dedicatedTo}
-                              onChange={(event) => setField('dedicatedTo', event.target.value)}
-                              placeholder={t('form.dedicatedToPlaceholder')}
-                              className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-white px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                            />
-                          </label>
-                        </div>
-                        <label className="mt-4 block space-y-2">
-                          <span className="text-sm font-medium text-spiritual-maroon">{t('form.messageLabel')}</span>
-                          <textarea
-                            rows={3}
-                            value={form.dedicationMessage}
-                            onChange={(event) => setField('dedicationMessage', event.target.value)}
-                            placeholder={t('form.messagePlaceholder')}
-                            className="w-full rounded-2xl border border-[rgba(122,86,26,0.14)] bg-white px-4 py-3 text-spiritual-maroon outline-none focus:border-[rgba(122,86,26,0.3)]"
-                          />
-                        </label>
+                    {/* Consents */}
+                    <div className="space-y-3.5 border-y border-[var(--line-soft)] py-5">
+                      <label className="flex items-center gap-3 text-sm text-[var(--text-strong)]">
+                        <input
+                          type="checkbox"
+                          checked={form.taxBenefitOptIn}
+                          onChange={(event) => setField('taxBenefitOptIn', event.target.checked)}
+                          className="h-4 w-4 accent-[#a9812e]"
+                        />
+                        {t('form.taxBenefitOptIn')}
+                      </label>
+                      <label className="flex items-center gap-3 text-sm text-[var(--text-strong)]">
+                        <input
+                          type="checkbox"
+                          checked={form.isAnonymous}
+                          onChange={(event) => setField('isAnonymous', event.target.checked)}
+                          className="h-4 w-4 accent-[#a9812e]"
+                        />
+                        {t('form.anonymous')}
+                      </label>
+                    </div>
+
+                    {error && (
+                      <div className="rounded-xl border border-red-200/70 bg-red-50/80 px-4 py-3 text-sm text-red-800">
+                        {error}
                       </div>
+                    )}
 
-                      <div className="space-y-3 rounded-[24px] border border-[rgba(122,86,26,0.12)] bg-[rgba(248,243,232,0.76)] p-4">
-                        <label className="flex items-center gap-3 text-sm text-spiritual-maroon">
-                          <input
-                            type="checkbox"
-                            checked={form.taxBenefitOptIn}
-                            onChange={(event) => setField('taxBenefitOptIn', event.target.checked)}
-                            className="h-4 w-4 accent-[#B57B1D]"
-                          />
-                          {t('form.taxBenefitOptIn')}
-                        </label>
-                        <label className="flex items-center gap-3 text-sm text-spiritual-maroon">
-                          <input
-                            type="checkbox"
-                            checked={form.isAnonymous}
-                            onChange={(event) => setField('isAnonymous', event.target.checked)}
-                            className="h-4 w-4 accent-[#B57B1D]"
-                          />
-                          {t('form.anonymous')}
-                        </label>
-                      </div>
-
-                      {error && (
-                        <div className="rounded-2xl border border-[rgba(201,58,58,0.18)] bg-[rgba(255,241,241,0.96)] px-4 py-3 text-sm text-[#9a2626]">
-                          {error}
-                        </div>
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      disabled={submitting}
+                      className="btn-primary w-full justify-center py-4 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {submitting ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                          {t('states.processing')}
+                        </>
+                      ) : (
+                        <>
+                          {mode === 'subscription' ? (
+                            <Repeat className="h-4 w-4" />
+                          ) : (
+                            <Heart className="h-4 w-4" />
+                          )}
+                          {mode === 'subscription'
+                            ? t('checkout.monthlyButton', { amount: formatCurrency(form.amount || 0) })
+                            : t('checkout.payButton', { amount: formatCurrency(form.amount || 0) })}
+                        </>
                       )}
+                    </button>
+                  </div>
+                )}
 
-                      <button
-                        type="button"
-                        onClick={handleCheckout}
-                        disabled={submitting}
-                        className="btn-primary w-full py-4 text-base disabled:cursor-not-allowed disabled:opacity-70"
-                      >
-                        {submitting ? (
-                          <>
-                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                            {t('states.processing')}
-                          </>
-                        ) : (
-                          <>
-                            {mode === 'subscription' ? <Repeat className="mr-2 h-5 w-5" /> : <Heart className="mr-2 h-5 w-5" />}
-                            {mode === 'subscription'
-                              ? t('checkout.monthlyButton', { amount: formatCurrency(form.amount || 0) })
-                              : t('checkout.payButton', { amount: formatCurrency(form.amount || 0) })}
-                          </>
-                        )}
-                      </button>
+                {/* Trust */}
+                <div className="mt-8 space-y-4 text-sm">
+                  <div className="flex items-start gap-3.5">
+                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-gold)]" />
+                    <div>
+                      <p className="font-semibold text-[var(--text-strong)]">{t('trust.secureTitle')}</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--text-soft)]">{t('trust.secureSubtitle')}</p>
                     </div>
-                  )}
-
-                  <div className="mt-6 grid gap-3 rounded-[24px] bg-[rgba(248,243,232,0.72)] p-5 text-sm text-spiritual-maroon">
-                    <div className="flex items-start gap-3">
-                      <ShieldCheck className="mt-0.5 h-5 w-5 text-gold-600" />
-                      <div>
-                        <p className="font-semibold">{t('trust.secureTitle')}</p>
-                        <p className="text-spiritual-warmGray">{t('trust.secureSubtitle')}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3">
-                      <Clock3 className="mt-0.5 h-5 w-5 text-gold-600" />
-                      <div>
-                        <p className="font-semibold">{t('trust.receiptTitle')}</p>
-                        <p className="text-spiritual-warmGray">{t('trust.receiptSubtitle')}</p>
-                      </div>
+                  </div>
+                  <div className="flex items-start gap-3.5">
+                    <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brand-gold)]" />
+                    <div>
+                      <p className="font-semibold text-[var(--text-strong)]">{t('trust.receiptTitle')}</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--text-soft)]">{t('trust.receiptSubtitle')}</p>
                     </div>
                   </div>
                 </div>
@@ -792,5 +796,19 @@ export default function DonatePage() {
         </div>
       </section>
     </div>
+  );
+}
+
+export default function DonatePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+        </div>
+      }
+    >
+      <DonatePageContent />
+    </Suspense>
   );
 }

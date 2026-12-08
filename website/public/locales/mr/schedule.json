@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "दैनिक दर्शन वेळापत्रक",
+  "schedulePriorityTitle": "सर्वप्रथम स्वामीजींचा कार्यक्रम",
+  "schedulePriorityDescription": "दिल्ली आश्रम आणि हरिद्वार आश्रमाचे निश्चित वेळापत्रक येथे सर्वप्रथम दाखवले जाते, जेणेकरून भक्त त्यानुसार नियोजन करू शकतील.",
+  "loadingSchedules": "नवीनतम वेळापत्रक लोड होत आहे...",
+  "noSchedules": "सध्या कोणतेही वेळापत्रक उपलब्ध नाही.",
+  "fullyBooked": "भेटी पूर्ण",
+  "appointmentsOpen": "भेटीच्या विनंत्या खुल्या आहेत",
+  "availability": "उपलब्धता",
+  "dayWindow": "दैनिक वेळ",
+  "openSlots": "उपलब्ध",
+  "viewLive": "लाइव्ह अपडेट पहा",
+  "contactSevaTeam": "सेवा टीमशी संपर्क साधा"
 }

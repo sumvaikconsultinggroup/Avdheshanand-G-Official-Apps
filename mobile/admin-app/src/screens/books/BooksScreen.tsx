@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -14,7 +13,6 @@ import {
   Platform,
 } from 'react-native';
 import {
-  ActivityIndicator,
   FAB,
   TextInput,
   Button,
@@ -26,7 +24,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, spacing, borderRadius, typography, shadows, gradients } from '../../theme';
-import { AdminHero } from '../../components/common';
+import { AdminHero, AppSpinner, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { pickImage } from '../../services/imageUpload';
 import { Book } from '../../types';
@@ -600,7 +598,7 @@ export function BooksScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading books...</Text>
       </View>
     );
@@ -619,8 +617,8 @@ export function BooksScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={books}
+      <PagedFlatList
+        items={books}
         keyExtractor={(item) => item._id}
         renderItem={renderBookCard}
         contentContainerStyle={styles.listContent}

@@ -9,12 +9,12 @@ import {
   Platform,
   Alert,
   TouchableOpacity,
-  ActivityIndicator,
 } from 'react-native';
 import { TextInput } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing, borderRadius, shadows } from '../../theme';
+import { AppSpinner } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -129,7 +129,7 @@ export function LoginScreen() {
                 style={[styles.button, loading && styles.buttonDisabled]}
               >
                 {loading ? (
-                  <ActivityIndicator color={colors.text.white} />
+                  <AppSpinner color={colors.text.white} />
                 ) : (
                   <Text style={styles.buttonText}>{t('auth.signIn')}</Text>
                 )}

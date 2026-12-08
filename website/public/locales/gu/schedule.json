@@ -12,5 +12,17 @@
   "viewDetails": "View Details",
   "location": "Location",
   "date": "Date",
-  "time": "Time"
+  "time": "Time",
+  "schedulePriorityEyebrow": "દૈનિક દર્શન સમયપત્રક",
+  "schedulePriorityTitle": "સૌપ્રથમ સ્વામીજીનો કાર્યક્રમ",
+  "schedulePriorityDescription": "દિલ્હી આશ્રમ અને હરિદ્વાર આશ્રમનું પુષ્ટિ થયેલું સમયપત્રક અહીં સૌપ્રથમ બતાવવામાં આવે છે, જેથી ભક્તો તે મુજબ આયોજન કરી શકે.",
+  "loadingSchedules": "નવીનતમ સમયપત્રક લોડ થઈ રહ્યું છે...",
+  "noSchedules": "હાલમાં કોઈ સમયપત્રક ઉપલબ્ધ નથી.",
+  "fullyBooked": "મુલાકાતો ભરાઈ ગઈ છે",
+  "appointmentsOpen": "મુલાકાત વિનંતીઓ ખુલ્લી છે",
+  "availability": "ઉપલબ્ધતા",
+  "dayWindow": "દૈનિક સમય",
+  "openSlots": "ઉપલબ્ધ",
+  "viewLive": "લાઇવ અપડેટ જુઓ",
+  "contactSevaTeam": "સેવા ટીમનો સંપર્ક કરો"
 }

@@ -13,8 +13,17 @@ const CONTACT_PHONE = process.env.NEXT_PUBLIC_CONTACT_PHONE || '+91 94101 60022'
 const CONTACT_EMAIL =
   process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'office@avdheshanandg.org';
 
+const inputClasses =
+  'w-full border-0 border-b border-[var(--line-strong)] bg-transparent px-0 py-3 text-[15px] text-[var(--text-strong)] placeholder:text-[var(--text-faint)] transition-colors duration-300 focus:border-[var(--brand-gold)] focus:outline-none focus:ring-0 disabled:opacity-50';
+
 export function Contact() {
-  const [formState, setFormState] = useState({ name: '', email: '', message: '' });
+  const [formState, setFormState] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    subject: '',
+    message: '',
+  });
   const [submitting, setSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = useState('');
@@ -28,7 +37,7 @@ export function Contact() {
       await api.post('/connect', formState);
       setSubmitStatus('success');
       setStatusMessage('Your message has been sent successfully. We will be in touch soon.');
-      setFormState({ name: '', email: '', message: '' });
+      setFormState({ fullName: '', email: '', phone: '', subject: '', message: '' });
     } catch (error) {
       setSubmitStatus('error');
       setStatusMessage('Failed to send message. Please try again later.');
@@ -39,103 +48,124 @@ export function Contact() {
   };
 
   return (
-    <section id="contact" className="section-padding bg-temple-warm">
+    <section id="contact" className="section-padding grain relative overflow-hidden border-t border-[var(--line-soft)]">
       <div className="container-custom">
         <SectionHeading
           eyebrow="Contact"
-          title="Connect with the mission"
+          title="Connect With the Mission"
           subtitle="Reach out for spiritual guidance, ashram visits, events, or any general enquiry."
         />
 
-        <div className="grid gap-8 lg:grid-cols-[0.92fr,1.08fr]">
-          <div className="card-warm p-6 md:p-8">
-            <div className="grid gap-5">
+        <div className="mx-auto grid max-w-5xl gap-14 lg:grid-cols-[0.9fr,1.1fr] lg:gap-20">
+          {/* ------------------------------------------ Details */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="divide-y divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
               {[
                 { icon: MapPin, title: 'Address', content: CONTACT_ADDRESS },
                 { icon: Phone, title: 'Phone', content: CONTACT_PHONE },
                 { icon: Mail, title: 'Email', content: CONTACT_EMAIL },
                 { icon: Clock, title: 'Darshan Timings', content: 'Daily 6:00 AM - 8:00 PM' },
               ].map((item) => (
-                <div key={item.title} className="rounded-[22px] border border-[rgba(122,86,26,0.12)] bg-white/70 p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[rgba(200,107,36,0.12)] text-spiritual-saffron">
-                      <item.icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.24em] text-spiritual-saffron">
-                        {item.title}
-                      </p>
-                      <p className="mt-2 text-sm leading-relaxed text-spiritual-warmGray">
-                        {item.content}
-                      </p>
-                    </div>
+                <div key={item.title} className="flex items-start gap-5 py-5">
+                  <item.icon className="mt-1 h-4 w-4 shrink-0 text-[var(--brand-gold)]" />
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                      {item.title}
+                    </p>
+                    <p className="mt-1.5 text-[15px] leading-relaxed text-[var(--text-strong)]">
+                      {item.content}
+                    </p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 overflow-hidden rounded-[24px] border border-[rgba(122,86,26,0.12)] shadow-[0_16px_30px_rgba(41,22,11,0.06)]">
+            <div className="frame-editorial mt-8 overflow-hidden">
               <iframe
                 src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3456.789!2d78.123!3d29.945!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjnCsDU2JzQyLjAiTiA3OMKwMDcnMjIuOCJF!5e0!3m2!1sen!2sin!4v1234567890"
                 width="100%"
-                height="320"
-                style={{ border: 0 }}
+                height="280"
+                style={{ border: 0, filter: 'sepia(0.22) saturate(0.9)' }}
                 allowFullScreen
                 loading="lazy"
                 title="Map showing Kankhal Ashram, Haridwar"
               />
             </div>
-          </div>
+          </motion.div>
 
+          {/* ------------------------------------------ Form */}
           <motion.form
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 24 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
+            viewport={{ once: true, margin: '-60px' }}
+            transition={{ duration: 0.8, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
             onSubmit={handleSubmit}
-            className="card-temple p-6 md:p-8"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.28em] text-spiritual-saffron">
-              Send a message
-            </p>
-            <h3 className="mt-3 font-display text-3xl text-spiritual-maroon">
-              We’ll help you find the right next step
+            <p className="eyebrow">Send a message</p>
+            <h3 className="heading-display mt-4 text-3xl">
+              We&rsquo;ll help you find the right next step
             </h3>
 
-            <div className="mt-6 space-y-4">
+            <div className="mt-9 space-y-7">
               {submitStatus === 'success' && (
-                <div className="flex items-start gap-3 rounded-[20px] border border-green-200 bg-green-50 px-4 py-3">
-                  <CheckCircle className="mt-0.5 h-5 w-5 text-green-600" />
-                  <p className="text-sm text-green-700">{statusMessage}</p>
+                <div className="flex items-start gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/80 px-4 py-3">
+                  <CheckCircle className="mt-0.5 h-5 w-5 text-emerald-600" />
+                  <p className="text-sm text-emerald-800">{statusMessage}</p>
                 </div>
               )}
 
               {submitStatus === 'error' && (
-                <div className="flex items-start gap-3 rounded-[20px] border border-red-200 bg-red-50 px-4 py-3">
+                <div className="flex items-start gap-3 rounded-xl border border-red-200/70 bg-red-50/80 px-4 py-3">
                   <XCircle className="mt-0.5 h-5 w-5 text-red-600" />
-                  <p className="text-sm text-red-700">{statusMessage}</p>
+                  <p className="text-sm text-red-800">{statusMessage}</p>
                 </div>
               )}
 
-              <label className="block">
-                <span className="mb-2 block text-sm font-medium text-spiritual-maroon">Your name</span>
-                <input
-                  type="text"
-                  value={formState.name}
-                  onChange={(e) => setFormState({ ...formState, name: e.target.value })}
-                  className="w-full rounded-2xl border border-[rgba(122,86,26,0.16)] bg-white/85 px-4 py-3 text-spiritual-maroon placeholder:text-spiritual-warmGray focus:border-[rgba(200,107,36,0.35)]"
-                  placeholder="Enter your name"
-                  required
-                  disabled={submitting}
-                />
-              </label>
+              <div className="grid gap-7 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                    Your name
+                  </span>
+                  <input
+                    type="text"
+                    value={formState.fullName}
+                    onChange={(e) => setFormState({ ...formState, fullName: e.target.value })}
+                    className={inputClasses}
+                    placeholder="Enter your name"
+                    required
+                    disabled={submitting}
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                    Phone <span className="normal-case tracking-normal">(optional)</span>
+                  </span>
+                  <input
+                    type="tel"
+                    value={formState.phone}
+                    onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+                    className={inputClasses}
+                    placeholder="+91 XXXXX XXXXX"
+                    disabled={submitting}
+                  />
+                </label>
+              </div>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-spiritual-maroon">Email address</span>
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                  Email address
+                </span>
                 <input
                   type="email"
                   value={formState.email}
                   onChange={(e) => setFormState({ ...formState, email: e.target.value })}
-                  className="w-full rounded-2xl border border-[rgba(122,86,26,0.16)] bg-white/85 px-4 py-3 text-spiritual-maroon placeholder:text-spiritual-warmGray focus:border-[rgba(200,107,36,0.35)]"
+                  className={inputClasses}
                   placeholder="Enter your email"
                   required
                   disabled={submitting}
@@ -143,19 +173,36 @@ export function Contact() {
               </label>
 
               <label className="block">
-                <span className="mb-2 block text-sm font-medium text-spiritual-maroon">Your message</span>
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                  Subject
+                </span>
+                <input
+                  type="text"
+                  value={formState.subject}
+                  onChange={(e) => setFormState({ ...formState, subject: e.target.value })}
+                  className={inputClasses}
+                  placeholder="What is this about?"
+                  required
+                  disabled={submitting}
+                />
+              </label>
+
+              <label className="block">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--text-soft)]">
+                  Your message
+                </span>
                 <textarea
                   value={formState.message}
                   onChange={(e) => setFormState({ ...formState, message: e.target.value })}
-                  rows={5}
-                  className="w-full rounded-2xl border border-[rgba(122,86,26,0.16)] bg-white/85 px-4 py-3 text-spiritual-maroon placeholder:text-spiritual-warmGray focus:border-[rgba(200,107,36,0.35)]"
+                  rows={4}
+                  className={`${inputClasses} resize-none`}
                   placeholder="Write your message here..."
                   required
                   disabled={submitting}
                 />
               </label>
 
-              <button type="submit" disabled={submitting} className="btn-primary w-full justify-center">
+              <button type="submit" disabled={submitting} className="btn-primary w-full justify-center disabled:opacity-60">
                 {submitting ? (
                   <>
                     <Loader2 className="h-5 w-5 animate-spin" />

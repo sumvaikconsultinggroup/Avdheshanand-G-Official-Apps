@@ -2,7 +2,7 @@ import React from 'react';
 import { NavigationContainer, DefaultTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
@@ -28,6 +28,7 @@ import { MessagesScreen } from '../screens/messages/MessagesScreen';
 import { TeamManagementScreen } from '../screens/team/TeamManagementScreen';
 import { NotificationBroadcasterScreen } from '../screens/notifications/NotificationBroadcasterScreen';
 import { MantraDikshaScreen } from '../screens/diksha/MantraDikshaScreen';
+import { OfflineDikshaScreen } from '../screens/diksha/OfflineDikshaScreen';
 import { SevaBoardScreen } from '../screens/seva/SevaBoardScreen';
 import { SmartNotesScreen } from '../screens/notes/SmartNotesScreen';
 
@@ -59,6 +60,7 @@ const linking: LinkingOptions<any> = {
       MessagesStack: 'messages',
       BroadcasterStack: 'broadcaster',
       MantraDikshaStack: 'mantra-diksha',
+      OfflineDikshaStack: 'offline-diksha',
       SevaBoardStack: 'seva-board',
       SmartNotesStack: 'smart-notes',
       AdminLogin: 'login',
@@ -83,14 +85,23 @@ function TabIcon({ label, color }: { label: string; focused?: boolean; color: st
 function makeStack(name: string, Component: React.ComponentType<any>, titleKey: string) {
   return function WrappedStack() {
     const { t } = useI18n();
+    const insets = useSafeAreaInsets();
     return (
-      <Stack.Navigator>
-        <Stack.Screen name={name} component={Component} options={{
-          title: t(titleKey),
+      <Stack.Navigator
+        screenOptions={{
+          headerStatusBarHeight: insets.top,
+          statusBarTranslucent: false,
+          statusBarStyle: 'dark',
+          statusBarColor: colors.background.warmWhite,
           headerStyle: { backgroundColor: colors.background.warmWhite },
           headerTintColor: colors.primary.maroon,
           headerTitleStyle: { fontWeight: '600' },
-        }} />
+          headerShadowVisible: false,
+          headerTransparent: false,
+          contentStyle: { backgroundColor: colors.background.parchment },
+        }}
+      >
+        <Stack.Screen name={name} component={Component} options={{ title: t(titleKey) }} />
       </Stack.Navigator>
     );
   };
@@ -108,6 +119,7 @@ const VolunteersStack = makeStack('Volunteers', VolunteersScreen, 'admin.volunte
 const MessagesStack = makeStack('Messages', MessagesScreen, 'admin.prayerInbox');
 const BroadcasterStack = makeStack('Broadcaster', NotificationBroadcasterScreen, 'admin.broadcaster');
 const MantraDikshaStack = makeStack('MantraDiksha', MantraDikshaScreen, 'admin.mantraDiksha');
+const OfflineDikshaStack = makeStack('OfflineDiksha', OfflineDikshaScreen, 'admin.offlineDiksha');
 const SevaBoardStack = makeStack('SevaBoard', SevaBoardScreen, 'admin.sevaBoard');
 const SmartNotesStack = makeStack('SmartNotes', SmartNotesScreen, 'admin.smartNotes');
 const TeamStack = makeStack('Team', TeamManagementScreen, 'admin.users');
@@ -260,11 +272,7 @@ export function AppNavigator() {
   const { isLoading, isAuthenticated } = useAuth();
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background.parchment }}>
-        <ActivityIndicator size="large" color={colors.primary.saffron} />
-      </View>
-    );
+    return <View style={{ flex: 1, backgroundColor: colors.background.parchment }} />;
   }
 
   // Use the page background instead of RN's default white so no white shows
@@ -296,6 +304,7 @@ export function AppNavigator() {
             <Stack.Screen name="MessagesStack" component={MessagesStack} />
             <Stack.Screen name="BroadcasterStack" component={BroadcasterStack} />
             <Stack.Screen name="MantraDikshaStack" component={MantraDikshaStack} />
+            <Stack.Screen name="OfflineDikshaStack" component={OfflineDikshaStack} />
             <Stack.Screen name="SevaBoardStack" component={SevaBoardStack} />
             <Stack.Screen name="SmartNotesStack" component={SmartNotesStack} />
             <Stack.Screen name="TeamStack" component={TeamStack} />

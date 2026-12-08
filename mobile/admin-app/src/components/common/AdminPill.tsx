@@ -1,17 +1,18 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleProp, StyleSheet, Text, TouchableOpacity, ViewStyle } from 'react-native';
 import { borderRadius, colors, spacing, typography } from '../../theme';
 
 interface AdminPillProps {
   label: string;
   selected?: boolean;
   onPress?: () => void;
+  style?: StyleProp<ViewStyle>;
 }
 
-export function AdminPill({ label, selected = false, onPress }: AdminPillProps) {
+export function AdminPill({ label, selected = false, onPress, style }: AdminPillProps) {
   return (
     <TouchableOpacity
-      style={[styles.pill, selected && styles.pillSelected]}
+      style={[styles.pill, selected && styles.pillSelected, style]}
       onPress={onPress}
       activeOpacity={0.8}
     >
@@ -23,7 +24,7 @@ export function AdminPill({ label, selected = false, onPress }: AdminPillProps) 
 const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 2,
     backgroundColor: colors.background.warmWhite,
     borderRadius: borderRadius.full,
     borderWidth: 1,
@@ -36,6 +37,7 @@ const styles = StyleSheet.create({
   text: {
     ...typography.label,
     color: colors.text.secondary,
+    textAlign: 'center',
   },
   textSelected: {
     color: colors.text.white,

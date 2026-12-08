@@ -17,35 +17,42 @@ interface AdminHeroProps {
   badge?: string;
   style?: StyleProp<ViewStyle>;
   actions?: HeroAction[];
+  /** Shorter home header: one title line, role beside it, actions tucked under. */
+  compact?: boolean;
 }
 
-export function AdminHero({ eyebrow, title, subtitle, badge, style, actions }: AdminHeroProps) {
+export function AdminHero({ eyebrow, title, subtitle, badge, style, actions, compact = false }: AdminHeroProps) {
   return (
     <View style={[styles.shadowWrap, style]}>
       <LinearGradient
         colors={gradients.hero as unknown as readonly [string, string, ...string[]]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={styles.container}
+        style={[styles.container, compact && styles.containerCompact]}
       >
-        {/* decorative rings */}
-        <View style={[styles.ring, styles.ringOne]} />
-        <View style={[styles.ring, styles.ringTwo]} />
-
-        <View style={styles.topRow}>
+        {compact && badge ? (
+          <View style={styles.badgeRow}>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{badge}</Text>
+            </View>
+          </View>
+        ) : null}
+        <View style={[styles.topRow, compact && styles.topRowCompact]}>
           <View style={styles.copyBlock}>
             {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
+            {subtitle ? (
+              <Text style={[styles.subtitle, compact && styles.subtitleCompact]}>{subtitle}</Text>
+            ) : null}
           </View>
-          {badge ? (
+          {!compact && badge ? (
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{badge}</Text>
             </View>
           ) : null}
         </View>
         {actions?.length ? (
-          <View style={styles.actionRow}>
+          <View style={[styles.actionRow, compact && styles.actionRowCompact]}>
             {actions.map((action) => (
               <TouchableOpacity
                 key={action.label}
@@ -76,30 +83,23 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     overflow: 'hidden',
   },
-  ring: {
-    position: 'absolute',
-    borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,213,79,0.14)',
-  },
-  ringOne: {
-    width: 180,
-    height: 180,
-    top: -70,
-    right: -50,
-  },
-  ringTwo: {
-    width: 110,
-    height: 110,
-    bottom: -50,
-    right: 40,
-    borderColor: 'rgba(255,255,255,0.08)',
+  containerCompact: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  topRowCompact: {
+    alignItems: 'flex-start',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginBottom: spacing.xs,
   },
   copyBlock: {
     flex: 1,
@@ -115,10 +115,19 @@ const styles = StyleSheet.create({
     ...typography.hero,
     color: colors.text.white,
   },
+  titleCompact: {
+    ...typography.title,
+    color: colors.text.white,
+  },
   subtitle: {
     ...typography.body,
     color: 'rgba(255,255,255,0.82)',
     marginTop: spacing.sm,
+  },
+  subtitleCompact: {
+    ...typography.bodySm,
+    color: 'rgba(255,255,255,0.82)',
+    marginTop: 2,
   },
   badge: {
     paddingHorizontal: spacing.md,
@@ -138,6 +147,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
     marginTop: spacing.lg,
+  },
+  actionRowCompact: {
+    marginTop: spacing.sm,
   },
   actionChip: {
     flexDirection: 'row',

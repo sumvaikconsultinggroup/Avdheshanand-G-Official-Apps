@@ -46,7 +46,7 @@ export function ScreenHeader({
         styles.wrap,
         compact && styles.compact,
         wide && { marginHorizontal: spacing.md },
-        onBackPress ? { marginTop: insets.top + spacing.sm } : null,
+        { marginTop: insets.top + (onBackPress ? spacing.sm : spacing.md) },
       ]}
     >
       <View style={styles.topRow}>
@@ -87,7 +87,6 @@ export function ScreenHeader({
 const makeStyles = (colors: ColorPalette) => StyleSheet.create({
   wrap: {
     marginHorizontal: spacing.lg,
-    marginTop: spacing.md,
     borderRadius: 28,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,

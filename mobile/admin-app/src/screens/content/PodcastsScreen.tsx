@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -16,7 +15,6 @@ import {
 } from 'react-native';
 import {
   Card,
-  ActivityIndicator,
   FAB,
   TextInput,
   Button,
@@ -36,7 +34,7 @@ import {
   shadows,
   gradients,
 } from '../../theme';
-import { AdminHero, Badge } from '../../components/common';
+import { AdminHero, AppSpinner, Badge, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { pickImage } from '../../services/imageUpload';
 import { Podcast } from '../../types';
@@ -532,7 +530,7 @@ export function PodcastsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading podcasts...</Text>
       </View>
     );
@@ -551,8 +549,8 @@ export function PodcastsScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={podcasts}
+      <PagedFlatList
+        items={podcasts}
         keyExtractor={(item) => item._id}
         renderItem={renderPodcastCard}
         contentContainerStyle={styles.listContent}

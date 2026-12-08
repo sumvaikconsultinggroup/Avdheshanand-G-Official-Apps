@@ -21,6 +21,7 @@ const MODULE_ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = 
   MessagesStack: 'message-text-outline',
   BroadcasterStack: 'bullhorn-outline',
   MantraDikshaStack: 'meditation',
+  OfflineDikshaStack: 'book-account-outline',
   SevaBoardStack: 'clipboard-check-outline',
   TeamStack: 'shield-account-outline',
 };
@@ -38,6 +39,7 @@ const SCREEN_TO_MODULE: Record<string, ModuleId> = {
   MessagesStack: 'messages',
   BroadcasterStack: 'notifications',
   MantraDikshaStack: 'mantraDiksha',
+  OfflineDikshaStack: 'offlineDiksha',
   SevaBoardStack: 'sevaBoard',
   SmartNotesStack: 'smartNotes',
   TeamStack: 'users',
@@ -55,6 +57,7 @@ export function MoreScreen({ navigation }: any) {
     { label: t('admin.broadcaster'), screen: 'BroadcasterStack', group: 'Operations' },
     { label: t('admin.sevaBoard'), screen: 'SevaBoardStack', group: 'Operations' },
     { label: t('admin.mantraDiksha'), screen: 'MantraDikshaStack', group: 'Operations' },
+    { label: t('admin.offlineDiksha'), screen: 'OfflineDikshaStack', group: 'Operations' },
     { label: t('admin.articles'), screen: 'ArticlesStack', group: 'Content' },
     { label: t('admin.videos'), screen: 'VideosStack', group: 'Content' },
     { label: t('admin.podcasts'), screen: 'PodcastsStack', group: 'Content' },

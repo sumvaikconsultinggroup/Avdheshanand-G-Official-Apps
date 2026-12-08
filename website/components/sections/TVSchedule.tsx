@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import axios from "axios";
+import { Tv, Radio, MonitorPlay, Clock } from "lucide-react";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -16,6 +17,12 @@ interface Schedule {
   timeSlot: string;
   duration: number;
 }
+
+const channelIcon: Record<string, typeof Tv> = {
+  sanskar: Tv,
+  aastha: Radio,
+  other: MonitorPlay,
+};
 
 export default function TVSchedule() {
   const [schedules, setSchedules] = useState<Schedule[]>([]);
@@ -35,59 +42,54 @@ export default function TVSchedule() {
 
   if (schedules.length === 0) return null;
 
-  const channelIcon: Record<string, string> = {
-    sanskar: "📺",
-    aastha: "📡",
-    other: "🖥️",
-  };
-
   return (
-    <section className="py-12 bg-white">
-      <div className="max-w-4xl mx-auto px-4">
+    <section className="border-t border-[var(--line-soft)] bg-[var(--bg-raised)] py-16 md:py-20">
+      <div className="container-custom">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: true, margin: "-60px" }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h2 className="text-2xl font-playfair text-spiritual-maroon text-center mb-2">
-            Watch on Television
-          </h2>
-          <p className="text-center text-gray-500 text-sm mb-8">
-            Swami Ji&apos;s pravachans on national TV channels
-          </p>
+          <div className="mb-10 text-center">
+            <p className="eyebrow eyebrow-center">On air</p>
+            <h2 className="heading-display mt-4 text-3xl md:text-4xl">Watch on Television</h2>
+            <p className="mt-3 text-sm text-[var(--text-soft)]">
+              Swami Ji&apos;s pravachans on national TV channels
+            </p>
+          </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            {schedules.map((schedule) => (
-              <div
-                key={schedule._id}
-                className="bg-spiritual-cream rounded-xl p-5 border border-spiritual-sandstone/30"
-              >
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="text-xl">
-                    {channelIcon[schedule.channel] || "📺"}
-                  </span>
-                  <span className="font-medium text-spiritual-maroon">
-                    {schedule.channelName}
-                  </span>
-                </div>
-                <h3 className="text-lg font-playfair text-gray-800">
-                  {schedule.programName}
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {schedule.dayOfWeek.map((d) => (
-                    <span
-                      key={d}
-                      className="text-xs px-2 py-0.5 bg-spiritual-saffron/10 text-spiritual-saffron rounded-full"
-                    >
-                      {DAY_NAMES[d]}
+          <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+            {schedules.map((schedule) => {
+              const Icon = channelIcon[schedule.channel] || Tv;
+              return (
+                <div key={schedule._id} className="card-editorial p-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-gold)]">
+                      <Icon className="h-4 w-4" />
+                      {schedule.channelName}
                     </span>
-                  ))}
+                    <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-soft)]">
+                      <Clock className="h-3 w-3" />
+                      {schedule.timeSlot} · {schedule.duration} min
+                    </span>
+                  </div>
+                  <h3 className="mt-4 font-display text-xl text-[var(--text-strong)]">
+                    {schedule.programName}
+                  </h3>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {schedule.dayOfWeek.map((d) => (
+                      <span
+                        key={d}
+                        className="rounded-full border border-[var(--line-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--text-body)]"
+                      >
+                        {DAY_NAMES[d]}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-2 text-sm text-gray-600">
-                  {schedule.timeSlot} ({schedule.duration} min)
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </motion.div>
       </div>

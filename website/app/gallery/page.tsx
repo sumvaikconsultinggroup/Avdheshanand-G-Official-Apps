@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function GalleryPage() {
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <GalleryHero />
       <Gallery />
     </div>

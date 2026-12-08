@@ -2,12 +2,11 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { Eye, Loader2, Play, Video } from 'lucide-react';
+import { ArrowRight, Eye, Loader2, Play, Video } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../lib/api';
 import { PageHero } from '@/components/ui/PageHero';
-import { SectionHeading } from '@/components/ui/SectionHeading';
 
 const fallbackVideos = [
   {
@@ -73,6 +72,85 @@ interface VideoItem {
   videoUrl?: string;
 }
 
+// Backend /videoseries returns series with nested videos[] — flatten into playable cards
+interface SeriesVideo {
+  videoId?: string;
+  title?: string;
+  thumbnail?: string;
+  coverImage?: string;
+  youtubeUrl?: string;
+  description?: string;
+  duration?: string;
+  publishedAt?: string;
+  views?: number;
+}
+
+interface VideoSeries {
+  _id?: string;
+  title?: string;
+  description?: string;
+  thumbnail?: string;
+  coverImage?: string;
+  category?: string;
+  videos?: SeriesVideo[];
+}
+
+const isUrl = (value?: string) => Boolean(value && /^https?:\/\//.test(value));
+
+function extractYoutubeId(url?: string): string | undefined {
+  if (!url) return undefined;
+  const match =
+    /(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/.exec(url);
+  return match?.[1];
+}
+
+// The CMS sometimes stores titles in the thumbnail field — fall back to the
+// YouTube thumbnail derived from the video URL.
+function resolveThumbnail(video: SeriesVideo, series: VideoSeries): string | undefined {
+  if (isUrl(video.thumbnail)) return video.thumbnail;
+  if (isUrl(video.coverImage)) return video.coverImage;
+  const youtubeId = extractYoutubeId(video.youtubeUrl);
+  if (youtubeId) return `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`;
+  if (isUrl(series.thumbnail)) return series.thumbnail;
+  if (isUrl(series.coverImage)) return series.coverImage;
+  return undefined;
+}
+
+function flattenSeries(seriesList: VideoSeries[]): VideoItem[] {
+  const items: VideoItem[] = [];
+  for (const series of seriesList) {
+    const seriesCategory = series.category || series.title || 'Series';
+    if (Array.isArray(series.videos) && series.videos.length > 0) {
+      for (const video of series.videos) {
+        items.push({
+          _id: `${series._id}-${video.videoId}`,
+          title: video.title || series.title || 'Discourse',
+          description: video.description || series.description,
+          thumbnail: resolveThumbnail(video, series),
+          duration: video.duration,
+          viewCount: video.views,
+          category: seriesCategory,
+          videoUrl: video.youtubeUrl,
+        });
+      }
+    } else if (series.title) {
+      // Series without nested videos — show the series itself
+      items.push({
+        _id: series._id,
+        title: series.title,
+        description: series.description,
+        thumbnail: isUrl(series.thumbnail)
+          ? series.thumbnail
+          : isUrl(series.coverImage)
+            ? series.coverImage
+            : undefined,
+        category: seriesCategory,
+      });
+    }
+  }
+  return items;
+}
+
 export default function VideosPage() {
   const { t } = useTranslation('videos');
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -85,7 +163,8 @@ export default function VideosPage() {
       .get('/videoseries')
       .then((response) => {
         const data = response.data?.data || response.data || [];
-        setVideos(data.length > 0 ? data : fallbackVideos);
+        const flattened = Array.isArray(data) ? flattenSeries(data) : [];
+        setVideos(flattened.length > 0 ? flattened : fallbackVideos);
       })
       .catch(() => {
         setVideos(fallbackVideos);
@@ -121,25 +200,19 @@ export default function VideosPage() {
   };
 
   return (
-    <div className="bg-parchment pt-20">
+    <div>
       <PageHero
         tone="dark"
         eyebrow={t('hero.sanskritTitle')}
         title={t('hero.title')}
         highlight={t('hero.titleHighlight')}
         subtitle={t('hero.subtitle')}
-        icon={<Video className="h-8 w-8" />}
       />
 
-      <section className="section-padding bg-parchment">
-        <div className="container-custom">
-          <SectionHeading
-            eyebrow="Video Library"
-            title="Discourse-led, cinematic, and easier to browse"
-            subtitle="The visual emphasis now stays on thumbnails, categories, and watch intent instead of decorative chrome around the cards."
-          />
-
-          <div className="mb-10 flex flex-wrap justify-center gap-3">
+      <section className="section-padding grain relative">
+        <div className="container-wide">
+          {/* Category filter */}
+          <div className="mb-14 flex flex-wrap items-baseline justify-center gap-x-8 gap-y-3 border-b border-[var(--line-soft)] pb-5">
             {categories.map((category) => (
               <button
                 key={category}
@@ -148,10 +221,11 @@ export default function VideosPage() {
                   setSelectedCategory(category);
                   setVisibleCount(6);
                 }}
-                className={`rounded-full border px-5 py-2.5 text-sm font-medium transition-all ${
+                data-active={selectedCategory === category}
+                className={`link-underline pb-1 text-[13px] font-semibold uppercase tracking-[0.18em] transition-colors duration-300 ${
                   selectedCategory === category
-                    ? 'border-transparent bg-spiritual-maroon text-white shadow-[0_12px_28px_rgba(70,18,30,0.18)]'
-                    : 'border-[rgba(122,86,26,0.16)] bg-white/88 text-spiritual-maroon hover:border-[rgba(122,86,26,0.28)] hover:bg-white'
+                    ? 'text-[var(--brand-maroon)]'
+                    : 'text-[var(--text-soft)] hover:text-[var(--text-strong)]'
                 }`}
               >
                 {category}
@@ -160,69 +234,78 @@ export default function VideosPage() {
           </div>
 
           {loading && (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="mb-4 h-12 w-12 animate-spin text-spiritual-saffron" />
-              <p className="text-spiritual-warmGray">Loading videos...</p>
+            <div className="flex flex-col items-center justify-center py-24">
+              <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+              <p className="text-sm text-[var(--text-soft)]">Loading videos...</p>
             </div>
           )}
 
-          {!loading && videos.length === 0 && (
-            <div className="rounded-[30px] border border-[rgba(122,86,26,0.12)] bg-white/90 py-20 text-center shadow-[0_20px_48px_rgba(60,34,12,0.08)]">
-              <Video className="mx-auto mb-4 h-16 w-16 text-gold-500" />
-              <h3 className="font-display text-2xl text-spiritual-maroon">{t('noVideos')}</h3>
+          {!loading && filteredVideos.length === 0 && (
+            <div className="py-24 text-center">
+              <Video className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+              <h3 className="font-display text-2xl text-[var(--text-strong)]">{t('noVideos')}</h3>
             </div>
           )}
 
-          {!loading && videos.length > 0 && (
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {!loading && filteredVideos.length > 0 && (
+            <div className="grid gap-x-7 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
               {visibleVideos.map((video, index) => (
                 <motion.article
                   key={video._id || video.title}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 26 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className={`overflow-hidden rounded-[28px] border border-[rgba(122,86,26,0.12)] bg-white/92 shadow-[0_18px_42px_rgba(60,34,12,0.08)] ${
-                    video.videoUrl ? 'cursor-pointer' : ''
-                  }`}
+                  viewport={{ once: true, margin: '-40px' }}
+                  transition={{ delay: (index % 3) * 0.08, duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                  className={`group ${video.videoUrl ? 'cursor-pointer' : ''}`}
                   onClick={() => {
                     if (video.videoUrl) {
                       window.open(video.videoUrl, '_blank', 'noopener,noreferrer');
                     }
                   }}
                 >
-                  <div className="relative aspect-video overflow-hidden bg-[#e6dbc4]">
+                  {/* Thumbnail */}
+                  <div className="relative aspect-video overflow-hidden rounded-2xl bg-[var(--bg-sunken)]">
                     <Image
                       src={video.thumbnail || video.image || '/assets/videoseries/hqdefault.jpg'}
                       alt={video.title}
                       fill
-                      className="object-cover transition-transform duration-500 hover:scale-[1.03]"
+                      sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/58 via-black/8 to-transparent" />
-                    <div className="absolute left-4 top-4 rounded-full bg-white/92 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-spiritual-maroon">
-                      {video.category || 'Video'}
-                    </div>
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#1d0e11]/60 via-transparent to-transparent opacity-70 transition-opacity duration-500 group-hover:opacity-90" />
+                    <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)]" />
+
                     {video.duration && (
-                      <div className="absolute bottom-4 right-4 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold tracking-[0.14em] text-white backdrop-blur">
+                      <span className="absolute bottom-3.5 right-3.5 rounded-full bg-[#160a0c]/70 px-3 py-1 text-[11px] font-semibold tracking-[0.12em] text-white/90 backdrop-blur-sm">
                         {video.duration}
-                      </div>
+                      </span>
                     )}
+
+                    {/* Play affordance */}
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/92 text-spiritual-maroon shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-                        <Play className="ml-1 h-7 w-7" fill="currentColor" />
-                      </div>
+                      <span className="flex h-14 w-14 scale-90 items-center justify-center rounded-full border border-white/50 bg-white/10 text-white opacity-0 backdrop-blur-sm transition-all duration-400 group-hover:scale-100 group-hover:opacity-100">
+                        <Play className="ml-0.5 h-5 w-5 fill-current" />
+                      </span>
                     </div>
                   </div>
 
-                  <div className="p-6">
-                    <h3 className="font-display text-2xl leading-tight text-spiritual-maroon">{video.title}</h3>
-                    <p className="mt-3 min-h-[52px] text-sm leading-relaxed text-spiritual-warmGray">
+                  {/* Meta */}
+                  <div className="mt-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[var(--brand-gold)]">
+                        {video.category || 'Video'}
+                      </p>
+                      <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-soft)]">
+                        <Eye className="h-3.5 w-3.5" />
+                        {formatViews(video.views || video.viewCount)}
+                      </span>
+                    </div>
+                    <h3 className="mt-2.5 font-display text-xl leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)]">
+                      {video.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[var(--text-body)]">
                       {video.description || ''}
                     </p>
-                    <div className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-spiritual-warmGray">
-                      <Eye className="h-4 w-4 text-gold-500" />
-                      {formatViews(video.views || video.viewCount)} views
-                    </div>
                   </div>
                 </motion.article>
               ))}
@@ -230,13 +313,14 @@ export default function VideosPage() {
           )}
 
           {!loading && filteredVideos.length > 0 && canLoadMore && (
-            <div className="mt-12 text-center">
+            <div className="mt-16 text-center">
               <button
                 type="button"
                 onClick={() => setVisibleCount((current) => current + 6)}
                 className="btn-secondary"
               >
-                Load More Videos
+                Load more videos
+                <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           )}

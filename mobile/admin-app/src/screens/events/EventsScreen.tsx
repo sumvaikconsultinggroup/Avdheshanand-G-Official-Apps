@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   RefreshControl,
   TouchableOpacity,
@@ -15,7 +14,6 @@ import {
 import {
   Card,
   FAB,
-  ActivityIndicator,
   IconButton,
   TextInput,
   Button,
@@ -27,7 +25,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { colors, spacing, borderRadius, typography, shadows, gradients, TAB_BAR_CLEARANCE } from '../../theme';
-import { AdminHero, Badge } from '../../components/common';
+import { AdminHero, AppSpinner, Badge, PagedFlatList } from '../../components/common';
 import api from '../../services/api';
 import { Event } from '../../types';
 
@@ -371,7 +369,7 @@ export function EventsScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading events...</Text>
       </View>
     );
@@ -397,8 +395,8 @@ export function EventsScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={events}
+      <PagedFlatList
+        items={events}
         keyExtractor={(item) => item._id}
         renderItem={renderEventCard}
         contentContainerStyle={styles.listContent}
@@ -573,7 +571,7 @@ export function EventsScreen() {
                     style={[styles.submitGradient, submitting && styles.submitGradientDisabled]}
                   >
                     {submitting ? (
-                      <ActivityIndicator size={18} color={colors.text.white} />
+                      <AppSpinner size={18} color={colors.text.white} />
                     ) : (
                       <Text style={styles.submitButtonText}>
                         {editingEvent ? 'Update' : 'Create'}

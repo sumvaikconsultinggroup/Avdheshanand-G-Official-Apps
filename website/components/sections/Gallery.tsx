@@ -93,7 +93,7 @@ export function Gallery({ images: propImages }: GalleryProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!lightbox.isOpen) return;
-      
+
       switch (e.key) {
         case 'Escape':
           closeLightbox();
@@ -123,10 +123,8 @@ export function Gallery({ images: propImages }: GalleryProps) {
     return image.caption || image.title || image.alt || 'A glimpse of divine grace';
   };
 
-  // Determine if image should be tall (for masonry effect)
+  // Alternate aspect ratios for a quiet masonry rhythm
   const isTallImage = (index: number) => {
-    // Pattern: 0-short, 1-tall, 2-short, 3-tall, etc.
-    // But offset by column for visual interest
     const col = index % 3;
     const row = Math.floor(index / 3);
     return (col + row) % 2 === 1;
@@ -148,16 +146,10 @@ export function Gallery({ images: propImages }: GalleryProps) {
   };
 
   return (
-    <section id="gallery" ref={sectionRef} className="section-padding bg-parchment relative overflow-hidden">
-      {/* Subtle texture overlay */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none" 
-        style={{ 
-          backgroundImage: 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cg fill=\'none\' fill-rule=\'evenodd\'%3E%3Cg fill=\'%23d4af37\' fill-opacity=\'0.03\'%3E%3Cpath d=\'M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z\'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")',
-        }} 
-      />
-
-      <div className="container-custom relative z-10">
+    <section id="gallery" ref={sectionRef} className="section-padding grain relative overflow-hidden">
+      <div className="container-wide relative z-10">
         <SectionHeading
+          eyebrow="Glimpses"
           title="Sacred Moments"
           subtitle="Glimpses of divine grace and spiritual gatherings"
         />
@@ -165,34 +157,34 @@ export function Gallery({ images: propImages }: GalleryProps) {
         {/* Loading State */}
         {loading && (
           <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-12 h-12 text-spiritual-saffron animate-spin mb-4" />
-            <p className="text-spiritual-warmGray font-body">Loading gallery...</p>
+            <Loader2 className="mb-4 h-9 w-9 animate-spin text-[var(--brand-gold)]" />
+            <p className="text-sm text-[var(--text-soft)]">Loading gallery...</p>
           </div>
         )}
 
         {/* Empty State */}
         {!loading && galleryImages.length === 0 && (
-          <div className="text-center py-20">
-            <Camera className="w-16 h-16 text-gold-400 mx-auto mb-4" />
-            <h3 className="font-display text-2xl text-spiritual-maroon mb-2">No Images Found</h3>
-            <p className="text-spiritual-warmGray">Check back later for new photos.</p>
+          <div className="py-20 text-center">
+            <Camera className="mx-auto mb-5 h-12 w-12 text-[var(--brand-gold)]/60" />
+            <h3 className="font-display text-2xl text-[var(--text-strong)]">No Images Found</h3>
+            <p className="mt-2 text-sm text-[var(--text-soft)]">Check back later for new photos.</p>
           </div>
         )}
 
         {/* Masonry Gallery Grid */}
         {!loading && galleryImages.length > 0 && (
-          <div className="masonry-grid columns-1 sm:columns-2 lg:columns-3 gap-4 md:gap-6 space-y-4 md:space-y-6">
+          <div className="columns-1 gap-5 space-y-5 sm:columns-2 lg:columns-3">
             {galleryImages.map((image, index) => (
-              <motion.div
+              <motion.figure
                 key={image._id || index}
                 initial={{ opacity: 0, y: 30 }}
                 animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-                transition={{ delay: index * 0.1, duration: 0.5 }}
+                transition={{ delay: (index % 6) * 0.08, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => openLightbox(index)}
-                className="break-inside-avoid cursor-pointer group"
+                className="group cursor-pointer break-inside-avoid"
               >
-                <div 
-                  className={`relative overflow-hidden rounded-xl border-2 border-transparent hover:border-gold-400/50 transition-all duration-500 ${
+                <div
+                  className={`relative overflow-hidden rounded-2xl ${
                     isTallImage(index) ? 'aspect-[3/4]' : 'aspect-[4/3]'
                   }`}
                 >
@@ -200,31 +192,29 @@ export function Gallery({ images: propImages }: GalleryProps) {
                     src={getImageSrc(image)}
                     alt={getImageAlt(image)}
                     fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   />
-                  
-                  {/* Hover overlay with gradient */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end">
-                    <div className="p-4 w-full">
-                      <p className="text-gold-100 font-spiritual text-sm md:text-base line-clamp-2">
+
+                  {/* Inner hairline */}
+                  <div className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]" />
+
+                  {/* Hover veil + caption */}
+                  <div className="absolute inset-0 flex items-end bg-gradient-to-t from-[#1d0e11]/75 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100">
+                    <figcaption className="w-full p-5">
+                      <span className="mb-2.5 block h-px w-8 bg-[var(--brand-gold-bright)]/70 transition-all duration-500 group-hover:w-14" />
+                      <p className="line-clamp-2 font-spiritual text-[15px] italic text-[#f4ead8]">
                         {getImageCaption(image)}
                       </p>
-                    </div>
+                    </figcaption>
                   </div>
-
-                  {/* Subtle gold corner accents on hover */}
-                  <div className="absolute top-2 left-2 w-6 h-6 border-t-2 border-l-2 border-gold-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-tl" />
-                  <div className="absolute top-2 right-2 w-6 h-6 border-t-2 border-r-2 border-gold-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-tr" />
-                  <div className="absolute bottom-2 left-2 w-6 h-6 border-b-2 border-l-2 border-gold-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-bl" />
-                  <div className="absolute bottom-2 right-2 w-6 h-6 border-b-2 border-r-2 border-gold-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-br" />
                 </div>
-              </motion.div>
+              </motion.figure>
             ))}
           </div>
         )}
 
-        {/* Improved Full-Screen Lightbox */}
+        {/* Lightbox */}
         <AnimatePresence>
           {lightbox.isOpen && galleryImages.length > 0 && (
             <motion.div
@@ -235,67 +225,46 @@ export function Gallery({ images: propImages }: GalleryProps) {
               className="fixed inset-0 z-50 flex items-center justify-center"
               onClick={closeLightbox}
             >
-              {/* Blur backdrop */}
-              <div className="absolute inset-0 bg-black/90 backdrop-blur-md" />
+              {/* Backdrop */}
+              <div className="absolute inset-0 bg-[#160a0c]/95 backdrop-blur-md" />
 
-              {/* Gold ornamental corners */}
-              <div className="absolute top-6 left-6 w-20 h-20 pointer-events-none">
-                <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-gold-400 to-transparent" />
-                <div className="absolute top-0 left-0 h-full w-1 bg-gradient-to-b from-gold-400 to-transparent" />
-                <div className="absolute top-2 left-2 w-3 h-3 rotate-45 bg-gold-400" />
-              </div>
-              <div className="absolute top-6 right-6 w-20 h-20 pointer-events-none">
-                <div className="absolute top-0 right-0 w-full h-1 bg-gradient-to-l from-gold-400 to-transparent" />
-                <div className="absolute top-0 right-0 h-full w-1 bg-gradient-to-b from-gold-400 to-transparent" />
-                <div className="absolute top-2 right-2 w-3 h-3 rotate-45 bg-gold-400" />
-              </div>
-              <div className="absolute bottom-6 left-6 w-20 h-20 pointer-events-none">
-                <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-gold-400 to-transparent" />
-                <div className="absolute bottom-0 left-0 h-full w-1 bg-gradient-to-t from-gold-400 to-transparent" />
-                <div className="absolute bottom-2 left-2 w-3 h-3 rotate-45 bg-gold-400" />
-              </div>
-              <div className="absolute bottom-6 right-6 w-20 h-20 pointer-events-none">
-                <div className="absolute bottom-0 right-0 w-full h-1 bg-gradient-to-l from-gold-400 to-transparent" />
-                <div className="absolute bottom-0 right-0 h-full w-1 bg-gradient-to-t from-gold-400 to-transparent" />
-                <div className="absolute bottom-2 right-2 w-3 h-3 rotate-45 bg-gold-400" />
-              </div>
-
-              {/* Close button */}
+              {/* Close */}
               <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.2 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.15 }}
                 onClick={closeLightbox}
-                className="absolute top-4 right-4 z-10 text-gold-400 p-3 hover:bg-gold-400/20 rounded-full transition-all duration-300 border border-gold-400/40 hover:border-gold-400"
+                aria-label="Close"
+                className="absolute right-5 top-5 z-10 rounded-full border border-white/15 p-3 text-white/70 transition-colors duration-300 hover:border-[var(--brand-gold-bright)]/60 hover:text-[var(--brand-gold-bright)]"
               >
-                <X className="w-7 h-7" />
+                <X className="h-5 w-5" />
               </motion.button>
 
-              {/* Navigation - Previous */}
+              {/* Prev / Next */}
               <motion.button
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: -16 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
+                transition={{ delay: 0.15 }}
                 onClick={(e) => { e.stopPropagation(); prevImage(); }}
-                className="absolute left-4 md:left-8 z-10 text-gold-400 p-4 hover:bg-gold-400/20 rounded-full transition-all duration-300 border border-gold-400/40 hover:border-gold-400 group"
+                aria-label="Previous image"
+                className="absolute left-4 z-10 rounded-full border border-white/15 p-3.5 text-white/70 transition-colors duration-300 hover:border-[var(--brand-gold-bright)]/60 hover:text-[var(--brand-gold-bright)] md:left-8"
               >
-                <ChevronLeft className="w-8 h-8 group-hover:-translate-x-1 transition-transform" />
+                <ChevronLeft className="h-6 w-6" />
               </motion.button>
-
-              {/* Navigation - Next */}
               <motion.button
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: 16 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 }}
+                transition={{ delay: 0.15 }}
                 onClick={(e) => { e.stopPropagation(); nextImage(); }}
-                className="absolute right-4 md:right-8 z-10 text-gold-400 p-4 hover:bg-gold-400/20 rounded-full transition-all duration-300 border border-gold-400/40 hover:border-gold-400 group"
+                aria-label="Next image"
+                className="absolute right-4 z-10 rounded-full border border-white/15 p-3.5 text-white/70 transition-colors duration-300 hover:border-[var(--brand-gold-bright)]/60 hover:text-[var(--brand-gold-bright)] md:right-8"
               >
-                <ChevronRight className="w-8 h-8 group-hover:translate-x-1 transition-transform" />
+                <ChevronRight className="h-6 w-6" />
               </motion.button>
 
-              {/* Image container with smooth transitions */}
-              <div 
-                className="relative w-full max-w-5xl h-[70vh] mx-4 md:mx-8"
+              {/* Image */}
+              <div
+                className="relative mx-4 h-[70vh] w-full max-w-5xl md:mx-8"
                 onClick={(e) => e.stopPropagation()}
               >
                 <AnimatePresence mode="wait" custom={direction}>
@@ -309,34 +278,31 @@ export function Gallery({ images: propImages }: GalleryProps) {
                     transition={{ type: 'tween', duration: 0.3 }}
                     className="absolute inset-0"
                   >
-                    {/* Image frame with gold border */}
-                    <div className="relative w-full h-full p-1 bg-gradient-to-br from-gold-400/40 via-gold-300/20 to-gold-400/40 rounded-lg">
-                      <div className="relative w-full h-full rounded-lg overflow-hidden bg-black/50">
-                        <Image
-                          src={getImageSrc(galleryImages[lightbox.index])}
-                          alt={getImageAlt(galleryImages[lightbox.index])}
-                          fill
-                          className="object-contain"
-                          priority
-                        />
-                      </div>
+                    <div className="relative h-full w-full overflow-hidden rounded-xl">
+                      <Image
+                        src={getImageSrc(galleryImages[lightbox.index])}
+                        alt={getImageAlt(galleryImages[lightbox.index])}
+                        fill
+                        className="object-contain"
+                        priority
+                      />
                     </div>
                   </motion.div>
                 </AnimatePresence>
               </div>
 
-              {/* Caption and Counter */}
+              {/* Caption and counter */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="absolute bottom-8 left-1/2 -translate-x-1/2 text-center z-10"
+                transition={{ delay: 0.25 }}
+                className="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-center"
               >
-                <p className="text-gold-200 font-spiritual text-lg md:text-xl mb-2 max-w-2xl px-4">
+                <p className="mx-auto mb-2 max-w-2xl px-4 font-spiritual text-lg italic text-[#f4ead8]/90 md:text-xl">
                   {getImageCaption(galleryImages[lightbox.index])}
                 </p>
-                <p className="text-gold-400/70 text-sm font-medium tracking-wider">
-                  {lightbox.index + 1} / {galleryImages.length}
+                <p className="text-xs font-semibold tracking-[0.3em] text-[var(--brand-gold-bright)]/70">
+                  {lightbox.index + 1} — {galleryImages.length}
                 </p>
               </motion.div>
             </motion.div>

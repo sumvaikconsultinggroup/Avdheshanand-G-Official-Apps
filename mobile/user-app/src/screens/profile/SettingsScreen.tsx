@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme, type ThemeMode } from '../../context/ThemeContext';
@@ -9,28 +9,42 @@ import { borderRadius, spacing, typography, type ColorPalette } from '../../them
 
 export function SettingsScreen() {
   const navigation = useNavigation<any>();
-  const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const { colors, mode, setMode } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-  const themeOptions: { value: ThemeMode; label: string; icon: React.ComponentProps<typeof Icon>['name'] }[] = [
+  const themeOptions: {
+    value: ThemeMode;
+    label: string;
+    icon: React.ComponentProps<typeof Icon>['name'];
+  }[] = [
     { value: 'light', label: t('settings.theme.light'), icon: 'white-balance-sunny' },
     { value: 'dark', label: t('settings.theme.dark'), icon: 'weather-night' },
     { value: 'system', label: t('settings.theme.system'), icon: 'cellphone-cog' },
   ];
 
   return (
-    <View style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <TouchableOpacity style={styles.headerBackButton} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={24} color={colors.primary.maroon} />
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.headerBackButton}
+          onPress={() => navigation.goBack()}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back', { defaultValue: 'Back' })}
+        >
+          <Icon name="arrow-left" size={22} color={colors.primary.maroon} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{t('profile.settings')}</Text>
-        <View style={{ width: 40 }} />
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {t('profile.settings')}
+        </Text>
+        <View style={styles.headerSpacer} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        bounces
+      >
         <Text style={styles.sectionLabel}>{t('settings.appearance')}</Text>
 
         <View style={styles.card}>
@@ -38,7 +52,7 @@ export function SettingsScreen() {
             <View style={styles.cardIcon}>
               <Icon name="theme-light-dark" size={20} color={colors.primary.saffron} />
             </View>
-            <View style={{ flex: 1 }}>
+            <View style={styles.cardCopy}>
               <Text style={styles.cardTitle}>{t('settings.theme.title')}</Text>
               <Text style={styles.cardSubtitle}>{t('settings.theme.subtitle')}</Text>
             </View>
@@ -53,13 +67,18 @@ export function SettingsScreen() {
                   style={[styles.segmentItem, active && styles.segmentItemActive]}
                   onPress={() => setMode(option.value)}
                   activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                 >
                   <Icon
                     name={option.icon}
-                    size={20}
+                    size={18}
                     color={active ? colors.text.white : colors.primary.maroon}
                   />
-                  <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                  <Text
+                    style={[styles.segmentText, active && styles.segmentTextActive]}
+                    numberOfLines={1}
+                  >
                     {option.label}
                   </Text>
                 </TouchableOpacity>
@@ -67,10 +86,8 @@ export function SettingsScreen() {
             })}
           </View>
         </View>
-
-        <View style={{ height: spacing.xxl }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -84,10 +101,11 @@ const makeStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      minHeight: 56,
       paddingHorizontal: spacing.md,
-      paddingBottom: spacing.md,
+      paddingVertical: spacing.sm,
       backgroundColor: colors.background.warmWhite,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border.gold as string,
     },
     headerBackButton: {
@@ -99,12 +117,20 @@ const makeStyles = (colors: ColorPalette) =>
       alignItems: 'center',
     },
     headerTitle: {
+      flex: 1,
+      textAlign: 'center',
       fontSize: 18,
       fontWeight: '700',
       color: colors.primary.maroon,
+      marginHorizontal: spacing.sm,
+    },
+    headerSpacer: {
+      width: 40,
+      height: 40,
     },
     content: {
       padding: spacing.lg,
+      paddingBottom: spacing.xxl,
     },
     sectionLabel: {
       ...typography.label,
@@ -135,6 +161,10 @@ const makeStyles = (colors: ColorPalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    cardCopy: {
+      flex: 1,
+      minWidth: 0,
+    },
     cardTitle: {
       ...typography.title,
       color: colors.text.primary,
@@ -148,25 +178,28 @@ const makeStyles = (colors: ColorPalette) =>
       flexDirection: 'row',
       backgroundColor: colors.background.sandstone,
       borderRadius: borderRadius.full,
-      padding: 5,
-      gap: 6,
+      padding: 4,
+      gap: 4,
     },
     segmentItem: {
       flex: 1,
-      flexDirection: 'row',
+      minWidth: 0,
+      flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: 4,
       paddingVertical: spacing.sm + 2,
+      paddingHorizontal: 4,
       borderRadius: borderRadius.full,
     },
     segmentItemActive: {
       backgroundColor: colors.primary.maroon,
     },
     segmentText: {
-      fontSize: 13,
+      fontSize: 11,
       fontWeight: '700',
       color: colors.primary.maroon,
+      textAlign: 'center',
     },
     segmentTextActive: {
       color: colors.text.white,

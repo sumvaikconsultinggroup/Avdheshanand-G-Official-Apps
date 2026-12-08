@@ -14,7 +14,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { Card, FAB, ActivityIndicator } from 'react-native-paper';
+import { Card, FAB } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -22,6 +22,7 @@ import {
   AdminHero,
   AdminMetricCard,
   AdminSectionHeader,
+  AppSpinner,
   Badge,
 } from '../../components/common';
 import { colors, spacing, borderRadius, typography, shadows, gradients } from '../../theme';
@@ -934,7 +935,7 @@ export function ScheduleScreen() {
                 disabled={saving}
               >
                 {saving ? (
-                  <ActivityIndicator size="small" color={colors.text.white} />
+                  <AppSpinner size="small" color={colors.text.white} />
                 ) : (
                   <Text style={styles.saveButtonText}>{editingSchedule ? 'Update' : 'Create'}</Text>
                 )}
@@ -949,7 +950,7 @@ export function ScheduleScreen() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={colors.primary.maroon} />
+        <AppSpinner size="large" color={colors.primary.maroon} />
         <Text style={styles.loadingText}>Loading schedules...</Text>
       </View>
     );

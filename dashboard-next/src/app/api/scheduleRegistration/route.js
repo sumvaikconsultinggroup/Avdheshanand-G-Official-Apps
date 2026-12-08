@@ -7,6 +7,7 @@ import ScheduleRegistration, {
 } from '@/models/ScheduleRegistration';
 import { Schedule } from '@/models/Schedule';
 import { sendEmail } from '@/utils/sendEmail';
+import { verifyJwtToken } from '@/utils/verifyJwtToken';
 
 const ScheduleRegistrationModel = ScheduleRegistration;
 
@@ -198,12 +199,25 @@ export async function POST(req) {
       purpose,
       additionalInfo,
       preferedTime,
-      userId,
       language,
-      assignedTo,
-      internalNotes,
       requestedSchedule,
     } = payload;
+    let { userId, assignedTo, internalNotes } = payload;
+
+    const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+    const decoded = bearer ? await verifyJwtToken(bearer).catch(() => null) : null;
+    const isAdmin = decoded?.adminId != null;
+    if (!isAdmin) {
+      if (!decoded?.userId) {
+        return NextResponse.json(
+          { success: false, message: 'Authentication required' },
+          { status: 401 }
+        );
+      }
+      userId = String(decoded.userId);
+      assignedTo = undefined;
+      internalNotes = undefined;
+    }
 
     if (!name || !email || !phone || !purpose || !preferedTime) {
       return NextResponse.json(

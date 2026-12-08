@@ -151,6 +151,8 @@ export function ProfileScreen() {
       style={styles.container}
       contentContainerStyle={{ paddingTop: insets.top, paddingBottom: TAB_BAR_CLEARANCE }}
       showsVerticalScrollIndicator={false}
+      decelerationRate="normal"
+      scrollEventThrottle={16}
     >
       <ScreenHeader
         eyebrow={t('profile.title')}

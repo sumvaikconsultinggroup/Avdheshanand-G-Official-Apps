@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
   Modal,
   Platform,
   ScrollView,
@@ -18,7 +17,8 @@ import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import { SevaTask, Volunteer } from '../../types';
 import { borderRadius, colors, shadows, spacing, typography } from '../../theme';
-import { AdminHero, AdminMetricCard, AdminSectionHeader, Avatar, Badge } from '../../components/common';
+import { isAssignedToAdmin } from '../../utils/assignedToMe';
+import { AdminHero, AdminMetricCard, AdminPill, AdminSectionHeader, Avatar, Badge, PagedFlatList, PagedPillRow } from '../../components/common';
 
 type StatusKey = SevaTask['status'];
 type Priority = SevaTask['priority'];
@@ -41,7 +41,7 @@ const PRIORITY_TONE: Record<string, string> = {
 
 const SEVA_TYPES: SevaType[] = ['kitchen', 'cleaning', 'reception', 'social_media', 'event_support', 'travel', 'other'];
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
-const STATUS_FILTERS: (StatusKey | 'all')[] = ['all', 'open', 'assigned', 'in_progress', 'completed', 'blocked'];
+const STATUS_FILTERS: (StatusKey | 'all' | 'mine')[] = ['mine', 'all', 'open', 'assigned', 'in_progress', 'completed', 'blocked'];
 
 const pretty = (s?: string) => (s || '').replace(/_/g, ' ');
 
@@ -72,7 +72,7 @@ export function SevaBoardScreen() {
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingTask, setEditingTask] = useState<SevaTask | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusKey | 'all'>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusKey | 'all' | 'mine'>('all');
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [datePickerVisible, setDatePickerVisible] = useState(false);
@@ -102,18 +102,20 @@ export function SevaBoardScreen() {
     const by = (s: string) => tasks.filter((t) => t.status === s).length;
     return {
       all: tasks.length,
+      mine: tasks.filter((task) => isAssignedToAdmin(task, admin)).length,
       open: by('open'),
       assigned: by('assigned'),
       in_progress: by('in_progress'),
       completed: by('completed'),
       blocked: by('blocked'),
     };
-  }, [tasks]);
+  }, [admin, tasks]);
 
   const filteredTasks = useMemo(() => {
+    if (statusFilter === 'mine') return tasks.filter((task) => isAssignedToAdmin(task, admin));
     if (statusFilter === 'all') return tasks;
     return tasks.filter((task) => task.status === statusFilter);
-  }, [statusFilter, tasks]);
+  }, [admin, statusFilter, tasks]);
 
   const openCreateModal = () => {
     setEditingTask(null);
@@ -220,8 +222,9 @@ export function SevaBoardScreen() {
 
   return (
     <View style={styles.container}>
-      <FlatList
-        data={filteredTasks}
+      <PagedFlatList
+        items={filteredTasks}
+        resetKey={statusFilter}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -243,17 +246,16 @@ export function SevaBoardScreen() {
             </View>
 
             <AdminSectionHeader title="Task board" subtitle="Filter by state and keep the seva moving." />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+            <PagedPillRow>
               {STATUS_FILTERS.map((item) => (
-                <TouchableOpacity key={item} onPress={() => setStatusFilter(item)} activeOpacity={0.8}>
-                  <Badge
-                    label={pretty(item)}
-                    tone={STATUS_TONE[item] || colors.primary.maroon}
-                    variant={statusFilter === item ? 'solid' : 'outline'}
-                  />
-                </TouchableOpacity>
+                <AdminPill
+                  key={item}
+                  label={item === 'mine' ? `Mine (${counts.mine})` : pretty(item)}
+                  selected={statusFilter === item}
+                  onPress={() => setStatusFilter(item)}
+                />
               ))}
-            </ScrollView>
+            </PagedPillRow>
           </View>
         }
         ListEmptyComponent={

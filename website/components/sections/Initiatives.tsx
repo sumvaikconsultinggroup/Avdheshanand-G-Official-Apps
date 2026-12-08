@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { SectionHeading } from '../ui/SectionHeading';
-import { Droplets, Leaf, GraduationCap, School } from 'lucide-react';
+import { Droplets, Leaf, GraduationCap, School, MapPin } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 const initiativeKeys = [
@@ -51,20 +51,15 @@ export function Initiatives() {
   const { t } = useTranslation('home');
 
   return (
-    <section
-      id="initiatives"
-      className="section-padding relative overflow-hidden"
-      style={{
-        background: 'linear-gradient(180deg, #FFFDF5 0%, #FFF8E7 50%, #F5E6CC 100%)',
-      }}
-    >
+    <section id="initiatives" className="section-padding grain relative overflow-hidden">
       <div className="container-custom">
         <SectionHeading
+          eyebrow="Seva in action"
           title={t('initiatives.title')}
           subtitle={t('initiatives.subtitle')}
         />
 
-        <div className="grid md:grid-cols-2 gap-6 lg:gap-8">
+        <div className="mx-auto max-w-5xl divide-y divide-[var(--line-soft)] border-y border-[var(--line-soft)]">
           {initiativeKeys.map((initiative, index) => {
             const IconComponent = initiative.icon;
             const title = t(`initiatives.${initiative.key}.title`);
@@ -72,90 +67,59 @@ export function Initiatives() {
             const description = t(`initiatives.${initiative.key}.description`);
             const impactLabel = t(`initiatives.${initiative.key}.impactLabel`);
             return (
-              <motion.div
+              <motion.article
                 key={initiative.key}
-                initial={{ opacity: 0, y: 40 }}
+                initial={{ opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.15, duration: 0.6 }}
-                className="card-3d-hover bg-white rounded-2xl overflow-hidden relative group"
+                viewport={{ once: true, margin: '-60px' }}
+                transition={{ delay: index * 0.08, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                className="group grid gap-5 py-9 transition-colors duration-500 md:grid-cols-[72px,1.1fr,1.5fr,0.8fr] md:items-center md:gap-8 md:py-10"
               >
-                {/* Maroon Accent Line on Left */}
-                <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-spiritual-maroon via-spiritual-deepRed to-spiritual-maroon" />
+                {/* Index + icon */}
+                <div className="flex items-center gap-5 md:block">
+                  <span className="font-display text-sm tracking-[0.2em] text-[var(--text-faint)]">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <IconComponent className="h-5 w-5 text-[var(--brand-gold)] md:mt-3" />
+                </div>
 
-                <div className="p-6 lg:p-8 pl-8 lg:pl-10">
-                  {/* Top Row: Icon + Title + Location */}
-                  <div className="flex items-start gap-4 mb-4">
-                    {/* Icon Circle */}
-                    <div className="w-14 h-14 flex-shrink-0 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center shadow-md group-hover:shadow-warm transition-shadow">
-                      <IconComponent className="w-7 h-7 text-white" />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      {/* Title */}
-                      <h3 className="font-display text-xl lg:text-2xl text-spiritual-maroon mb-2 group-hover:text-gradient-gold transition-colors">
-                        {title}
-                      </h3>
-
-                      {/* Location Pill Badge */}
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gold-400/10 text-spiritual-warmGray border border-gold-400/20">
-                        <svg
-                          className="w-3 h-3 mr-1.5 text-gold-500"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                        {location}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  <p className="text-spiritual-warmGray text-sm lg:text-base leading-relaxed font-body mb-6">
-                    {description}
+                {/* Title + location */}
+                <div>
+                  <h3 className="font-display text-2xl leading-snug text-[var(--text-strong)] transition-colors duration-300 group-hover:text-[var(--brand-maroon)]">
+                    {title}
+                  </h3>
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--text-soft)]">
+                    <MapPin className="h-3 w-3 text-[var(--brand-gold)]" />
+                    {location}
                   </p>
-
-                  {/* Impact Stat */}
-                  <div className="pt-4 border-t border-gold-400/20">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-gradient-to-r from-gold-400 to-spiritual-saffron animate-pulse" />
-                      <span className="font-display text-lg text-spiritual-maroon">
-                        {initiative.impactNumber !== null ? (
-                          <>
-                            <CounterAnimation
-                              target={initiative.impactNumber}
-                              suffix={initiative.impactSuffix}
-                            />{' '}
-                            <span className="text-spiritual-warmGray font-body text-sm">
-                              {impactLabel}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-spiritual-warmGray font-body text-base">
-                            {impactLabel}
-                          </span>
-                        )}
-                      </span>
-                    </div>
-                  </div>
                 </div>
 
-                {/* Subtle Corner Decoration */}
-                <div className="absolute top-4 right-4 opacity-10 group-hover:opacity-20 transition-opacity">
-                  <svg
-                    className="w-16 h-16 text-gold-400"
-                    viewBox="0 0 100 100"
-                    fill="currentColor"
-                  >
-                    <path d="M50 0C50 27.6 27.6 50 0 50C27.6 50 50 72.4 50 100C50 72.4 72.4 50 100 50C72.4 50 50 27.6 50 0Z" />
-                  </svg>
+                {/* Description */}
+                <p className="text-[14.5px] leading-relaxed text-[var(--text-body)]">
+                  {description}
+                </p>
+
+                {/* Impact */}
+                <div className="md:text-right">
+                  {initiative.impactNumber !== null ? (
+                    <>
+                      <p className="font-display text-3xl text-[var(--brand-maroon)]">
+                        <CounterAnimation
+                          target={initiative.impactNumber}
+                          suffix={initiative.impactSuffix}
+                        />
+                      </p>
+                      <p className="mt-1 text-xs uppercase tracking-[0.16em] text-[var(--text-soft)]">
+                        {impactLabel}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-xs font-medium uppercase tracking-[0.16em] leading-relaxed text-[var(--text-soft)]">
+                      {impactLabel}
+                    </p>
+                  )}
                 </div>
-              </motion.div>
+              </motion.article>
             );
           })}
         </div>
