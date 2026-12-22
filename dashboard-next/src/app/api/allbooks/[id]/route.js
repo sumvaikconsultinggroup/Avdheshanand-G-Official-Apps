@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb'; // your MongoDB connection helper
+import { isPicture, pictureProblem, uploadImage } from '@/lib/uploadImage';
 import Book from '@/models/Book'; // your mongoose Book model
 
 // ✅ Get single book (for edit form prefill)
@@ -45,9 +46,19 @@ export async function PUT(req, { params }) {
       },
     };
 
-    // If image exists, handle it here (upload logic / save path etc.)
-    if (formData.get('coverImage')) {
-      updateData.coverImage = formData.get('coverImage');
+    // A field the form did not send keeps its saved value.
+    for (const key of Object.keys(updateData)) {
+      if (key !== 'stock' && !formData.has(key)) delete updateData[key];
+    }
+    if (!formData.has('stock[stockIn]')) delete updateData.stock;
+
+    const cover = formData.get('coverImage');
+    if (isPicture(cover)) {
+      const problem = pictureProblem(cover);
+      if (problem) {
+        return NextResponse.json({ success: false, message: problem, error: problem }, { status: 400 });
+      }
+      updateData.coverImage = await uploadImage(cover, 'books/covers', 600);
     }
 
     const updatedBook = await Book.findByIdAndUpdate(params.id, updateData, {

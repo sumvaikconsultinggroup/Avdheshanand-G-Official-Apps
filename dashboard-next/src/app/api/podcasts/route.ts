@@ -1,3 +1,4 @@
+import { youtubeId } from '@/lib/youtube';
 import Podcast, { IPodcast } from '@/models/Podcasts';
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
@@ -121,7 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
     const description = formData.get('description') as string;
     const thumbnail = formData.get('thumbnail') as string;
     const videoUrl = formData.get('videoUrl') as string;
-    const videoId = formData.get('videoId') as string;
+    const videoId = (formData.get('videoId') as string) || youtubeId(videoUrl);
     const category = formData.get('category') as string;
     const featured = formData.get('featured') === 'true';
     const dateString = formData.get('date') as string;
@@ -131,7 +132,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
     const coverImageData = formData.get('coverImage');
 
     if (!title || !videoUrl || !videoId) {
-      return errorResponse('Title, video URL, and video ID are required', undefined, 400);
+      return errorResponse('A title and a YouTube link are required', undefined, 400);
     }
 
     // Check if a podcast with this videoId already exists

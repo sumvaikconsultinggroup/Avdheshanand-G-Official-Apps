@@ -22,6 +22,11 @@ import {
   Newspaper,
   Heart,
   Command,
+  Bot,
+  HandCoins,
+  Quote,
+  Radio,
+  Tv,
   X
 } from 'lucide-react';
 import { useAllowedService } from '@/context/AllowedServiceContext';
@@ -51,6 +56,7 @@ const navigation: MenuItem[] = [
   { key: 'dashboard', labelKey: 'sidebar.dashboard', href: '/dashboard', icon: Grid, serviceKey: 'dashboard' },
   { key: 'events', labelKey: 'sidebar.events', href: '/dashboard/events', icon: Calendar, serviceKey: 'events' },
   { key: 'donations', labelKey: 'sidebar.donations', href: '/dashboard/donationsRecord', icon: Calendar, serviceKey: 'donations' },
+  { key: 'campaigns', labelKey: 'sidebar.campaigns', href: '/dashboard/supportcampaigns', icon: HandCoins, serviceKey: 'donations' },
   { key: 'schedule', labelKey: 'sidebar.schedule', href: '/dashboard/schedule', icon: Calendar, serviceKey: 'schedule' },
   { key: 'servicesManagement', labelKey: 'sidebar.servicesManagement', href: '/dashboard/services', icon: Command, serviceKey: 'servicesManagement' },
   {
@@ -80,6 +86,10 @@ const navigation: MenuItem[] = [
       { key: 'podcasts', labelKey: 'sidebar.podcasts', href: '/dashboard/website/podcasts', icon: Mic },
       { key: 'videoSeries', labelKey: 'sidebar.videoSeries', href: '/dashboard/website/video-series', icon: Video },
       { key: 'articles', labelKey: 'sidebar.articles', href: '/dashboard/website/articles', icon: FileText },
+      { key: 'livestream', labelKey: 'sidebar.livestream', href: '/dashboard/livestream', icon: Radio },
+      { key: 'dailyVichar', labelKey: 'sidebar.dailyVichar', href: '/dashboard/daily-vichar', icon: Quote },
+      { key: 'tvSchedule', labelKey: 'sidebar.tvSchedule', href: '/dashboard/tv-schedule', icon: Tv },
+      { key: 'chatbot', labelKey: 'sidebar.chatbot', href: '/dashboard/chatbot', icon: Bot },
     ],
   },
 ];

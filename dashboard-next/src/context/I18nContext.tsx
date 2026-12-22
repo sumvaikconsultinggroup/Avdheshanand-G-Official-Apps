@@ -72,6 +72,11 @@ const en: Dictionary = {
     podcasts: 'Podcasts',
     videoSeries: 'Video Series',
     articles: 'Articles',
+    campaigns: 'Donation Campaigns',
+    livestream: 'Live Stream',
+    dailyVichar: 'Daily Vichar',
+    tvSchedule: 'TV Schedule',
+    chatbot: 'Chatbot',
   },
   dashboardPage: {
     welcomeTitle: 'Welcome, Swamiji',
@@ -211,6 +216,11 @@ const hi: Dictionary = {
     podcasts: 'पॉडकास्ट',
     videoSeries: 'वीडियो श्रृंखला',
     articles: 'लेख',
+    campaigns: 'दान अभियान',
+    livestream: 'सीधा प्रसारण',
+    dailyVichar: 'दैनिक विचार',
+    tvSchedule: 'टीवी कार्यक्रम',
+    chatbot: 'चैटबॉट',
   },
   dashboardPage: {
     welcomeTitle: 'स्वागत है, स्वामीजी',

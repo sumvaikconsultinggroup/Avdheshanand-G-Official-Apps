@@ -1,3 +1,4 @@
+import { isPicture, pictureProblem, uploadImage } from '@/lib/uploadImage';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import RoomsBooking from '@/models/RoomsBooking';
@@ -49,26 +50,45 @@ export async function DELETE(req, { params }) {
   }
 }
 
+const listFrom = (form, name) =>
+  [...form.entries()].filter(([key]) => key.startsWith(`${name}[`)).map(([, value]) => value);
+
+/** The dashboard sends a form with pictures; the admin app sends JSON with only the fields it edits. */
+async function readRoom(req) {
+  if ((req.headers.get('content-type') || '').includes('application/json')) {
+    return { body: await req.json(), pictures: [] };
+  }
+  const form = await req.formData();
+  const body = {};
+  for (const key of ['name', 'place', 'email', 'description']) if (form.has(key)) body[key] = form.get(key);
+  for (const key of ['price', 'occupancy']) if (form.has(key)) body[key] = Number(form.get(key));
+  for (const key of ['available', 'isBooked']) if (form.has(key)) body[key] = form.get(key) === 'true';
+  body.date = listFrom(form, 'date');
+  body.amenities = listFrom(form, 'amenities');
+  body.images = listFrom(form, 'existingImages');
+  return { body, pictures: form.getAll('images').filter(isPicture) };
+}
+
 export async function PUT(req, { params }) {
   try {
     await connectDB();
 
     const { Id } = params;
-    console.warn('Id:', Id);
 
     if (!Id) {
       return errorResponse('Room booking ID is required', undefined, 400);
     }
 
-    const body = await req.json();
-    console.log('Body:', body);
+    const { body, pictures } = await readRoom(req);
 
     if (!body) {
       return errorResponse('Room booking data is required', undefined, 400);
     }
 
-    const requiredFields = ['name', 'place', 'price', 'date', 'available', 'occupancy', 'email'];
-    const missingFields = requiredFields.filter(field => !body[field]);
+    // Fields left out keep their saved value; "not available" is an answer, not a gap.
+    const missingFields = ['name', 'place', 'price', 'occupancy', 'email'].filter(
+      field => field in body && !body[field]
+    );
 
     if (missingFields.length > 0) {
       return errorResponse(`Missing required fields: ${missingFields.join(', ')}`, undefined, 400);
@@ -78,13 +98,20 @@ export async function PUT(req, { params }) {
       body.date = body.date.map(date => new Date(date));
     }
 
+    const problem = pictures.map(pictureProblem).find(Boolean);
+    if (problem) return errorResponse(problem, undefined, 400);
+    if (pictures.length) {
+      if ((body.images?.length || 0) + pictures.length > 5) {
+        return errorResponse('Maximum 5 images allowed per room', undefined, 400);
+      }
+      const added = await Promise.all(pictures.map(file => uploadImage(file, 'rooms')));
+      body.images = [...(body.images || []), ...added];
+    }
+
     const roomBooking = await RoomsBooking.findByIdAndUpdate(
       Id,
-      {
-        ...body,
-        description: body.description || '',
-      },
-      { new: true }
+      body,
+      { new: true, runValidators: true }
     ).lean();
 
     if (!roomBooking) {

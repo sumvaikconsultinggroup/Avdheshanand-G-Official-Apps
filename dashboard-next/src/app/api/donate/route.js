@@ -1,7 +1,9 @@
 import Donate from '@/models/Donate';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
-import getCloudinary from '@/utils/cloudinary';
+import { verifyJwtToken } from '@/utils/verifyJwtToken';
+import { readCampaign } from '@/lib/campaignInput';
+import { pictureProblem, uploadImage } from '@/lib/uploadImage';
 
 const CONTENT_LANGUAGES = ['en', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'or', 'as'];
 
@@ -17,15 +19,6 @@ function normalizeLocalizedText(input) {
   }
 
   return Object.keys(normalized).length ? normalized : undefined;
-}
-
-function parseLocalizedJson(value) {
-  if (!value || typeof value !== 'string') return undefined;
-  try {
-    return normalizeLocalizedText(JSON.parse(value));
-  } catch {
-    return undefined;
-  }
 }
 
 function getPrimaryLocalizedValue(localized, fallback) {
@@ -47,11 +40,22 @@ function getPrimaryLocalizedValue(localized, fallback) {
   );
 }
 
-export async function GET() {
+async function isStaff(req) {
+  const token =
+    req.headers.get('authorization')?.replace(/^Bearer /, '') ||
+    req.cookies.get('auth_token')?.value ||
+    req.cookies.get('token')?.value;
+  const payload = token ? await verifyJwtToken(token).catch(() => null) : null;
+  return payload?.adminId != null;
+}
+
+/** Devotees get the campaigns that are open. Staff can ask for the hidden ones too (`?all=1`). */
+export async function GET(req) {
   try {
     await connectDB();
 
-    const donations = await Donate.find({ isActive: true, isDeleted: false });
+    const everything = req.nextUrl.searchParams.has('all') && (await isStaff(req));
+    const donations = await Donate.find({ isDeleted: false, ...(everything ? {} : { isActive: true }) });
 
     if (!donations || donations.length === 0) {
       return NextResponse.json(
@@ -88,57 +92,29 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const formData = await req.formData();
+    const { fields, picture } = await readCampaign(req);
+    const titleTranslations = normalizeLocalizedText(fields.titleTranslations);
+    const descriptionTranslations = normalizeLocalizedText(fields.descriptionTranslations);
+    const additionalTextTranslations = normalizeLocalizedText(fields.additionalTextTranslations);
+    const { title, description, additionalText, goal, isActive = false } = fields;
+    const achieved = fields.achieved || 0;
+    const donors = fields.donors || 0;
+    const totalDays = fields.totalDays || 30;
 
-    const title = formData.get('title');
-    const description = formData.get('description');
-    const additionalText = formData.get('additionalText');
-    const titleTranslations = parseLocalizedJson(formData.get('titleTranslations'));
-    const descriptionTranslations = parseLocalizedJson(formData.get('descriptionTranslations'));
-    const additionalTextTranslations = parseLocalizedJson(formData.get('additionalTextTranslations'));
-    const goal = Number(formData.get('goal'));
-    const achieved = Number(formData.get('achieved') || 0);
-    const donors = Number(formData.get('donors') || 0);
-    const totalDays = Number(formData.get('totalDays') || 30);
-    const isActive = formData.get('isActive') === 'true';
-
-    const backgroundImageFile = formData.get('backgroundImage');
-
-    if (!title || !description || !goal || !backgroundImageFile) {
+    if (!title || !description || !goal) {
       return NextResponse.json(
-        {
-          success: false,
-          message: 'Title, description, goal, and backgroundImage are required',
-        },
+        { success: false, message: 'Title, description and goal are required' },
         { status: 400 }
       );
     }
 
-    let backgroundImageUrl = '/placeholder.svg';
-
-    if (backgroundImageFile && backgroundImageFile.size > 0) {
-      const arrayBuffer = await backgroundImageFile.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      const cloudinary = getCloudinary();
-      const cloudinaryResponse = await new Promise((resolve, reject) => {
-        cloudinary.uploader
-          .upload_stream(
-            {
-              folder: 'donations',
-              resource_type: 'image',
-              transformation: [{ width: 1200, crop: 'limit' }, { quality: 'auto:good' }],
-            },
-            (error, result) => {
-              if (error) reject(error);
-              else resolve(result);
-            }
-          )
-          .end(buffer);
-      });
-
-      backgroundImageUrl = cloudinaryResponse.secure_url;
+    const problem = picture && pictureProblem(picture);
+    if (problem) {
+      return NextResponse.json({ success: false, message: problem }, { status: 400 });
     }
+    const backgroundImageUrl = picture
+      ? await uploadImage(picture, 'donations')
+      : fields.backgroundImage || '/placeholder.svg';
 
     const newDonation = new Donate({
       title: getPrimaryLocalizedValue(titleTranslations, title),

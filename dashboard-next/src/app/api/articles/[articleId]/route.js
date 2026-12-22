@@ -1,3 +1,4 @@
+import { carryPlainEdit } from '@/lib/localizedEdits';
 import { NextResponse } from 'next/server';
 import Article from '@/models/Articles';
 import { connectDB } from '@/lib/mongodb';
@@ -107,7 +108,7 @@ export async function PUT(req, { params }) {
     }
 
     // First fetch the existing article so we know what image to delete
-    const existingArticle = await Article.findById(articleId);
+    const existingArticle = await Article.findById(articleId).lean();
     if (!existingArticle) {
       return NextResponse.json(
         {
@@ -163,6 +164,14 @@ export async function PUT(req, { params }) {
       readTime,
       publishedDate,
     };
+
+    for (const [field, text] of Object.entries({ title, description, category })) {
+      updateData[`${field}Translations`] ??= carryPlainEdit(
+        existingArticle[`${field}Translations`],
+        existingArticle[field],
+        text
+      );
+    }
 
     // Handle new image upload to Cloudinary
     if (coverImageFile && coverImageFile instanceof File && coverImageFile.size > 0) {

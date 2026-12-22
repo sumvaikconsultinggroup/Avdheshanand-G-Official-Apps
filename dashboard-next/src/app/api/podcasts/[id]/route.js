@@ -1,3 +1,4 @@
+import { youtubeId } from '@/lib/youtube';
 import Podcast from '@/models/Podcasts';
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
@@ -112,11 +113,14 @@ export async function PUT(req, { params }) {
     const formData = await req.formData();
 
     // Extract text fields from form data
-    const title = formData.get('title');
+    // Fields left out keep their saved value.
+    const title = formData.get('title') ?? existingPodcast.title;
     const description = formData.get('description');
     const thumbnail = formData.get('thumbnail');
-    const videoUrl = formData.get('videoUrl');
-    const videoId = formData.get('videoId');
+    const videoUrl = formData.get('videoUrl') ?? existingPodcast.videoUrl;
+    const videoId =
+      formData.get('videoId') ||
+      (videoUrl === existingPodcast.videoUrl ? existingPodcast.videoId : youtubeId(videoUrl));
     const category = formData.get('category');
     const featured = formData.has('featured') ? formData.get('featured') === 'true' : undefined;
     const dateString = formData.get('date');
@@ -126,7 +130,7 @@ export async function PUT(req, { params }) {
     const coverImageFile = formData.get('coverImage');
 
     if (!title || !videoUrl || !videoId) {
-      return errorResponse('Title, video URL, and video ID are required', undefined, 400);
+      return errorResponse('A title and a YouTube link are required', undefined, 400);
     }
 
     // Check if another podcast with this videoId already exists

@@ -180,9 +180,9 @@ export function PodcastsScreen() {
       }
       setModalVisible(false);
       fetchPodcasts();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error saving podcast:', err);
-      showSnackbar('Failed to save podcast');
+      showSnackbar(err.response?.data?.message || 'Failed to save podcast');
     } finally {
       setSubmitting(false);
     }

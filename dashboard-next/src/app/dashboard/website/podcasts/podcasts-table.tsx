@@ -108,9 +108,9 @@ export function PodcastsTable() {
 
   const toggleFeatured = async (id: string, currentStatus: boolean) => {
     try {
-      const response = await axios.patch(`/api/podcasts/${id}/featured`, {
-        featured: !currentStatus,
-      });
+      const change = new FormData();
+      change.append('featured', String(!currentStatus));
+      const response = await axios.put(`/api/podcasts/${id}`, change);
 
       if (response.data.success) {
         // Update the podcast in state

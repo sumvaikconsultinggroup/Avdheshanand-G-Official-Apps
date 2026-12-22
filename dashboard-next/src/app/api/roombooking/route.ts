@@ -2,10 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import RoomsBooking, { IRoomsBooking } from '@/models/RoomsBooking';
-import { writeFile } from 'fs/promises';
-import path from 'path';
-import fs from 'fs';
-import { v4 as uuidv4 } from 'uuid';
+import { pictureProblem, uploadImage } from '@/lib/uploadImage';
 
 type ApiResponse<T> = {
   success: boolean;
@@ -120,12 +117,6 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<I
 
       // Process image uploads
       const imageUrls: string[] = [];
-      const uploadDir = path.join(process.cwd(), 'public/uploads/rooms');
-
-      // Create upload directory if it doesn't exist
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
 
       // Fix for multiple images: Check both array notation and multiple fields with the same name
       const imageFiles: File[] = [];
@@ -170,39 +161,11 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<I
         // Skip empty files
         if (file.size === 0) continue;
 
-        const buffer = Buffer.from(await file.arrayBuffer());
-        const filename = `${uuidv4()}-${file.name.replace(/\s+/g, '-')}`;
-        const filePath = path.join(uploadDir, filename);
-
-        // Validate file type
-        const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        if (!validTypes.includes(file.type)) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: `Invalid file type: ${file.type}. Only jpg, png, gif, and webp are allowed.`,
-            },
-            { status: 400 }
-          );
+        const problem = pictureProblem(file);
+        if (problem) {
+          return NextResponse.json({ success: false, message: problem }, { status: 400 });
         }
-
-        // Validate file size (max 5MB)
-        if (buffer.length > 5 * 1024 * 1024) {
-          return NextResponse.json(
-            {
-              success: false,
-              message: 'Image size exceeds 5MB limit',
-            },
-            { status: 400 }
-          );
-        }
-
-        // Write file to disk
-        await writeFile(filePath, buffer);
-
-        // Store the URL (relative to public directory)
-        const imageUrl = `/uploads/rooms/${filename}`;
-        imageUrls.push(imageUrl);
+        imageUrls.push(await uploadImage(file, 'rooms'));
       }
 
       console.log(`Processed ${imageUrls.length} images with URLs:`, imageUrls);
@@ -237,7 +200,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<I
       const body: IRoomsBooking = await req.json();
 
       // Validate required fields
-      const requiredFields = ['name', 'place', 'price', 'date', 'occupancy', 'email'];
+      const requiredFields = ['name', 'place', 'price', 'occupancy', 'email'];
       for (const field of requiredFields) {
         if (!body[field as keyof IRoomsBooking]) {
           return NextResponse.json(

@@ -244,9 +244,7 @@ export function RoomForm({ initialData }: RoomFormProps) {
       formData.append('occupancy', data.occupancy.toString());
       formData.append('available', data.available.toString());
       formData.append('isBooked', data.isBooked.toString());
-      if (data.description) {
-        formData.append('description', data.description);
-      }
+      formData.append('description', data.description ?? '');
 
       // Add dates
       dates.forEach((date, index) => {
@@ -287,7 +285,7 @@ export function RoomForm({ initialData }: RoomFormProps) {
 
       if (initialData?.id) {
         response = await axios.put(`/api/roombooking/${initialData.id}`, formData, {
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
         console.log('Room updated:', response.data);
       } else {

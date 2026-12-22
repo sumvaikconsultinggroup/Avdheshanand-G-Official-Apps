@@ -32,6 +32,7 @@ type RoomFormData = {
   place: string;
   price: string;
   occupancy: string;
+  email: string;
   description: string;
   available: boolean;
 };
@@ -41,6 +42,7 @@ const emptyForm: RoomFormData = {
   place: '',
   price: '',
   occupancy: '',
+  email: '',
   description: '',
   available: true,
 };
@@ -100,6 +102,7 @@ export function RoomBookingScreen() {
       place: room.place || '',
       price: String(room.price || ''),
       occupancy: String(room.occupancy || ''),
+      email: room.email || '',
       description: room.description || '',
       available: room.available ?? true,
     });
@@ -117,7 +120,15 @@ export function RoomBookingScreen() {
       Alert.alert('Validation', 'Room name is required.');
       return;
     }
-    if (!form.price || isNaN(Number(form.price))) {
+    if (!form.place.trim()) {
+      Alert.alert('Validation', 'Place is required.');
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      Alert.alert('Validation', 'A contact email is required.');
+      return;
+    }
+    if (!(Number(form.price) > 0)) {
       Alert.alert('Validation', 'Valid price is required.');
       return;
     }
@@ -129,6 +140,7 @@ export function RoomBookingScreen() {
         place: form.place.trim(),
         price: Number(form.price),
         occupancy: Number(form.occupancy) || 1,
+        email: form.email.trim(),
         description: form.description.trim(),
         available: form.available,
       };
@@ -141,9 +153,9 @@ export function RoomBookingScreen() {
 
       closeModal();
       fetchRooms();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error saving room:', err);
-      Alert.alert('Error', 'Failed to save room. Please try again.');
+      Alert.alert('Error', err.response?.data?.message || 'Failed to save room. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -346,7 +358,7 @@ export function RoomBookingScreen() {
             />
 
             <TextInput
-              label="Place"
+              label="Place *"
               value={form.place}
               onChangeText={(text) => setForm((f) => ({ ...f, place: text }))}
               mode="outlined"
@@ -377,6 +389,18 @@ export function RoomBookingScreen() {
                 activeOutlineColor={colors.primary.saffron}
               />
             </View>
+
+            <TextInput
+              label="Contact Email *"
+              value={form.email}
+              onChangeText={(text) => setForm((f) => ({ ...f, email: text }))}
+              mode="outlined"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              style={styles.input}
+              outlineColor={colors.border.gold as string}
+              activeOutlineColor={colors.primary.saffron}
+            />
 
             <TextInput
               label="Description"

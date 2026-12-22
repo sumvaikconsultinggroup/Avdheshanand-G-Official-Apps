@@ -104,7 +104,7 @@ export function DonationsScreen() {
   const fetchCampaigns = useCallback(async () => {
     try {
       setError(null);
-      const response = await api.get('/donate');
+      const response = await api.get('/donate?all=1');
       const data = Array.isArray(response.data) ? response.data : [];
       setCampaigns(data.filter((c: DonationCampaign) => !c.isDeleted));
     } catch (err) {

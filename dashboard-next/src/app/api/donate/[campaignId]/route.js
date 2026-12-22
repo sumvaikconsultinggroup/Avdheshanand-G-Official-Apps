@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import Donate from '@/models/Donate';
 import mongoose from 'mongoose';
+import { readCampaign } from '@/lib/campaignInput';
+import { pictureProblem, uploadImage } from '@/lib/uploadImage';
 
 const CONTENT_LANGUAGES = ['en', 'hi', 'bn', 'ta', 'te', 'mr', 'gu', 'kn', 'ml', 'pa', 'or', 'as'];
 
@@ -135,7 +137,11 @@ export async function PUT(req, { params }) {
     }
 
     // Get update data
-    const body = await req.json();
+    const { fields: body, picture } = await readCampaign(req);
+    const problem = picture && pictureProblem(picture);
+    if (problem) {
+      return NextResponse.json({ success: false, message: problem }, { status: 400 });
+    }
     const {
       title,
       description,
@@ -179,7 +185,8 @@ export async function PUT(req, { params }) {
     if (donors !== undefined) updateData.donors = donors;
     if (totalDays !== undefined) updateData.totalDays = totalDays;
     if (isActive !== undefined) updateData.isActive = isActive;
-    if (backgroundImage !== undefined) updateData.backgroundImage = backgroundImage;
+    if (picture) updateData.backgroundImage = await uploadImage(picture, 'donations');
+    else if (backgroundImage !== undefined) updateData.backgroundImage = backgroundImage;
 
     // Update the campaign
     const updatedCampaign = await Donate.findOneAndUpdate(

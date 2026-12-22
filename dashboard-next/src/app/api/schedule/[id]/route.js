@@ -1,3 +1,4 @@
+import { carryPlainEdit } from '@/lib/localizedEdits';
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { Schedule } from '@/models/Schedule';
@@ -299,6 +300,13 @@ export async function PUT(req, { params }) {
     }
     if (data.publicNotes) {
       data.publicNotes = normalizeLocalizedText(data.publicNotes);
+    }
+
+    for (const field of ['publicTitle', 'publicLocation']) {
+      if (data[field] === undefined) {
+        const carried = carryPlainEdit(originalSchedule[field], originalSchedule.locations, data.locations);
+        if (carried) data[field] = carried;
+      }
     }
 
     const updatedSchedule = await Schedule.findByIdAndUpdate(
