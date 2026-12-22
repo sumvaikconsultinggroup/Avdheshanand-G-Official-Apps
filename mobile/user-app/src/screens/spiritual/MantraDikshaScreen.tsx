@@ -1,27 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import api from '../../services/api';
-import { FloatingInput } from '../../components/common';
-import { borderRadius, shadows, spacing, typography, type ColorPalette } from '../../theme';
+import {
+  AppText, Choices, FormBody, FormField, FormGroup, FullPage, PhotoPage, photos, PhotoStory, PlainButton, Points, PressScale, Section,
+} from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
+import api from '../../services/api';
+import { type ColorPalette } from '../../theme';
+import { ActionButton } from '../explore/DetailScreen';
 
 type Gender = 'Male' | 'Female' | 'Other';
 type UploadField = 'aadhaarDocument' | 'passportDocument' | 'recentPhoto';
@@ -90,10 +80,17 @@ function isValidAadhaar(value: string): boolean {
 // Indian mobile numbers are exactly 10 digits and start with 6-9.
 const isValidMobile = (value: string): boolean => /^[6-9]\d{9}$/.test(value.replace(/\D/g, ''));
 
+// What each page of the form asks for, so a mistake is shown on the page that holds it.
+const STEP_FIELDS: (keyof FormErrors)[][] = [
+  ['fullName', 'dateOfBirth', 'nationality', 'mobileNumber', 'whatsappNumber', 'email'],
+  ['spiritualIntent'],
+  ['aadhaarNumber', 'passportNumber', 'aadhaarDocument', 'passportDocument', 'recentPhoto'],
+];
+
 export function MantraDikshaScreen({ navigation }: any) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isHindi = (i18n.resolvedLanguage || i18n.language || 'en').startsWith('hi');
 
   const copy = useMemo(
@@ -109,7 +106,6 @@ export function MantraDikshaScreen({ navigation }: any) {
             uploadHint: 'फोटो या स्कैन दोनों मान्य हैं।',
             fullName: 'पूरा नाम',
             dob: 'जन्म तिथि',
-            dobPlaceholder: 'YYYY-MM-DD',
             gender: 'लिंग',
             nationality: 'राष्ट्रीयता',
             mobile: 'मोबाइल नंबर',
@@ -128,8 +124,9 @@ export function MantraDikshaScreen({ navigation }: any) {
             removeImage: 'हटाएं',
             indian: 'भारतीय',
             international: 'अंतरराष्ट्रीय',
+            start: 'पंजीकरण शुरू करें',
+            next: 'आगे बढ़ें',
             submit: 'पंजीकरण भेजें',
-            submitting: 'भेजा जा रहा है...',
             successTitle: 'पंजीकरण सफल',
             successMessage: 'आपका मंत्र दीक्षा आवेदन सफलतापूर्वक भेज दिया गया है। आश्रम कार्यालय शीघ्र ही आपके आवेदन की समीक्षा करेगा और अगले चरणों के लिए आपसे संपर्क करेगा। हरि ॐ 🙏',
             validationRequired: 'यह फ़ील्ड आवश्यक है',
@@ -155,7 +152,6 @@ export function MantraDikshaScreen({ navigation }: any) {
             uploadHint: 'Photos or scans are both accepted.',
             fullName: 'Full Name',
             dob: 'Date of Birth',
-            dobPlaceholder: 'YYYY-MM-DD',
             gender: 'Gender',
             nationality: 'Nationality',
             mobile: 'Mobile Number',
@@ -174,8 +170,9 @@ export function MantraDikshaScreen({ navigation }: any) {
             removeImage: 'Remove',
             indian: 'Indian',
             international: 'International',
+            start: 'Start registration',
+            next: 'Continue',
             submit: 'Submit Registration',
-            submitting: 'Submitting...',
             successTitle: 'Registration Submitted',
             successMessage: 'Your Mantra Diksha application has been submitted successfully. The Ashram office will review it shortly and reach out to you with the next steps. Hari Om 🙏',
             validationRequired: 'This field is required',
@@ -197,6 +194,9 @@ export function MantraDikshaScreen({ navigation }: any) {
   const [formData, setFormData] = useState<FormDataState>(INITIAL_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [step, setStep] = useState(0);
+  const [problem, setProblem] = useState('');
   const [files, setFiles] = useState<Record<UploadField, SelectedFile | null>>({
     aadhaarDocument: null,
     passportDocument: null,
@@ -321,7 +321,7 @@ export function MantraDikshaScreen({ navigation }: any) {
     setFiles((current) => ({ ...current, [field]: null }));
   };
 
-  const validateForm = (): boolean => {
+  const findErrors = (): FormErrors => {
     const nextErrors: FormErrors = {};
 
     if (!formData.fullName.trim()) nextErrors.fullName = copy.validationRequired;
@@ -381,13 +381,31 @@ export function MantraDikshaScreen({ navigation }: any) {
       }
     }
 
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    return nextErrors;
+  };
+
+  /** Checks one step; the first step with something wrong is the one shown. */
+  const checkStep = (at: number) => {
+    const wrong = findErrors();
+    const here = Object.fromEntries(STEP_FIELDS[at].filter((field) => wrong[field]).map((field) => [field, wrong[field]]));
+    setErrors(here);
+    setProblem(Object.keys(here).length > 0 ? t('schedule.alerts.missingDetailsTitle') : '');
+    return Object.keys(here).length === 0;
+  };
+
+  const goOn = () => {
+    if (!checkStep(step)) return;
+    if (step < STEP_FIELDS.length - 1) setStep(step + 1);
+    else handleSubmit();
+  };
+  const goBack = () => {
+    setProblem('');
+    setErrors({});
+    if (step > 0) setStep(step - 1);
+    else setOpen(false);
   };
 
   const handleSubmit = async () => {
-    if (!validateForm()) return;
-
     try {
       setSubmitting(true);
 
@@ -433,584 +451,192 @@ export function MantraDikshaScreen({ navigation }: any) {
         recentPhoto: null,
       });
       setErrors({});
+      setStep(0);
+      setOpen(false);
 
       Alert.alert(copy.successTitle, copy.successMessage, [
         {
-          text: 'OK',
+          text: t('common.ok'),
           onPress: () => navigation.goBack(),
         },
       ]);
     } catch (error: any) {
       const message = error?.response?.data?.message || error?.response?.data?.error || copy.submitFailed;
-      Alert.alert(copy.submitFailed, message);
+      setProblem(message);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const renderInput = (
-    field: keyof FormDataState,
-    label: string,
-    options?: {
-      placeholder?: string;
-      multiline?: boolean;
-      keyboardType?: 'default' | 'email-address' | 'phone-pad';
-      autoCapitalize?: 'none' | 'words' | 'sentences' | 'characters';
-      maxLength?: number;
-      digitsOnly?: boolean;
-    }
-  ) => (
-    <FloatingInput
-      label={label}
-      value={formData[field]}
-      error={errors[field as keyof FormErrors]}
-      placeholder={options?.placeholder}
-      keyboardType={options?.keyboardType}
-      autoCapitalize={options?.autoCapitalize}
-      multiline={options?.multiline}
-      maxLength={options?.maxLength}
-      onChangeText={(value) => {
-        let next = value;
-        if (options?.digitsOnly) next = next.replace(/\D/g, '');
-        if (options?.maxLength) next = next.slice(0, options.maxLength);
-        updateField(field, next);
-      }}
-    />
-  );
+  const genders: Record<Gender, string> = isHindi ? { Male: 'पुरुष', Female: 'महिला', Other: 'अन्य' } : { Male: 'Male', Female: 'Female', Other: 'Other' };
 
-  const renderUploadCard = (field: UploadField, label: string, required: boolean) => {
-    const selected = files[field];
+  const input = (field: keyof FormDataState, label: string, props: Partial<React.ComponentProps<typeof FormField>> & { digits?: number } = {}) => {
+    const { digits, ...rest } = props;
     return (
-      <View style={styles.uploadCard}>
-        <View style={styles.uploadHeader}>
-          <Text style={styles.uploadTitle}>
-            {label}
-            {required ? <Text style={styles.requiredStar}> *</Text> : null}
-          </Text>
-          <TouchableOpacity style={styles.uploadButton} onPress={() => pickImage(field)} activeOpacity={0.85}>
-            <Icon name={selected ? 'image-edit-outline' : 'image-plus-outline'} size={18} color={colors.text.white} />
-            <Text style={styles.uploadButtonText}>{selected ? copy.changeImage : copy.pickImage}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {selected ? (
-          <View style={styles.previewWrap}>
-            <Image source={{ uri: selected.uri }} style={styles.previewImage} />
-            <View style={styles.previewMeta}>
-              <Text style={styles.previewName} numberOfLines={1}>{selected.name}</Text>
-              <TouchableOpacity onPress={() => removeFile(field)} activeOpacity={0.8} style={styles.removeButton}>
-                <Icon name="close-circle-outline" size={16} color={colors.primary.vermillion} />
-                <Text style={styles.removeButtonText}>{copy.removeImage}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : (
-          <Text style={styles.uploadPlaceholder}>{copy.uploadHint}</Text>
-        )}
-
-        {errors[field] ? <Text style={styles.errorText}>{errors[field]}</Text> : null}
-      </View>
+      <FormField
+        label={label}
+        value={formData[field]}
+        error={errors[field as keyof FormErrors]}
+        onChangeText={(value) => updateField(field, digits ? value.replace(/\D/g, '').slice(0, digits) : value)}
+        {...(digits ? { keyboardType: 'number-pad' as const, maxLength: digits } : null)}
+        {...rest}
+      />
     );
   };
 
+  const upload = (field: UploadField, label: string) => {
+    const chosen = files[field];
+    return (
+      <FormGroup label={label} error={errors[field]}>
+        {chosen ? (
+          <View style={styles.chosen}>
+            <Image source={{ uri: chosen.uri }} style={styles.preview} contentFit="cover" accessible={false} />
+            <View style={styles.chosenActions}>
+              <PlainButton label={copy.changeImage} icon="image-edit-outline" onPress={() => pickImage(field)} />
+              <PlainButton label={copy.removeImage} icon="close" onPress={() => removeFile(field)} />
+            </View>
+          </View>
+        ) : (
+          <PressScale onPress={() => pickImage(field)} accessibilityLabel={`${label}. ${copy.pickImage}`} innerStyle={[styles.drop, errors[field] ? styles.dropWrong : null]}>
+            <Icon name="image-plus" size={28} color={colors.ink.accent} />
+            <AppText variant="title" tone="accent">{copy.pickImage}</AppText>
+            <AppText tone="muted" style={styles.centered}>{copy.uploadHint}</AppText>
+          </PressScale>
+        )}
+      </FormGroup>
+    );
+  };
+
+  const steps = [copy.personalDetails, copy.spiritualDetails, copy.documents];
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.headerButton} onPress={() => navigation.goBack()} activeOpacity={0.8}>
-          <Icon name="arrow-left" size={22} color={colors.primary.maroon} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{copy.title}</Text>
-        <View style={styles.headerSpacer} />
+    <PhotoPage title={copy.title} lead={copy.subtitle} photo={photos.yajna} tall={0.98}>
+      <View style={styles.pad}>
+        <ActionButton label={copy.start} icon="pencil-outline" onPress={() => setOpen(true)} />
+        <AppText tone="muted" style={styles.note}>{copy.inPersonOnly}</AppText>
       </View>
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.keyboardView}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.heroCard}>
-            <View style={styles.heroIcon}>
-              <Icon name="meditation" size={28} color={colors.primary.saffron} />
+      <Section title={t('mantraDikshaScreen.introTitle')}>
+        <AppText variant="reading" style={styles.pad}>{t('mantraDikshaScreen.introText')}</AppText>
+      </Section>
+
+      <View style={styles.band}>
+        <AppText variant="heading" color="#FFFFFF" accessibilityRole="header">{t('mantraDikshaScreen.readinessTitle')}</AppText>
+        <Points onDark items={(['one', 'two', 'three', 'four'] as const).map((key) => t(`mantraDikshaScreen.readiness.${key}`))} />
+      </View>
+
+      <Section title={t('mantraDikshaScreen.registrationTitle')}>
+        <View style={styles.steps}>
+          {steps.map((name, i) => (
+            <View key={name} style={styles.stepRow}>
+              <View style={styles.stepMark}><AppText variant="heading" color="#FFFFFF">{String(i + 1)}</AppText></View>
+              <AppText variant="title" style={styles.flex}>{name}</AppText>
             </View>
-            <Text style={styles.heroTitle}>{copy.title}</Text>
-            <Text style={styles.heroSubtitle}>{copy.subtitle}</Text>
-            <View style={styles.noticeBanner}>
-              <Icon name="alert-circle-outline" size={16} color={colors.primary.vermillion} />
-              <Text style={styles.noticeText}>{copy.inPersonOnly}</Text>
-            </View>
+          ))}
+        </View>
+        <PhotoStory
+          style={styles.after} photo={photos.himalaya}
+          title={t('missionScreen.teachings.two.title')} text={t('missionScreen.teachings.two.description')}
+        />
+      </Section>
+
+      <View style={[styles.pad, styles.ask]}>
+        <PlainButton
+          label={t('contact.title')} icon="email-outline"
+          onPress={() => navigation.navigate('ContactForm', {
+            prefillSubject: 'Mantra Diksha Registration',
+            titleOverride: t('mantraDikshaScreen.contactTitle'),
+            introTitleOverride: t('mantraDikshaScreen.contactTitle'),
+            introTextOverride: t('mantraDikshaScreen.contactSubtitle'),
+            messagePlaceholder: t('mantraDikshaScreen.contactPlaceholder'),
+          })}
+        />
+      </View>
+
+      {open ? (
+        <FullPage title={copy.title} onClose={goBack} closeIcon={step > 0 ? 'arrow-left' : 'close'}>
+          <View style={styles.progress} accessible accessibilityLabel={`${step + 1} / ${steps.length}. ${steps[step]}`}>
+            {steps.map((name, i) => <View key={name} style={[styles.bar, i <= step && styles.barOn]} />)}
           </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{copy.personalDetails}</Text>
-            {renderInput('fullName', copy.fullName, { placeholder: copy.fullName, autoCapitalize: 'words' })}
-
-            <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>{copy.dob}</Text>
-              <TouchableOpacity
-                style={[styles.input, styles.dateField, errors.dateOfBirth ? styles.inputError : null]}
-                onPress={() => setShowDatePicker(true)}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={copy.dob}
-              >
-                <Text style={[styles.dateText, !displayDob && styles.datePlaceholder]}>
-                  {displayDob || copy.dobPlaceholder}
-                </Text>
-                <Icon name="calendar-month-outline" size={20} color={colors.gold.dark} />
-              </TouchableOpacity>
-              {errors.dateOfBirth ? <Text style={styles.errorText}>{errors.dateOfBirth}</Text> : null}
-            </View>
-
-            {showDatePicker &&
-              (Platform.OS === 'ios' ? (
-                <Modal transparent animationType="fade" visible={showDatePicker}>
-                  <TouchableOpacity
-                    style={styles.modalBackdrop}
-                    activeOpacity={1}
-                    onPress={() => setShowDatePicker(false)}
-                  >
-                    <View style={styles.modalCard}>
-                      <DateTimePicker
-                        value={pickerValue}
-                        mode="date"
-                        display="spinner"
-                        maximumDate={maxDob}
-                        minimumDate={minDob}
-                        onChange={(_event, selected) => {
-                          if (selected) updateField('dateOfBirth', formatDob(selected));
-                        }}
-                      />
-                      <TouchableOpacity
-                        style={styles.modalDone}
-                        onPress={() => setShowDatePicker(false)}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.modalDoneText}>OK</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </TouchableOpacity>
-                </Modal>
-              ) : (
-                <DateTimePicker
-                  value={pickerValue}
-                  mode="date"
-                  display="calendar"
-                  maximumDate={maxDob}
-                  minimumDate={minDob}
-                  onChange={handleDateChange}
-                />
-              ))}
-
-            <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>{copy.gender}</Text>
-              <View style={styles.chipRow}>
-                {GENDER_OPTIONS.map((option) => {
-                  const selected = formData.gender === option;
-                  return (
-                    <TouchableOpacity
-                      key={option}
-                      style={[styles.choiceChip, selected && styles.choiceChipSelected]}
-                      onPress={() => setFormData((current) => ({ ...current, gender: option }))}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={[styles.choiceChipText, selected && styles.choiceChipTextSelected]}>
-                        {option}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View style={styles.fieldBlock}>
-              <Text style={styles.fieldLabel}>{copy.nationality}</Text>
-              <View style={styles.chipRow}>
-                <TouchableOpacity
-                  style={[styles.choiceChip, isIndian && styles.choiceChipSelected]}
-                  onPress={() => setNationalityMode('Indian')}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.choiceChipText, isIndian && styles.choiceChipTextSelected]}>{copy.indian}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.choiceChip, !isIndian && styles.choiceChipSelected]}
-                  onPress={() => setNationalityMode('International')}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.choiceChipText, !isIndian && styles.choiceChipTextSelected]}>{copy.international}</Text>
-                </TouchableOpacity>
-              </View>
-              {renderInput('nationality', copy.nationality, {
-                placeholder: isIndian ? 'Indian' : 'United States / Nepal / Other',
-                autoCapitalize: 'words',
-              })}
-            </View>
-
-            {renderInput('mobileNumber', copy.mobile, {
-              placeholder: '10-digit mobile number',
-              keyboardType: 'phone-pad',
-              autoCapitalize: 'none',
-              digitsOnly: true,
-              maxLength: 10,
-            })}
-            {renderInput('email', copy.email, {
-              placeholder: 'name@example.com',
-              keyboardType: 'email-address',
-              autoCapitalize: 'none',
-            })}
-            {renderInput('whatsappNumber', copy.whatsapp, {
-              placeholder: '10-digit WhatsApp number',
-              keyboardType: 'phone-pad',
-              autoCapitalize: 'none',
-              digitsOnly: true,
-              maxLength: 10,
-            })}
-
-            {isIndian
-              ? renderInput('aadhaarNumber', copy.aadhaar, {
-                  placeholder: '12-digit Aadhaar number',
-                  keyboardType: 'phone-pad',
-                  autoCapitalize: 'none',
-                  digitsOnly: true,
-                  maxLength: 12,
-                })
-              : renderInput('passportNumber', copy.passport, {
-                  placeholder: 'Passport Number',
-                  autoCapitalize: 'characters',
-                  maxLength: 20,
-                })}
-          </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{copy.spiritualDetails}</Text>
-            {renderInput('spiritualIntent', copy.spiritualIntent, {
-              placeholder: copy.spiritualIntent,
-              multiline: true,
-            })}
-            {renderInput('spiritualPath', copy.spiritualPath, {
-              placeholder: copy.spiritualPath,
-              multiline: true,
-            })}
-            {renderInput('previousDiksha', copy.previousDiksha, {
-              placeholder: copy.previousDiksha,
-              multiline: true,
-            })}
-          </View>
-
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{copy.documents}</Text>
-            <Text style={styles.sectionSubtitle}>{copy.uploadHint}</Text>
-            {isIndian
-              ? renderUploadCard('aadhaarDocument', copy.aadhaarDocument, true)
-              : renderUploadCard('passportDocument', copy.passportDocument, true)}
-            {renderUploadCard('recentPhoto', copy.recentPhoto, false)}
-          </View>
-
-          <TouchableOpacity
-            style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
-            onPress={handleSubmit}
-            activeOpacity={0.88}
-            disabled={submitting}
-          >
-            {submitting ? (
+          <FormBody key={step} problem={problem} submitLabel={step === steps.length - 1 ? copy.submit : copy.next} busy={submitting} onSubmit={goOn}>
+            <AppText variant="display" style={styles.stepTitle} accessibilityRole="header">{steps[step]}</AppText>
+            {step === 0 ? (
               <>
-                <ActivityIndicator size="small" color={colors.text.white} />
-                <Text style={styles.submitButtonText}>{copy.submitting}</Text>
+                {input('fullName', copy.fullName, { autoCapitalize: 'words', autoComplete: 'name' })}
+                <FormGroup label={copy.dob} error={errors.dateOfBirth}>
+                  <Pressable onPress={() => setShowDatePicker(true)} accessibilityRole="button" accessibilityLabel={`${copy.dob}. ${displayDob}`} style={[styles.date, errors.dateOfBirth ? styles.dropWrong : null]}>
+                    <AppText variant="reading" style={styles.flex}>{displayDob || ' '}</AppText>
+                    <Icon name="calendar-month-outline" size={22} color={colors.ink.accent} />
+                  </Pressable>
+                </FormGroup>
+                <FormGroup label={copy.gender}>
+                  <Choices options={genders} value={formData.gender} onChange={(gender) => setFormData((current) => ({ ...current, gender }))} />
+                </FormGroup>
+                <FormGroup label={copy.nationality}>
+                  <Choices options={{ Indian: copy.indian, International: copy.international }} value={isIndian ? 'Indian' : 'International'} onChange={setNationalityMode} />
+                </FormGroup>
+                {isIndian ? null : input('nationality', copy.nationality, { autoCapitalize: 'words' })}
+                {input('mobileNumber', copy.mobile, { digits: 10 })}
+                {input('whatsappNumber', `${copy.whatsapp} (${t('common.optional')})`, { digits: 10 })}
+                {input('email', copy.email, { keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email' })}
               </>
-            ) : (
+            ) : null}
+            {step === 1 ? (
               <>
-                <Icon name="check-decagram-outline" size={18} color={colors.text.white} />
-                <Text style={styles.submitButtonText}>{copy.submit}</Text>
+                {input('spiritualIntent', copy.spiritualIntent, { multiline: true })}
+                {input('spiritualPath', `${copy.spiritualPath} (${t('common.optional')})`, { multiline: true })}
+                {input('previousDiksha', `${copy.previousDiksha} (${t('common.optional')})`, { multiline: true })}
               </>
-            )}
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+            ) : null}
+            {step === 2 ? (
+              <>
+                {isIndian ? input('aadhaarNumber', copy.aadhaar, { digits: 12 }) : input('passportNumber', copy.passport, { autoCapitalize: 'characters', maxLength: 20 })}
+                {isIndian ? upload('aadhaarDocument', copy.aadhaarDocument) : upload('passportDocument', copy.passportDocument)}
+                {upload('recentPhoto', `${copy.recentPhoto} (${t('common.optional')})`)}
+              </>
+            ) : null}
+          </FormBody>
+          {showDatePicker && Platform.OS === 'ios' ? (
+            <Modal transparent animationType="fade" onRequestClose={() => setShowDatePicker(false)}>
+              <Pressable style={styles.shade} onPress={() => setShowDatePicker(false)}>
+                <View style={styles.sheet}>
+                  <DateTimePicker value={pickerValue} mode="date" display="spinner" maximumDate={maxDob} minimumDate={minDob} onChange={(_event, selected) => { if (selected) updateField('dateOfBirth', formatDob(selected)); }} />
+                  <PlainButton label={t('common.ok')} onPress={() => setShowDatePicker(false)} />
+                </View>
+              </Pressable>
+            </Modal>
+          ) : null}
+          {showDatePicker && Platform.OS !== 'ios' ? (
+            <DateTimePicker value={pickerValue} mode="date" display="calendar" maximumDate={maxDob} minimumDate={minDob} onChange={handleDateChange} />
+          ) : null}
+        </FullPage>
+      ) : null}
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.background.warmWhite,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.gold as string,
-  },
-  headerButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background.parchment,
-  },
-  headerTitle: {
-    ...typography.title,
-    flex: 1,
-    textAlign: 'center',
-    color: colors.primary.maroon,
-    marginHorizontal: spacing.sm,
-  },
-  headerSpacer: {
-    width: 40,
-    height: 40,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
-    gap: spacing.md,
-  },
-  heroCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    ...shadows.warm,
-  },
-  heroIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.background.cream,
-    marginBottom: spacing.md,
-  },
-  heroTitle: {
-    ...typography.h2,
-    color: colors.primary.maroon,
-  },
-  heroSubtitle: {
-    ...typography.body,
-    color: colors.text.secondary,
-    marginTop: spacing.xs,
-  },
-  noticeBanner: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    alignItems: 'flex-start',
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: borderRadius.md,
-    backgroundColor: 'rgba(227, 66, 52, 0.08)',
-  },
-  noticeText: {
-    ...typography.bodySm,
-    flex: 1,
-    color: colors.primary.deepRed,
-  },
-  sectionCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-  },
-  sectionTitle: {
-    ...typography.h3,
-    color: colors.primary.maroon,
-    marginBottom: spacing.md,
-  },
-  sectionSubtitle: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    marginTop: -spacing.xs,
-    marginBottom: spacing.md,
-  },
-  fieldBlock: {
-    marginBottom: spacing.md,
-  },
-  fieldLabel: {
-    ...typography.label,
-    color: colors.primary.maroon,
-    marginBottom: spacing.sm,
-  },
-  requiredStar: {
-    color: colors.primary.vermillion,
-  },
-  input: {
-    minHeight: 50,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.parchment,
-    paddingHorizontal: spacing.md,
-    color: colors.text.primary,
-    ...typography.body,
-  },
-  multilineInput: {
-    minHeight: 110,
-    paddingTop: spacing.md,
-  },
-  inputError: {
-    borderColor: colors.primary.vermillion,
-  },
-  dateField: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  dateText: {
-    ...typography.body,
-    color: colors.text.primary,
-  },
-  datePlaceholder: {
-    color: colors.text.secondary,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    paddingBottom: spacing.lg,
-    paddingHorizontal: spacing.md,
-  },
-  modalDone: {
-    alignSelf: 'center',
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary.maroon,
-    marginTop: spacing.sm,
-  },
-  modalDoneText: {
-    ...typography.button,
-    color: colors.text.white,
-  },
-  errorText: {
-    ...typography.bodySm,
-    color: colors.primary.vermillion,
-    marginTop: spacing.xs,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  choiceChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.parchment,
-  },
-  choiceChipSelected: {
-    backgroundColor: colors.primary.saffron,
-    borderColor: colors.primary.saffron,
-  },
-  choiceChipText: {
-    ...typography.bodySm,
-    color: colors.primary.maroon,
-    fontWeight: '600',
-  },
-  choiceChipTextSelected: {
-    color: colors.text.white,
-  },
-  uploadCard: {
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.parchment,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  uploadHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  uploadTitle: {
-    ...typography.title,
-    flex: 1,
-    color: colors.primary.maroon,
-  },
-  uploadButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary.saffron,
-  },
-  uploadButtonText: {
-    ...typography.bodySm,
-    color: colors.text.white,
-    fontWeight: '700',
-  },
-  uploadPlaceholder: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    marginTop: spacing.md,
-  },
-  previewWrap: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'center',
-    marginTop: spacing.md,
-  },
-  previewImage: {
-    width: 72,
-    height: 72,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.background.sandstone,
-  },
-  previewMeta: {
-    flex: 1,
-    gap: spacing.sm,
-  },
-  previewName: {
-    ...typography.bodySm,
-    color: colors.text.primary,
-    fontWeight: '600',
-  },
-  removeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  removeButtonText: {
-    ...typography.bodySm,
-    color: colors.primary.vermillion,
-  },
-  submitButton: {
-    minHeight: 54,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.primary.maroon,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-  },
-  submitButtonDisabled: {
-    opacity: 0.7,
-  },
-  submitButtonText: {
-    ...typography.button,
-    color: colors.text.white,
-  },
-});
+const makeStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    pad: { paddingHorizontal: 20 },
+    centered: { textAlign: 'center' },
+    note: { marginTop: 12 },
+    band: { marginTop: 36, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 14, backgroundColor: colors.primary.deepRed, gap: 8 },
+    steps: { paddingHorizontal: 20, gap: 14 },
+    stepRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    stepMark: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary.brand },
+    after: { marginHorizontal: 20, marginTop: 30 },
+    ask: { marginTop: 28 },
+    progress: { flexDirection: 'row', gap: 6, paddingHorizontal: 20, paddingTop: 8 },
+    bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.surface.line },
+    barOn: { backgroundColor: colors.ink.accent },
+    stepTitle: { marginTop: 8 },
+    date: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.ink.muted, backgroundColor: colors.surface.card },
+    drop: { alignItems: 'center', gap: 4, padding: 20, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.ink.muted, backgroundColor: colors.surface.sunken },
+    dropWrong: { borderColor: colors.ink.accent, borderWidth: 2 },
+    chosen: { flexDirection: 'row', gap: 14, alignItems: 'center' },
+    preview: { width: 112, height: 112, borderRadius: 16, backgroundColor: colors.surface.sunken },
+    chosenActions: { flex: 1, gap: 8 },
+    shade: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,6,4,0.5)' },
+    sheet: { padding: 20, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.surface.card },
+  });

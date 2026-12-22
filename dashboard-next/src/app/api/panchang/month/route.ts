@@ -1,5 +1,6 @@
 // dashboard-next/src/app/api/panchang/month/route.ts
 import { NextRequest, NextResponse } from 'next/server';
+import { festivalNameHindi } from '@/lib/panchang/festivals';
 import {
   buildObservationDate,
   buildPanchangData,
@@ -36,13 +37,14 @@ export async function GET(req: NextRequest) {
       const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
       try {
         const date = buildObservationDate(dateStr, timezone);
-        return buildPanchangData({
+        const data = await buildPanchangData({
           date,
           lat,
           lng,
           cityName: city,
           timezone,
         });
+        return { ...data, festivalHindi: data.festival ? festivalNameHindi(data.festival) : null };
       } catch {
         return null;
       }

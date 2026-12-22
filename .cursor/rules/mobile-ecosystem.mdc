@@ -1,0 +1,26 @@
+---
+description: Mobile ecosystem map — user-app + admin-app + shared dashboard API
+globs: mobile/**/*
+alwaysApply: false
+---
+
+# Mobile ecosystem
+
+Two Expo RN apps under `mobile/`, **not** linked as packages. They share one backend.
+
+| App | Package | Role | Deep link host |
+|-----|---------|------|----------------|
+| `mobile/user-app` | `com.avdheshanandg.app` | Public devotee app (Expo SDK **58**) | www.avdheshanandg.org |
+| `mobile/admin-app` | `com.avdheshanandg.admin` | Staff ops (RBAC; still SDK 54 until upgraded) | admin.avdheshanandg.org |
+
+**Backend:** `dashboard-next` → prod `https://avdheshanandg-dashboard.vercel.app`. Both apps probe `/api/health`, then call `{base}/api/*`. Env: `EXPO_PUBLIC_API_URL`. Dev ports prefer `3031`, then `3001`/`3000`.
+
+**Shared UX:** floating pill tab bar, parchment/saffron/maroon/gold temple theme (`#9D1F1C` brand).
+
+**Auth is separate:**
+- User: SecureStore `auth_token`, `/creduser/*`, `/verify-session`
+- Admin: SecureStore `admin_auth_token`, `/auth/signin`, `/auth/verify`, `/admin/me`
+
+**Data loop:** Admin CRUD → same Mongo collections → User app reads/writes devotee actions. Never invent a second API host.
+
+When changing a domain in one app, check the twin screen/API in the other (see `mobile-domain-bridge` rule).

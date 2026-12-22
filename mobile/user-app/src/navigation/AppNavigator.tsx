@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer, DefaultTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -55,6 +55,8 @@ import { MissionScreen } from '../screens/about/MissionScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
 import { TermsScreen } from '../screens/legal/TermsScreen';
 import { MantraDikshaScreen } from '../screens/spiritual/MantraDikshaScreen';
+import { ChaptersScreen } from '../screens/chapters/ChaptersScreen';
+import { ChapterRoomScreen } from '../screens/chapters/ChapterRoomScreen';
 import { RoomsScreen } from '../screens/stay/RoomsScreen';
 
 export type RootStackParamList = {
@@ -69,7 +71,7 @@ export type RootStackParamList = {
   VideoSeries: { seriesId: string };
   BookDetail: { bookId: string };
   PodcastDetail: { podcastId: string };
-  GalleryFull: undefined;
+  GalleryFull: { imageId?: string } | undefined;
   VolunteerForm: undefined;
   ContactForm:
     | {
@@ -94,6 +96,8 @@ export type RootStackParamList = {
   TermsOfService: undefined;
   MantraDiksha: undefined;
   Rooms: undefined;
+  Chapters: undefined;
+  ChapterRoom: { chapterId: string; title: string };
   OnboardingWelcome: undefined;
   OnboardingNotifications: undefined;
   OnboardingLocation: undefined;
@@ -191,9 +195,17 @@ const PILL_HEIGHT = 66;
  * centered inside the pill so nothing spills past its rounded edges.
  */
 function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  // Android lifts the bar onto the keyboard, where it covers the page's own buttons.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => { shown.remove(); hidden.remove(); };
+  }, []);
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const pillBottom = Math.max(insets.bottom, 12);
+  if (typing) return null;
 
   return (
     <View pointerEvents="box-none" style={pillStyles.wrap}>
@@ -202,8 +214,8 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
           pillStyles.pill,
           {
             marginBottom: pillBottom,
-            backgroundColor: colors.background.warmWhite,
-            borderColor: colors.border.gold as string,
+            backgroundColor: colors.surface.card,
+            borderColor: colors.surface.line,
           },
         ]}
       >
@@ -211,7 +223,7 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
           const { options } = descriptors[route.key];
           const label = (options.title ?? route.name) as string;
           const isFocused = state.index === index;
-          const tint = isFocused ? colors.primary.saffron : colors.text.secondary;
+          const tint = isFocused ? colors.ink.accent : colors.ink.muted;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -238,7 +250,9 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
               activeOpacity={0.8}
               style={pillStyles.item}
             >
-              {options.tabBarIcon?.({ focused: isFocused, color: tint, size: 24 })}
+              <View style={[pillStyles.indicator, { backgroundColor: isFocused ? colors.primary.brand : colors.surface.card }]}>
+                {options.tabBarIcon?.({ focused: isFocused, color: isFocused ? '#FFFFFF' : tint, size: 22 })}
+              </View>
               <Text numberOfLines={1} style={[pillStyles.label, { color: tint }]}>
                 {label}
               </Text>
@@ -279,8 +293,15 @@ const pillStyles = StyleSheet.create({
     gap: 3,
     paddingVertical: 6,
   },
+  indicator: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   label: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
 });
@@ -342,7 +363,7 @@ function MainTabs() {
       <Tab.Screen
         name="Explore"
         component={ExploreScreen}
-        options={{ title: t('tabs.explore') }}
+        options={{ title: t('tabs.explore'), headerShown: false }}
       />
       <Tab.Screen
         name="Schedule"
@@ -377,8 +398,8 @@ export function AppNavigator() {
     dark: isDark,
     colors: {
       ...DefaultTheme.colors,
-      background: colors.background.parchment,
-      card: colors.background.parchment,
+      background: colors.surface.page,
+      card: colors.surface.page,
     },
   };
 
@@ -389,10 +410,10 @@ export function AppNavigator() {
           flex: 1,
           justifyContent: 'center',
           alignItems: 'center',
-          backgroundColor: colors.background.parchment,
+          backgroundColor: colors.surface.page,
         }}
       >
-        <ActivityIndicator size="large" color={colors.primary.saffron} />
+        <ActivityIndicator size="large" color={colors.ink.accent} />
       </View>
     );
   }
@@ -566,13 +587,19 @@ export function AppNavigator() {
             options={{ headerShown: false, animation: 'slide_from_right' }}
           />
           <Stack.Screen
+            name="Chapters"
+            component={ChaptersScreen}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
+            name="ChapterRoom"
+            component={ChapterRoomScreen}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
+          />
+          <Stack.Screen
             name="LiveStream"
             component={LiveStreamScreen}
-            options={{
-              title: 'Live Satsang',
-              headerShown: true,
-              animation: 'slide_from_right',
-            }}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
           />
 
           {/* Panchang Screens */}
@@ -603,13 +630,7 @@ export function AppNavigator() {
           <Stack.Screen
             name="DonationHistory"
             component={DonationHistoryScreen}
-            options={{
-              headerShown: true,
-              title: t('profile.menu.donations.title'),
-              animation: 'slide_from_right',
-              headerStyle: { backgroundColor: colors.background.warmWhite },
-              headerTintColor: colors.primary.maroon,
-            }}
+            options={{ headerShown: false, animation: 'slide_from_right' }}
           />
           <Stack.Screen
             name="MyRegistrations"

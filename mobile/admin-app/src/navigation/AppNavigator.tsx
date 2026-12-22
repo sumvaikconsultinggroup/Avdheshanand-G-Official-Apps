@@ -29,6 +29,8 @@ import { TeamManagementScreen } from '../screens/team/TeamManagementScreen';
 import { NotificationBroadcasterScreen } from '../screens/notifications/NotificationBroadcasterScreen';
 import { MantraDikshaScreen } from '../screens/diksha/MantraDikshaScreen';
 import { OfflineDikshaScreen } from '../screens/diksha/OfflineDikshaScreen';
+import { ChaptersScreen } from '../screens/chapters/ChaptersScreen';
+import { ChapterDeskScreen } from '../screens/chapters/ChapterDeskScreen';
 import { SevaBoardScreen } from '../screens/seva/SevaBoardScreen';
 import { SmartNotesScreen } from '../screens/notes/SmartNotesScreen';
 
@@ -61,6 +63,7 @@ const linking: LinkingOptions<any> = {
       BroadcasterStack: 'broadcaster',
       MantraDikshaStack: 'mantra-diksha',
       OfflineDikshaStack: 'offline-diksha',
+      ChaptersStack: 'chapters',
       SevaBoardStack: 'seva-board',
       SmartNotesStack: 'smart-notes',
       AdminLogin: 'login',
@@ -120,6 +123,29 @@ const MessagesStack = makeStack('Messages', MessagesScreen, 'admin.prayerInbox')
 const BroadcasterStack = makeStack('Broadcaster', NotificationBroadcasterScreen, 'admin.broadcaster');
 const MantraDikshaStack = makeStack('MantraDiksha', MantraDikshaScreen, 'admin.mantraDiksha');
 const OfflineDikshaStack = makeStack('OfflineDiksha', OfflineDikshaScreen, 'admin.offlineDiksha');
+
+function ChaptersStack() {
+  const { t } = useI18n();
+  const insets = useSafeAreaInsets();
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStatusBarHeight: insets.top,
+        statusBarTranslucent: false,
+        statusBarStyle: 'dark',
+        statusBarColor: colors.background.warmWhite,
+        headerStyle: { backgroundColor: colors.background.warmWhite },
+        headerTintColor: colors.primary.maroon,
+        headerTitleStyle: { fontWeight: '600' },
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background.parchment },
+      }}
+    >
+      <Stack.Screen name="ChaptersHome" component={ChaptersScreen} options={{ title: t('admin.chapters') }} />
+      <Stack.Screen name="ChapterDesk" component={ChapterDeskScreen} options={{ title: t('admin.chapters') }} />
+    </Stack.Navigator>
+  );
+}
 const SevaBoardStack = makeStack('SevaBoard', SevaBoardScreen, 'admin.sevaBoard');
 const SmartNotesStack = makeStack('SmartNotes', SmartNotesScreen, 'admin.smartNotes');
 const TeamStack = makeStack('Team', TeamManagementScreen, 'admin.users');
@@ -305,6 +331,7 @@ export function AppNavigator() {
             <Stack.Screen name="BroadcasterStack" component={BroadcasterStack} />
             <Stack.Screen name="MantraDikshaStack" component={MantraDikshaStack} />
             <Stack.Screen name="OfflineDikshaStack" component={OfflineDikshaStack} />
+            <Stack.Screen name="ChaptersStack" component={ChaptersStack} />
             <Stack.Screen name="SevaBoardStack" component={SevaBoardStack} />
             <Stack.Screen name="SmartNotesStack" component={SmartNotesStack} />
             <Stack.Screen name="TeamStack" component={TeamStack} />

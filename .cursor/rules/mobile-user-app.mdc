@@ -1,0 +1,42 @@
+---
+description: User app (public devotee) architecture and conventions
+globs: mobile/user-app/**/*
+alwaysApply: false
+---
+
+# user-app
+
+Expo 58 / RN 0.88. Entry: `App.tsx` → Splash → ThemeProvider → Auth + Onboarding → `AppNavigator`.
+
+## Navigation
+
+Tabs (`Main`): Home, Explore, Schedule, Donate, Profile (guest sees login prompt).
+Stack: auth modals, content details, Panchang, Live, Mantra Diksha, legal/about, settings.
+Guest-first: browse without login; auth for donations history, registrations, profile edits.
+Onboarding (welcome → notifications → location) only if `!hasCompletedOnboarding && !isAuthenticated`.
+
+## Key folders
+
+- Screens: home, explore, schedule, donate, profile, auth, onboarding, panchang, live, spiritual, about, legal
+- `ChatScreen` exists but is **not wired into navigation** (orphan)
+- `src/services/api.ts` — primary client (use this)
+- `src/services/apiClient.ts` — unused retry wrapper; do not start new calls here
+- `src/services/panchangApi.ts` — `/panchang/today|festivals|cities|month`
+- i18n: 12 langs via i18next + AsyncStorage `user_language`
+- Contexts: Auth, Onboarding (`@app_onboarding_state` v3), Theme, AppShell (drawer)
+- Hooks: `useGoogleSignIn`, `useOfflineCache` (AsyncStorage TTL)
+
+## Read APIs (typical)
+
+`/events`, `/articles`, `/videoseries`, `/videos/:id`, `/allbooks`, `/podcasts`, `/glimpse`, `/schedule`, `/donate`, `/daily-vichar/today`, `/livestream/active`, `/panchang/*`
+
+## Write APIs
+
+`/creduser/*`, `/event-registration/register`, `/scheduleRegistration`, `/volunteer`, `/connect`, `/mantra-diksha`, donate checkout + `/my-donations`, `/user/generate-otp|verify-otp|reset-password`, `/notifications/preferences`
+
+## Gotchas
+
+- Guest-first; Profile tab shows `ProfileLoginPrompt` when logged out
+- Register currently logs in immediately (OTP route supports `purpose: 'register'` but is not required on happy path)
+- Push channels: `default`, `panchang_daily`, `festival_alerts`, `general_announcements`, `schedule_updates`
+- Env: `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (+ android/ios in EAS)

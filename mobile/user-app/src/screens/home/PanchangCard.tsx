@@ -1,292 +1,158 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-} from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { getPanchangToday } from '../../services/panchangApi';
-import { spacing, borderRadius, shadows, type ColorPalette } from '../../theme';
+import { AppText, PressScale } from '../../components/common';
+import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
+import { clockLabel, minutesNow, toMinutes, type City, type Panchang } from './useHomeData';
+import { panchangName } from './panchangNames';
 
-interface PanchangSummary {
-  tithi?: { name?: string; paksha?: string };
-  nakshatra?: { name?: string };
-  sunrise?: string;
-  dayQuality?: { score?: number; label?: string; color?: string };
-  festival?: string | null;
-  festivals?: string[];
-  dayNameHindi?: string;
-  dayName?: string;
-  hinduMonth?: string;
-  moonRashi?: { name?: string };
+interface Props {
+  panchang: Panchang | null;
+  loading: boolean;
+  city: City;
+  onPress: () => void;
+  onBellPress: () => void;
 }
 
-interface PanchangCardProps {
-  onPress?: () => void;
-}
-
-function unwrapPayload<T = unknown>(payload: unknown, maxDepth = 3): T | null {
-  let current: unknown = payload;
-  for (let i = 0; i < maxDepth; i++) {
-    if (current && typeof current === 'object' && 'success' in (current as Record<string, unknown>) && 'data' in (current as Record<string, unknown>)) {
-      current = (current as { data?: unknown }).data;
-      continue;
-    }
-    break;
-  }
-  return (current as T) ?? null;
-}
-
-export default function PanchangCard({ onPress }: PanchangCardProps) {
-  const navigation = useNavigation<any>();
-  const { t } = useTranslation();
-  const { colors } = useTheme();
+/** Today's tithi, and the day drawn as a line from sunrise to sunset. */
+export default function PanchangCard({ panchang, loading, city, onPress, onBellPress }: Props) {
+  const { t, i18n } = useTranslation();
+  const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const [data, setData] = useState<PanchangSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const lang = i18n.language || 'en';
+  const [now, setNow] = useState(() => minutesNow(city.timezone));
 
   useEffect(() => {
-    fetchPanchang();
-  }, []);
+    const tick = () => setNow(minutesNow(city.timezone));
+    tick();
+    const timer = setInterval(tick, 60_000);
+    return () => clearInterval(timer);
+  }, [city.timezone]);
 
-  const fetchPanchang = async () => {
-    try {
-      const response = await getPanchangToday({ lat: 29.9457, lng: 78.1642, city: 'Haridwar' });
-      const parsed = unwrapPayload<PanchangSummary>(response);
-      if (parsed?.tithi?.name) setData(parsed);
-    } catch {} finally {
-      setLoading(false);
-    }
-  };
+  const rise = toMinutes(panchang?.sunrise);
+  const set = toMinutes(panchang?.sunset);
+  const hasDay = rise !== null && set !== null && set > rise;
+  const at = (minutes: number) => (hasDay ? Math.min(100, Math.max(0, ((minutes - rise) / (set - rise)) * 100)) : 0);
+  const isDay = hasDay && now >= rise && now <= set;
 
-  const primaryFestival = data?.festival || (data?.festivals && data.festivals[0]) || null;
-  const dayQuality = data?.dayQuality;
-  const handlePress = () => {
-    if (onPress) {
-      onPress();
-      return;
-    }
-    navigation.navigate('Panchang');
-  };
+  const rahuColor = isDark ? '#D9655B' : colors.primary.brand;
+  const periods = [
+    { key: 'abhijit', label: t('panchang.abhijitMuhurta'), color: colors.gold.main, value: panchang?.abhijitMuhurta },
+    { key: 'rahu', label: t('panchang.rahuKaal'), color: rahuColor, value: panchang?.rahuKaal },
+  ].flatMap((p) => {
+    const start = toMinutes(p.value?.start);
+    const end = toMinutes(p.value?.end);
+    return p.value && start !== null && end !== null ? [{ ...p, value: p.value, start, end }] : [];
+  });
+
+  const facts = [
+    { label: t('panchang.nakshatra'), value: panchangName('nakshatra', panchang?.nakshatra?.name, lang) },
+    { label: t('panchang.moonRashi'), value: panchangName('rashi', panchang?.moonRashi?.name, lang, panchang?.moonRashi?.nameHindi) },
+  ].filter((f) => f.value);
+
+  const tithi = panchang ? [panchangName('paksha', panchang.tithi?.paksha, lang), panchangName('tithi', panchang.tithi?.name, lang)].filter(Boolean).join(' ') : '';
+  const quality = panchangName('quality', panchang?.dayQuality?.label, lang, panchang?.dayQuality?.labelHindi);
+  const festival = panchangName('festival', panchang?.festival, lang, panchang?.festivalHindi);
+  const meta = [city.name, panchangName('month', panchang?.hinduMonth, lang), quality].filter(Boolean).join('  ·  ');
 
   return (
-    <TouchableOpacity
-      style={styles.container}
-      onPress={handlePress}
-      activeOpacity={0.7}
-    >
-      {/* Gold top accent */}
-      <View style={styles.topAccent} />
-      
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Text style={styles.labelHindi}>{t('panchang.todayTitle')}</Text>
-          <Text style={styles.labelEn}>{t('panchang.todaySubtitle')}</Text>
+    <View style={styles.wrap}>
+      <View style={styles.head}>
+        <View style={styles.headCopy}>
+          <AppText variant="heading" accessibilityRole="header">{tithi || t('panchang.todayTitle')}</AppText>
+          <AppText tone="muted">
+            {panchang ? meta : loading ? t('panchang.loading') : t('panchang.tapToView')}
+          </AppText>
         </View>
-        <TouchableOpacity
-          style={styles.bellButton}
-          onPress={() => navigation.navigate('NotificationPreferences')}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        <Pressable
+          onPress={onBellPress}
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.notifications', 'Notifications')}
+          android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
+          style={styles.bell}
         >
-          <Icon name="bell-outline" size={20} color={colors.gold.dark} />
-        </TouchableOpacity>
+          <Icon name="bell-outline" size={22} color={colors.ink.accent} />
+        </Pressable>
       </View>
 
-      {loading ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator size="small" color={colors.primary.saffron} />
-        </View>
-      ) : !data ? (
-        <View style={styles.loadingBox}>
-          <Icon name="calendar-blank-outline" size={24} color={colors.text.secondary} />
-          <Text style={styles.emptyText}>{t('panchang.tapToView')}</Text>
-        </View>
-      ) : (
-        <>
-          {/* Day Quality */}
-          {dayQuality && dayQuality.score && (
-            <View style={styles.dayQualityRow}>
-              <View style={styles.dayQualityDots}>
-                {Array.from({ length: 10 }, (_, i) => (
-                  <View key={i} style={[styles.dot, { backgroundColor: i < (dayQuality.score || 0) ? (dayQuality.color || '#CA8A04') : '#E5E7EB' }]} />
-                ))}
-              </View>
-              <Text style={[styles.dayQualityText, { color: dayQuality.color || '#CA8A04' }]}>
-                {dayQuality.label} ({dayQuality.score}/10)
-              </Text>
-            </View>
-          )}
+      <PressScale onPress={onPress} accessibilityLabel={t('panchang.viewFullCalendar')}>
+        {festival ? (
+          <View style={styles.festival}>
+            <Icon name="flower-tulip-outline" size={18} color={colors.ink.accent} />
+            <AppText variant="title" tone="accent" style={styles.flex}>{festival}</AppText>
+          </View>
+        ) : null}
 
-          {/* Main Info */}
-          <View style={styles.mainRow}>
-            <View style={styles.mainItem}>
-              <Icon name="star-four-points" size={16} color={colors.gold.main} />
-              <Text style={styles.mainLabel}>{t('panchang.tithi')}</Text>
-              <Text style={styles.mainValue} numberOfLines={1}>
-                {data.tithi?.name || t('panchang.notAvailable')}
-              </Text>
-              {data.tithi?.paksha && (
-                <Text style={styles.mainSub}>{data.tithi.paksha}</Text>
-              )}
+        {hasDay ? (
+          <View style={styles.day}>
+            <View style={styles.track}>
+              {isDay ? <View style={[styles.elapsed, { width: `${at(now)}%` }]} /> : null}
+              {periods.map((p) => (
+                <View
+                  key={p.key}
+                  style={[styles.period, { left: `${at(p.start)}%`, width: `${at(p.end) - at(p.start)}%`, backgroundColor: p.color }]}
+                />
+              ))}
+              {isDay ? <View style={[styles.sun, { left: `${at(now)}%` }]} /> : null}
             </View>
-            <View style={styles.divider} />
-            <View style={styles.mainItem}>
-              <Icon name="calendar-star" size={16} color={colors.gold.main} />
-              <Text style={styles.mainLabel}>{t('panchang.nakshatra')}</Text>
-              <Text style={styles.mainValue} numberOfLines={1}>
-                {data.nakshatra?.name || t('panchang.notAvailable')}
-              </Text>
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.mainItem}>
-              <Icon name="weather-sunset-up" size={16} color={colors.gold.main} />
-              <Text style={styles.mainLabel}>{t('panchang.sunrise')}</Text>
-              <Text style={styles.mainValue}>
-                {data.sunrise || t('panchang.timeUnavailable')}
-              </Text>
+            <View style={styles.ends}>
+              <AppText variant="label" tone="muted">{`${t('panchang.sunrise')} ${clockLabel(panchang?.sunrise, lang)}`}</AppText>
+              <AppText variant="label" tone="muted">{`${t('panchang.sunset')} ${clockLabel(panchang?.sunset, lang)}`}</AppText>
             </View>
           </View>
+        ) : null}
 
-          {/* Festival */}
-          {primaryFestival && (
-            <View style={styles.festivalRow}>
-              <Icon name="party-popper" size={14} color={colors.primary.maroon} />
-              <Text style={styles.festivalText} numberOfLines={1}>
-                {primaryFestival}
-              </Text>
-            </View>
-          )}
-
-          {/* Moon Rashi chip */}
-          {data.moonRashi?.name && (
-            <View style={styles.chipRow}>
-              <View style={styles.chip}>
-                <Icon name="moon-waxing-crescent" size={12} color="#60A5FA" />
-                <Text style={styles.chipText}>{t('panchang.moonLabel', { value: data.moonRashi.name })}</Text>
-              </View>
-              {data.hinduMonth && (
-                <View style={styles.chip}>
-                  <Icon name="calendar-text" size={12} color={colors.gold.dark} />
-                  <Text style={styles.chipText}>{data.hinduMonth}</Text>
-                </View>
-              )}
-            </View>
-          )}
-
-          {/* CTA */}
-          <View style={styles.cta}>
-            <Text style={styles.ctaText}>{t('panchang.viewFullCalendar')}</Text>
-            <Icon name="arrow-right" size={16} color={colors.primary.saffron} />
+        {periods.map((p) => (
+          <View key={p.key} style={styles.row}>
+            <View style={[styles.swatch, { backgroundColor: p.color }]} />
+            <AppText style={styles.flex}>{p.label}</AppText>
+            <AppText variant="title" style={styles.time}>
+              {`${clockLabel(p.value.start, lang)} – ${clockLabel(p.value.end, lang)}`}
+            </AppText>
           </View>
-        </>
-      )}
-    </TouchableOpacity>
+        ))}
+        {facts.map((f) => (
+          <View key={f.label} style={styles.row}>
+            <AppText tone="muted" style={styles.flex}>{f.label}</AppText>
+            <AppText variant="title" style={styles.value}>{f.value}</AppText>
+          </View>
+        ))}
+
+        <View style={styles.more}>
+          <AppText variant="title" tone="accent">{t('panchang.viewFullCalendar')}</AppText>
+          <Icon name="arrow-right" size={18} color={colors.ink.accent} />
+        </View>
+      </PressScale>
+    </View>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.sm,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    overflow: 'hidden',
-    ...shadows.warm,
-  },
-  topAccent: {
-    height: 3,
-    backgroundColor: colors.gold.main,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  headerLeft: {},
-  labelHindi: { fontSize: 15, fontWeight: '700', color: colors.primary.maroon },
-  labelEn: { fontSize: 11, color: colors.text.secondary },
-  bellButton: {
-    padding: spacing.xs,
-    borderRadius: borderRadius.full,
-    backgroundColor: 'rgba(212,160,23,0.08)',
-  },
-  loadingBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.lg,
-    gap: spacing.sm,
-  },
-  emptyText: { fontSize: 13, color: colors.text.secondary },
-  dayQualityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-    gap: spacing.sm,
-  },
-  dayQualityDots: { flexDirection: 'row', gap: 3 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
-  dayQualityText: { fontSize: 12, fontWeight: '600' },
-  mainRow: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-  },
-  mainItem: { flex: 1, alignItems: 'center' },
-  divider: { width: 1, backgroundColor: colors.border.gold as string },
-  mainLabel: { fontSize: 11, color: colors.text.secondary, marginTop: 4 },
-  mainValue: { fontSize: 14, fontWeight: '700', color: colors.text.primary, marginTop: 2, textAlign: 'center' },
-  mainSub: { fontSize: 10, color: colors.gold.dark, fontWeight: '500' },
-  festivalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    backgroundColor: 'rgba(212,160,23,0.1)',
-    borderRadius: borderRadius.sm,
-  },
-  festivalText: { fontSize: 13, fontWeight: '600', color: colors.primary.maroon, flex: 1 },
-  chipRow: {
-    flexDirection: 'row',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.sm,
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.background.parchment,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 3,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-  },
-  chipText: { fontSize: 11, fontWeight: '500', color: colors.text.primary },
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.gold as string,
-    gap: spacing.xs,
-  },
-  ctaText: { fontSize: 13, fontWeight: '600', color: colors.primary.saffron },
-});
+const makeStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    wrap: { paddingHorizontal: 20, paddingTop: 26 },
+    flex: { flex: 1 },
+    head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+    headCopy: { flex: 1, gap: 2 },
+    bell: { width: 48, height: 48, marginRight: -8, marginTop: -6, alignItems: 'center', justifyContent: 'center' },
+    festival: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
+    day: { marginTop: 22, marginBottom: 10 },
+    track: { height: 8, borderRadius: 4, backgroundColor: colors.surface.sunken },
+    elapsed: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 4, backgroundColor: colors.surface.line },
+    period: { position: 'absolute', top: 0, bottom: 0, borderRadius: 4 },
+    sun: {
+      position: 'absolute', top: -6, width: 20, height: 20, marginLeft: -10, borderRadius: 10,
+      backgroundColor: colors.gold.light, borderWidth: 3, borderColor: colors.surface.page,
+      elevation: 3, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 3, shadowOffset: { width: 0, height: 1 },
+    },
+    ends: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, marginTop: 12 },
+    row: {
+      flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.surface.line,
+    },
+    swatch: { width: 10, height: 10, borderRadius: 5 },
+    time: { fontVariant: ['tabular-nums'], textAlign: 'right' },
+    value: { flexShrink: 1, textAlign: 'right' },
+    more: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
+  });

@@ -6,24 +6,28 @@
  * all subscribed devotees in their chosen language.
  * 
  * Endpoint: POST /api/notifications/daily-panchang
- * Auth: Requires X-Cron-Secret header for security
+ * Auth: Authorization Bearer CRON_SECRET (Vercel cron) or X-Cron-Secret
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import NotificationPreference from '@/models/NotificationPreference';
-import { buildObservationDate, buildPanchangData, resolveTimezone } from '@/lib/panchang/panchangService';
-import { getUpcomingFixedFestivals } from '@/lib/panchang/festivals';
-import admin from 'firebase-admin';
+import { buildObservationDate, buildPanchangData, formatDateKey, resolveTimezone } from '@/lib/panchang/panchangService';
+import { namedFestivals } from '@/lib/panchang/festivals';
+import { sendToDeviceTokens } from '@/lib/pushDelivery';
 
 const NotificationPreferenceModel = NotificationPreference as any;
 
-function ensureFirebaseAdmin() {
-  if (admin.apps.length) return;
-  const raw = process.env.FIREBASE_ADMIN_SDK_JSON;
-  if (!raw) throw new Error('FIREBASE_ADMIN_SDK_JSON is not configured');
-  admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
+function isCronAuthorized(req: NextRequest) {
+  const expectedSecret = process.env.CRON_SECRET;
+  if (!expectedSecret) return true;
+  const bearer = req.headers.get('authorization');
+  if (bearer === `Bearer ${expectedSecret}`) return true;
+  return req.headers.get('x-cron-secret') === expectedSecret;
 }
+
+// Languages written in Devanagari get the festival's Hindi name.
+const HINDI_NAME_LANGUAGES = ['hi', 'mr', 'sa'];
 
 // i18n notification templates
 const NOTIFICATION_TEMPLATES: Record<string, { title: string; bodyTemplate: string; festivalPrefix: string }> = {
@@ -100,15 +104,14 @@ function buildNotificationBody(template: string, data: Record<string, string>): 
 export async function POST(req: NextRequest) {
   try {
     // Security: verify cron secret
-    const cronSecret = req.headers.get('x-cron-secret');
-    const expectedSecret = process.env.CRON_SECRET;
-    if (expectedSecret && cronSecret !== expectedSecret) {
+    if (!isCronAuthorized(req)) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
 
     await connectDB();
 
-    const today = new Date().toISOString().split('T')[0];
+    // The job runs at 4:30 AM in India, when the UTC date is still the day before.
+    const today = formatDateKey(new Date(), 'Asia/Kolkata');
 
     // Get all active subscribers who haven't been notified today
     const subscribers = await NotificationPreferenceModel.find({
@@ -124,31 +127,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, message: 'No subscribers to notify', count: 0 });
     }
 
+    let totalSent = 0;
+    let totalFailed = 0;
+    const errors: string[] = [];
+    const announced = new Set<string>();
+
     // Group subscribers by location for efficient Panchang calculation
     const locationGroups = new Map<string, { lat: number; lng: number; cityName: string; timezone: string; subscribers: typeof subscribers }>();
     
     for (const sub of subscribers) {
+      if (typeof sub.lat !== 'number' || typeof sub.lng !== 'number') {
+        errors.push('subscriber missing location');
+        continue;
+      }
       const key = `${sub.lat.toFixed(2)}_${sub.lng.toFixed(2)}`;
       if (!locationGroups.has(key)) {
         locationGroups.set(key, { lat: sub.lat, lng: sub.lng, cityName: sub.cityName, timezone: sub.timezone, subscribers: [] });
       }
       locationGroups.get(key)!.subscribers.push(sub);
-    }
-
-    let totalSent = 0;
-    let totalFailed = 0;
-    const errors: string[] = [];
-
-    // Check today's festivals
-    const todayFestivals = getUpcomingFixedFestivals(new Date(), 1);
-    const todayFestival = todayFestivals.length > 0 && todayFestivals[0].date === today ? todayFestivals[0] : null;
-
-    let firebaseAvailable = false;
-    try {
-      ensureFirebaseAdmin();
-      firebaseAvailable = true;
-    } catch (e) {
-      errors.push(`Firebase unavailable: ${e instanceof Error ? e.message : 'Unknown'}`);
     }
 
     for (const [, group] of locationGroups) {
@@ -164,6 +160,9 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      // The place's own day, which can differ from India's.
+      const localFestival = namedFestivals(panchangData.festivals)[0];
+
       for (const sub of group.subscribers) {
         const lang = sub.language || 'hi';
         const template = NOTIFICATION_TEMPLATES[lang] || NOTIFICATION_TEMPLATES['hi'];
@@ -177,51 +176,41 @@ export async function POST(req: NextRequest) {
         });
 
         let title = template.title;
-        if (todayFestival) {
-          title = `${template.festivalPrefix}: ${todayFestival.name}`;
+        const festival = sub.festivalAlerts === false ? null : localFestival;
+        if (festival) {
+          announced.add(festival.name);
+          title = `${template.festivalPrefix}: ${HINDI_NAME_LANGUAGES.includes(lang) ? festival.nameHindi : festival.name}`;
         }
 
-        if (firebaseAvailable) {
-          try {
-            await admin.messaging().send({
-              notification: { title, body: notifBody },
-              data: {
-                type: 'daily_panchang',
-                date: today,
-                tithi: panchangData.tithi?.name || '',
-                nakshatra: panchangData.nakshatra?.name || '',
-                hasFestival: todayFestival ? 'true' : 'false',
-                festivalName: todayFestival?.name || '',
-              },
-              token: sub.pushToken,
-              android: {
-                priority: 'high',
-                notification: {
-                  channelId: 'panchang_daily',
-                  priority: 'max',
-                  sound: 'default',
-                },
-              },
-              apns: {
-                payload: { aps: { sound: 'default', badge: 1 } },
-              },
-            });
-            totalSent++;
-          } catch (sendError) {
-            totalFailed++;
-            // If token is invalid, deactivate it
-            const errMsg = sendError instanceof Error ? sendError.message : '';
-            if (errMsg.includes('not-registered') || errMsg.includes('invalid-registration-token')) {
-              await NotificationPreferenceModel.updateOne({ pushToken: sub.pushToken }, { $set: { isActive: false } });
-            }
-          }
+        const delivery = await sendToDeviceTokens([sub.pushToken], {
+          title,
+          body: notifBody,
+          channelId: 'panchang_daily',
+          data: {
+            type: 'daily_panchang',
+            date: panchangData.date,
+            tithi: panchangData.tithi?.name || '',
+            nakshatra: panchangData.nakshatra?.name || '',
+            hasFestival: festival ? 'true' : 'false',
+            festivalName: festival?.name || '',
+          },
+        });
+        if (delivery.sent > 0) {
+          totalSent += delivery.sent;
+          await NotificationPreferenceModel.updateOne(
+            { pushToken: sub.pushToken },
+            { $set: { lastNotifiedDate: today } },
+          );
+        } else {
+          totalFailed += 1;
+          errors.push(...delivery.errors);
         }
-
-        // Mark as notified regardless (for the date tracking)
-        await NotificationPreferenceModel.updateOne(
-          { pushToken: sub.pushToken },
-          { $set: { lastNotifiedDate: today } }
-        );
+        if (delivery.invalidTokens.length) {
+          await NotificationPreferenceModel.updateOne(
+            { pushToken: sub.pushToken },
+            { $set: { isActive: false } },
+          );
+        }
       }
     }
 
@@ -233,10 +222,9 @@ export async function POST(req: NextRequest) {
         locationGroups: locationGroups.size,
         sent: totalSent,
         failed: totalFailed,
-        hasFestival: !!todayFestival,
-        festivalName: todayFestival?.name || null,
-        firebaseAvailable,
-        errors: errors.length > 0 ? errors : undefined,
+        hasFestival: announced.size > 0,
+        festivalName: [...announced].join(', ') || null,
+        errors: errors.length > 0 ? errors.slice(0, 8) : undefined,
       },
     });
   } catch (error) {

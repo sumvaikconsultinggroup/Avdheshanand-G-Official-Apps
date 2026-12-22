@@ -43,6 +43,7 @@ export type ModuleId =
   | 'sevaBoard'
   | 'smartNotes'
   | 'offlineDiksha'
+  | 'chapters'
   | 'website'
   | 'services';
 
@@ -51,7 +52,7 @@ export const ALL_MODULES: ModuleId[] = [
   'books', 'articles', 'videos', 'podcasts', 'rooms', 'volunteers', 'messages',
   'glimpse', 'imagelibrary', 'printMedia', 'mantraDiksha', 'dailySchedule',
   'livestream', 'tvSchedule', 'dailyVichar', 'chatbot', 'notifications',
-  'sevaBoard', 'smartNotes', 'offlineDiksha', 'website', 'services',
+  'sevaBoard', 'smartNotes', 'offlineDiksha', 'chapters', 'website', 'services',
 ];
 
 /** Human labels — used by the permission editor UI. */
@@ -82,6 +83,7 @@ export const MODULE_LABELS: Record<ModuleId, string> = {
   sevaBoard: 'Seva Board',
   smartNotes: 'Smart Notes',
   offlineDiksha: 'Offline Diksha',
+  chapters: 'Chapters',
   website: 'Website',
   services: 'Services',
 };
@@ -91,7 +93,7 @@ export const MODULE_GROUPS: { title: string; modules: ModuleId[] }[] = [
   { title: 'Overview', modules: ['dashboard'] },
   { title: 'Content', modules: ['articles', 'videos', 'podcasts', 'books', 'glimpse', 'printMedia', 'dailyVichar', 'imagelibrary'] },
   { title: 'Programme', modules: ['events', 'schedule', 'dailySchedule', 'tvSchedule', 'livestream'] },
-  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'offlineDiksha', 'rooms'] },
+  { title: 'People', modules: ['users', 'volunteers', 'messages', 'mantraDiksha', 'offlineDiksha', 'chapters', 'rooms'] },
   { title: 'Giving', modules: ['donations', 'donationsRecord'] },
   { title: 'Operations', modules: ['sevaBoard', 'smartNotes', 'notifications', 'chatbot'] },
   { title: 'Platform', modules: ['website', 'services'] },
@@ -183,7 +185,7 @@ const CONTENT_MODULES: ModuleId[] = [
 ];
 
 /** Modules a moderator reviews / signs off on. */
-const MODERATED_MODULES: ModuleId[] = ['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha', 'schedule'];
+const MODERATED_MODULES: ModuleId[] = ['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha', 'chapters', 'schedule'];
 
 function buildTemplate(fn: (m: ModuleId) => ModulePermission): PermissionMap {
   const out: PermissionMap = {};
@@ -222,6 +224,9 @@ export function resolvePermissions(role: RoleName, custom?: PermissionMap | null
   }
   if (!Object.prototype.hasOwnProperty.call(custom, 'offlineDiksha')) {
     merged.offlineDiksha = { ...NONE_PERM };
+  }
+  if (!Object.prototype.hasOwnProperty.call(custom, 'chapters')) {
+    merged.chapters = { ...NONE_PERM };
   }
   return merged;
 }
@@ -337,6 +342,7 @@ const API_MODULE_RULES: { prefix: string; module: ModuleId }[] = [
   { prefix: '/api/notifications/admin-task-reminders', module: 'notifications' },
   { prefix: '/api/admin/notification-devices', module: 'notifications' },
   { prefix: '/api/admin/team', module: 'users' },
+  { prefix: '/api/admin/chapters', module: 'chapters' },
 
   { prefix: '/api/users', module: 'users' },
   { prefix: '/api/connect', module: 'messages' },

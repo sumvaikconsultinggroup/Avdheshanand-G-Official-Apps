@@ -2,6 +2,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export interface IDailyVichar extends Document {
   date: Date;
+  cityName: string;
   titleHindi: string;
   titleEnglish: string;
   contentHindi: string;
@@ -21,8 +22,13 @@ const DailyVicharSchema = new Schema<IDailyVichar>(
     date: {
       type: Date,
       required: [true, "Date is required"],
-      unique: true,
       index: true,
+    },
+    cityName: {
+      type: String,
+      required: [true, "City is required"],
+      trim: true,
+      default: "Haridwar",
     },
     titleHindi: {
       type: String,
@@ -71,6 +77,7 @@ const DailyVicharSchema = new Schema<IDailyVichar>(
   { timestamps: true }
 );
 
+DailyVicharSchema.index({ date: 1, cityName: 1 }, { unique: true });
 DailyVicharSchema.index({ date: 1, isDeleted: 1 });
 DailyVicharSchema.index({ isPublished: 1, date: -1 });
 

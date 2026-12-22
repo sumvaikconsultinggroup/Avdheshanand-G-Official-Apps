@@ -1,374 +1,149 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import React, { useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import api from '../../services/api';
-import { spacing, borderRadius, shadows, type ColorPalette } from '../../theme';
+import { AppText, BlankRows, DateMark, PhotoPage, photos, PhotoTile, Section } from '../../components/common';
+import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { rupees } from '../donate/causes';
+import { ActionButton, useOpenLink, useRecord } from '../explore/DetailScreen';
+import { localeFor } from '../home/useHomeData';
 
-type DonationItem = {
+interface Donation {
   id: string;
   amount: number;
-  currency: string;
   donatedAt: string;
-  paymentStatus: string;
-  paymentMethod: string | null;
   donationType: 'one_time' | 'subscription';
   campaignTitle: string;
-  campaignImage: string | null;
   receiptNumber: string | null;
-  hasReceipt: boolean;
   receiptUrl: string | null;
-  taxBenefitOptIn: boolean;
-  panNumber: string | null;
   isAnonymous: boolean;
-  dedicationType: string;
-  dedicatedTo: string | null;
-  dedicationMessage: string | null;
-};
-
-type DonationHistoryResponse = {
-  totals: {
-    donationsCount: number;
-    totalAmount: number;
-    subscriptionCount: number;
-  };
-  donations: DonationItem[];
-};
-
-function formatCurrency(amount: number) {
-  return `₹${amount.toLocaleString('en-IN')}`;
+}
+interface History {
+  totals: { donationsCount: number; totalAmount: number; subscriptionCount: number };
+  donations: Donation[];
 }
 
+/** What was given, where it went, and the receipts, year by year. */
 export function DonationHistoryScreen() {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const navigation = useNavigation<any>();
+  const { user } = useAuth();
   const { t, i18n } = useTranslation();
-  const [data, setData] = useState<DonationHistoryResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { colors } = useTheme();
+  const openLink = useOpenLink();
+  const lang = i18n.language || 'en';
+  const history = useRecord<History>(`/my-donations?lang=${encodeURIComponent(lang)}`, { keep: false });
+  const donations = history.data?.donations ?? [];
+  const totals = history.data?.totals;
 
-  const localeByLanguage: Record<string, string> = {
-    en: 'en-IN',
-    hi: 'hi-IN',
-    bn: 'bn-IN',
-    ta: 'ta-IN',
-    te: 'te-IN',
-    mr: 'mr-IN',
-    gu: 'gu-IN',
-    kn: 'kn-IN',
-    ml: 'ml-IN',
-    pa: 'pa-IN',
-    or: 'or-IN',
-    as: 'as-IN',
-  };
-  const dateLocale = localeByLanguage[i18n.language] || 'en-IN';
+  const [causes, years] = useMemo(() => {
+    const byCause = new Map<string, number>();
+    const byYear = new Map<number, Donation[]>();
+    donations.forEach((item) => {
+      byCause.set(item.campaignTitle, (byCause.get(item.campaignTitle) ?? 0) + item.amount);
+      const year = new Date(item.donatedAt).getFullYear();
+      byYear.set(year, [...(byYear.get(year) ?? []), item]);
+    });
+    return [[...byCause].sort((a, b) => b[1] - a[1]), [...byYear].sort((a, b) => b[0] - a[0])];
+  }, [donations]);
 
-  const fetchHistory = useCallback(async () => {
-    try {
-      const response = await api.get(`/my-donations?lang=${encodeURIComponent(i18n.language || 'en')}`);
-      setData(response.data);
-      setError(null);
-    } catch (historyError) {
-      console.error('Failed to load donation history:', historyError);
-      setError(t('donate.history.loadError'));
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [i18n.language, t]);
-
-  useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchHistory();
-  }, [fetchHistory]);
-
-  const openReceipt = async (url: string | null) => {
-    if (!url) return;
-    const canOpen = await Linking.canOpenURL(url);
-    if (canOpen) {
-      await Linking.openURL(url);
-    }
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary.saffron} />
-      </View>
-    );
-  }
+  const failed = !!user && history.status === 'failed';
+  const waiting = !!user && history.status === 'loading';
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-    <ScrollView
-      style={{ flex: 1 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          colors={[colors.primary.saffron]}
-          tintColor={colors.primary.saffron}
-        />
-      }
+    <PhotoPage
+      title={t('donate.history.title')}
+      lead={t('donate.history.subtitle')}
+      photo={photos.thali}
+      refreshing={history.refreshing}
+      onRefresh={user ? history.refresh : undefined}
     >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{t('donate.history.title')}</Text>
-        <Text style={styles.headerSubtitle}>{t('donate.history.subtitle')}</Text>
-      </View>
-
-      {data && (
-        <View style={styles.statsCard}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{formatCurrency(data.totals.totalAmount)}</Text>
-            <Text style={styles.statLabel}>{t('donate.history.totalGiven')}</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{data.totals.donationsCount}</Text>
-            <Text style={styles.statLabel}>{t('donate.history.totalDonations')}</Text>
-          </View>
-          <View style={styles.statDivider} />
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{data.totals.subscriptionCount}</Text>
-            <Text style={styles.statLabel}>{t('donate.history.monthlyCount')}</Text>
+      {waiting ? <BlankRows /> : null}
+      {failed ? (
+        <View style={styles.message}>
+          <AppText variant="title">{t('donate.history.loadError')}</AppText>
+          <ActionButton label={t('common.tryAgain')} onPress={history.retry} />
+        </View>
+      ) : null}
+      {!waiting && !failed && donations.length === 0 ? (
+        <View style={styles.message}>
+          <AppText variant="heading">{t('donate.history.emptyTitle')}</AppText>
+          <AppText variant="reading" tone="muted">{t('donate.history.emptySubtitle')}</AppText>
+          <ActionButton label={t('home.donationSpotlight')} icon="hand-heart" onPress={() => navigation.navigate('Main', { screen: 'Donate' })} />
+          <View style={styles.tiles}>
+            <PhotoTile style={styles.flex} ratio={0.88} photo={photos.planting} title={t('home.quickLinksItems.volunteer')} detail={t('appDrawer.details.volunteer')} onPress={() => navigation.navigate('VolunteerForm')} />
+            <PhotoTile style={styles.flex} ratio={0.88} photo={photos.chariot} title={t('appDrawer.items.missionTeachings')} detail={t('home.pathways.missionSubtitle')} onPress={() => navigation.navigate('Mission')} />
           </View>
         </View>
-      )}
+      ) : null}
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      {!data?.donations?.length ? (
-        <View style={styles.emptyState}>
-          <Icon name="hand-heart-outline" size={40} color={colors.gold.main} />
-          <Text style={styles.emptyTitle}>{t('donate.history.emptyTitle')}</Text>
-          <Text style={styles.emptySubtitle}>{t('donate.history.emptySubtitle')}</Text>
+      {totals && donations.length > 0 ? (
+        <View style={styles.total}>
+          <AppText variant="display" tone="accent" style={styles.sum}>{rupees(totals.totalAmount)}</AppText>
+          <AppText variant="title" tone="muted">
+            {[t('donate.history.totalGiven'), `${t('donate.history.totalDonations')}: ${totals.donationsCount}`, totals.subscriptionCount > 0 && `${t('donate.history.monthlyCount')}: ${totals.subscriptionCount}`].filter(Boolean).join('  ·  ')}
+          </AppText>
         </View>
-      ) : (
-        <View style={styles.listSection}>
-          {data.donations.map((item) => (
-            <View key={item.id} style={styles.donationCard}>
-              <View style={styles.donationHeader}>
-                <View style={styles.iconWrap}>
-                  <Icon
-                    name={item.donationType === 'subscription' ? 'repeat' : 'heart'}
-                    size={18}
-                    color={colors.primary.saffron}
-                  />
+      ) : null}
+
+      {causes.length > 1 ? (
+        <Section title={t('donate.history.byCause')}>
+          <View style={styles.list}>
+            {causes.map(([title, amount]) => (
+              <View key={title} style={styles.cause} accessible>
+                <View style={styles.causeHead}>
+                  <AppText style={styles.flex}>{title}</AppText>
+                  <AppText variant="title">{rupees(amount)}</AppText>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.donationTitle}>{item.campaignTitle}</Text>
-                  <Text style={styles.donationDate}>
-                    {new Date(item.donatedAt).toLocaleDateString(dateLocale, {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </Text>
+                <View style={[styles.track, { backgroundColor: colors.surface.sunken }]}>
+                  <View style={[styles.fill, { width: `${Math.max(3, (amount / causes[0][1]) * 100)}%`, backgroundColor: colors.primary.brand }]} />
                 </View>
-                <Text style={styles.amountText}>{formatCurrency(item.amount)}</Text>
               </View>
+            ))}
+          </View>
+        </Section>
+      ) : null}
 
-              <View style={styles.metaRow}>
-                <Text style={styles.metaText}>
-                  {item.donationType === 'subscription'
-                    ? t('donate.history.monthlyLabel')
-                    : t('donate.history.oneTimeLabel')}
-                </Text>
-                <Text style={styles.metaText}>
-                  {item.isAnonymous ? t('donate.anonymous') : t('donate.history.namedDonation')}
-                </Text>
-              </View>
-
-              {item.receiptNumber ? (
-                <View style={styles.receiptRow}>
-                  <Text style={styles.receiptText}>
-                    {t('donate.history.receiptNumber', { number: item.receiptNumber })}
-                  </Text>
-                  {item.receiptUrl && (
-                    <TouchableOpacity onPress={() => openReceipt(item.receiptUrl)}>
-                      <Text style={styles.receiptAction}>{t('donate.history.downloadReceipt')}</Text>
-                    </TouchableOpacity>
-                  )}
+      {years.map(([year, items]) => (
+        <Section key={year} title={String(year)}>
+          <View style={styles.list}>
+            {items.map((item) => (
+              <View key={item.id} style={[styles.gift, { borderBottomColor: colors.surface.line }]}>
+                <DateMark date={new Date(item.donatedAt)} locale={localeFor(lang)} />
+                <View style={styles.flex}>
+                  <View style={styles.causeHead}>
+                    <AppText variant="title" style={styles.flex}>{item.campaignTitle}</AppText>
+                    <AppText variant="title" tone="accent">{rupees(item.amount)}</AppText>
+                  </View>
+                  <AppText tone="muted">
+                    {[t(item.donationType === 'subscription' ? 'donate.history.monthlyLabel' : 'donate.history.oneTimeLabel'), item.receiptNumber && t('donate.history.receiptNumber', { number: item.receiptNumber })].filter(Boolean).join('  ·  ')}
+                  </AppText>
+                  {item.receiptUrl ? (
+                    <Pressable onPress={() => openLink(item.receiptUrl!)} accessibilityRole="link" style={styles.receipt}>
+                      <AppText variant="title" tone="accent">{t('donate.history.downloadReceipt')}</AppText>
+                    </Pressable>
+                  ) : null}
                 </View>
-              ) : null}
-            </View>
-          ))}
-        </View>
-      )}
-      <View style={{ height: spacing.xxl }} />
-    </ScrollView>
-    </SafeAreaView>
+              </View>
+            ))}
+          </View>
+        </Section>
+      ))}
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background.parchment,
-  },
-  header: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.md,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: colors.text.primary,
-  },
-  headerSubtitle: {
-    marginTop: spacing.xs,
-    fontSize: 14,
-    color: colors.text.secondary,
-  },
-  statsCard: {
-    marginHorizontal: spacing.lg,
-    flexDirection: 'row',
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    paddingVertical: spacing.md,
-    ...shadows.warm,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: colors.border.gold as string,
-  },
-  statValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.text.primary,
-  },
-  statLabel: {
-    marginTop: 4,
-    fontSize: 12,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  errorText: {
-    marginHorizontal: spacing.lg,
-    marginTop: spacing.lg,
-    color: colors.status.error,
-  },
-  emptyState: {
-    margin: spacing.lg,
-    padding: spacing.xl,
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.background.warmWhite,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    alignItems: 'center',
-    ...shadows.warm,
-  },
-  emptyTitle: {
-    marginTop: spacing.md,
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    marginTop: spacing.xs,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  listSection: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  donationCard: {
-    borderRadius: borderRadius.xl,
-    backgroundColor: colors.background.warmWhite,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    padding: spacing.md,
-    ...shadows.warm,
-  },
-  donationHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.background.sandstone,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  donationTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.text.primary,
-  },
-  donationDate: {
-    marginTop: 2,
-    fontSize: 12,
-    color: colors.text.secondary,
-  },
-  amountText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.gold.dark,
-  },
-  metaRow: {
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  metaText: {
-    fontSize: 12,
-    color: colors.text.secondary,
-  },
-  receiptRow: {
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border.gold as string,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  receiptText: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.text.primary,
-  },
-  receiptAction: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary.saffron,
-  },
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  message: { paddingHorizontal: 20, paddingTop: 28, gap: 6 },
+  total: { paddingHorizontal: 20, marginTop: 26, gap: 2 },
+  sum: { fontSize: 46, lineHeight: 52 },
+  list: { paddingHorizontal: 20 },
+  tiles: { flexDirection: 'row', gap: 12, marginTop: 28 },
+  cause: { marginBottom: 16, gap: 8 },
+  causeHead: { flexDirection: 'row', gap: 12 },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4 },
+  gift: { flexDirection: 'row', gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+  receipt: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 16 },
 });

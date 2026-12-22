@@ -1,0 +1,31 @@
+---
+description: How user-app and admin-app share domains via the same API
+globs: mobile/**/*
+alwaysApply: false
+---
+
+# Domain bridge (admin ↔ user)
+
+Same `dashboard-next` API. When editing one side, update/consider the other.
+
+| Domain | Admin manages | User consumes / submits |
+|--------|---------------|-------------------------|
+| Events | CRUD `/events` | List/detail; register `/event-registration/register` |
+| Schedule | CRUD `/schedule` | View + book `/scheduleRegistration` |
+| Appointments | Inbox `/scheduleRegistration` approve | MyRegistrations |
+| Articles/Videos/Podcasts/Books | CRUD content APIs | Explore + detail screens |
+| Gallery | (dashboard glimpse) | `/glimpse` |
+| Donations | Campaigns `/donate`, records, receipts | Donate flow + history `/my-donations` |
+| Volunteers | Approve `/volunteer` | Submit VolunteerForm |
+| Prayer/Contact | Inbox `/connect` | ContactForm |
+| Mantra Diksha | Review `/mantra-diksha` | Submit spiritual form |
+| Notifications | Broadcast `/notifications/broadcast` | Device tokens + prefs |
+| Livestream / Daily Vichar | (dashboard modules) | `/livestream/active`, `/daily-vichar/today` |
+| Seva / Smart Notes / Team | Admin-only ops | — |
+| Users | List `/users` | Public creduser accounts |
+| Rooms | CRUD `/roombooking` | (admin ops; limited public) |
+| Chatbot | web dashboard | `ChatScreen` orphaned in user-app (`/chat-bot/message`) |
+| Gallery / Daily Vichar / Live | mostly web modules | user-app reads `/glimpse`, `/daily-vichar/today`, `/livestream/active` |
+| Panchang | backend only | user-app `/panchang/*` + notif prefs |
+
+**Do not** share SecureStore keys across apps. **Do not** use admin auth endpoints from user-app or vice versa.

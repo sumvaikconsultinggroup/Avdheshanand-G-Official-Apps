@@ -2,8 +2,10 @@ import DonationSchema from '../../../models/Donations';
 import Donate from '@/models/Donate';
 import { connectDB } from '@/lib/mongodb';
 import crypto from 'crypto';
+import Razorpay from 'razorpay';
 import { NextResponse } from 'next/server';
 import { deliverDonationReceipt } from '@/lib/donations/receiptDelivery';
+import { findSubscriptionDetails } from '@/lib/donations/subscriptionDetails';
 
 const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
 
@@ -16,6 +18,13 @@ function buildReceiptNumber(paymentId) {
   ].join('');
   const suffix = String(paymentId || '').slice(-6).toUpperCase();
   return `80G-${yyyymmdd}-${suffix || Date.now()}`;
+}
+
+const DEDICATIONS = ['memory', 'honor', 'occasion', 'general'];
+const SOURCES = ['website', 'mobile', 'admin'];
+
+function findDonation(paymentId) {
+  return DonationSchema.findOne({ paymentId }).select('_id paymentId').lean();
 }
 
 function buildReceiptAccessToken() {
@@ -54,19 +63,28 @@ export async function POST(req) {
       case 'payment.captured': {
         const payment = event.payload.payment.entity;
 
-        // Extract metadata (if you passed custom fields in notes during order creation)
-        const notes = payment.notes || {};
+        // A one-time payment carries the donor's details itself; a monthly one has them on its subscription.
+        const subscription = await findSubscriptionDetails(
+          payment,
+          new Razorpay({
+            key_id: process.env.RAZORPAY_KEY_ID,
+            key_secret: process.env.RAZORPAY_KEY_SECRET,
+          })
+        );
+        const notes = { ...payment.notes, ...subscription?.notes };
         const email = notes.email || payment.email;
         const name = notes.full_name || payment.contact_name;
         const phone = notes.phone || payment.contact;
         const address = notes.address;
         const nationality = notes.nationality;
         const campaignId = notes.campaign_id;
-        const donationType = notes.donation_type === 'subscription' ? 'subscription' : 'one_time';
+        const donationType = subscription || notes.donation_type === 'subscription' ? 'subscription' : 'one_time';
         const panNumber = notes.pan_number || notes.panNumber;
         const taxBenefitOptIn = notes.tax_benefit_opt_in === 'true' || notes.taxBenefitOptIn === 'true';
         const isAnonymous = notes.is_anonymous === 'true' || notes.isAnonymous === 'true';
-        const dedicationType = notes.dedication_type || notes.dedicationType || 'general';
+        // An unknown value here must not stop a paid donation from being saved.
+        const dedication = notes.dedication_type || notes.dedicationType;
+        const dedicationType = DEDICATIONS.includes(dedication) ? dedication : 'general';
         const dedicatedTo = notes.dedicated_to || notes.dedicatedTo;
         const dedicationMessage = notes.dedication_message || notes.dedicationMessage;
         const amount = payment.amount; // in paise
@@ -76,9 +94,7 @@ export async function POST(req) {
 
         try {
           await connectDB();
-          const existingDonation = await DonationSchema.findOne({ paymentId: payment.id })
-            .select('_id paymentId')
-            .lean();
+          const existingDonation = await findDonation(payment.id);
 
           if (existingDonation) {
             donationConfirmation = existingDonation;
@@ -95,7 +111,9 @@ export async function POST(req) {
               campaignId,
               orderId: payment.order_id,
               paymentId: payment.id,
-              subscriptionId: payment.subscription_id,
+              // The live index allows only one donation without a sessionId, so give each its own.
+              sessionId: payment.id,
+              subscriptionId: subscription?.subscriptionId,
               currency: payment.currency || 'INR',
               paymentStatus: 'completed',
               paymentMethod: payment.method,
@@ -110,7 +128,7 @@ export async function POST(req) {
               receiptNumber,
               receiptAccessToken,
               receiptIssuedAt: new Date(),
-              source: notes.source || 'unknown',
+              source: SOURCES.includes(notes.source) ? notes.source : 'unknown',
             });
             isNewDonation = true;
 
@@ -123,7 +141,10 @@ export async function POST(req) {
             }
           }
         } catch (dbErr) {
-          console.error('❌ Error saving donation to DB:', dbErr);
+          // Two deliveries of the same event can overlap; the other one may have saved it already.
+          const alreadySaved = dbErr?.code === 11000 && (await findDonation(payment.id));
+          // Otherwise fail the request, so Razorpay sends the event again and the donation is not lost.
+          if (!alreadySaved) throw dbErr;
         }
 
         if (donationConfirmation && isNewDonation) {

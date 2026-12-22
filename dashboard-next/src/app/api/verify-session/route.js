@@ -40,21 +40,28 @@ export async function POST(req) {
   try {
     const body = await req.json();
 
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body || {};
+    const {
+      razorpay_order_id: orderId,
+      razorpay_subscription_id: subscriptionId,
+      razorpay_payment_id: paymentId,
+      razorpay_signature: signature,
+    } = body || {};
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+    if ((!orderId && !subscriptionId) || !paymentId || !signature) {
       return NextResponse.json(
         { success: false, message: 'Missing required fields' },
         { status: 400 }
       );
     }
 
-    const sign = crypto
-      .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
-      .update(razorpay_order_id + '|' + razorpay_payment_id)
-      .digest('hex');
+    // Razorpay signs a one-time payment as order|payment, and a monthly one as payment|subscription.
+    const signed = orderId ? `${orderId}|${paymentId}` : `${paymentId}|${subscriptionId}`;
+    const expected = Buffer.from(
+      crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET).update(signed).digest('hex')
+    );
+    const received = Buffer.from(String(signature));
 
-    if (sign === razorpay_signature) {
+    if (expected.length === received.length && crypto.timingSafeEqual(expected, received)) {
       return NextResponse.json({
         success: true,
         status: 'success',

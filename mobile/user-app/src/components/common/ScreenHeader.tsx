@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ImageSourcePropType, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { borderRadius, shadows, spacing, typography, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
+import { RiseIn } from './RiseIn';
 
 interface ScreenHeaderProps {
   eyebrow?: string;
@@ -20,6 +21,10 @@ interface ScreenHeaderProps {
   onBackPress?: () => void;
   /** Tighter side margin so the card + content below can sit wider. */
   wide?: boolean;
+  /** Round photo in the top-left corner of the card. Other screens omit this. */
+  portrait?: ImageSourcePropType;
+  /** Home places this card under its own top bar, so skip the status-bar gap. */
+  skipTopInset?: boolean;
 }
 
 export function ScreenHeader({
@@ -33,6 +38,8 @@ export function ScreenHeader({
   rightActionLabel,
   onBackPress,
   wide = false,
+  portrait,
+  skipTopInset = false,
 }: ScreenHeaderProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -46,40 +53,79 @@ export function ScreenHeader({
         styles.wrap,
         compact && styles.compact,
         wide && { marginHorizontal: spacing.md },
-        { marginTop: insets.top + (onBackPress ? spacing.sm : spacing.md) },
+        { marginTop: (skipTopInset ? 0 : insets.top) + (onBackPress ? spacing.sm : spacing.md) },
       ]}
     >
-      <View style={styles.topRow}>
-        {onBackPress ? (
-          <TouchableOpacity
-            style={styles.iconSeal}
-            onPress={onBackPress}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Icon name="arrow-left" size={compact ? 20 : 24} color={colors.gold.light} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.iconSeal}>
-            <Icon name={icon} size={compact ? 20 : 24} color={colors.gold.light} />
+      {portrait ? (
+        <View style={styles.withPortrait}>
+          <View style={styles.portraitRing}>
+            <Image
+              source={portrait}
+              style={styles.portrait}
+              accessibilityLabel="Swami Avdheshanand Giri Ji"
+            />
           </View>
-        )}
-        {rightActionIcon && onRightActionPress ? (
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={onRightActionPress}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={rightActionLabel}
-          >
-            <Icon name={rightActionIcon} size={18} color={colors.text.white} />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-      {eyebrow ? <Text style={styles.eyebrow}>{eyebrow}</Text> : null}
-      <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          <View style={styles.copy}>
+            {eyebrow ? (
+              <RiseIn delay={40}>
+                <Text style={styles.eyebrow}>{eyebrow}</Text>
+              </RiseIn>
+            ) : null}
+            <RiseIn delay={90}>
+              <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
+            </RiseIn>
+            {subtitle ? (
+              <RiseIn delay={140}>
+                <Text style={styles.subtitle}>{subtitle}</Text>
+              </RiseIn>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.topRow}>
+            {onBackPress ? (
+              <TouchableOpacity
+                style={styles.iconSeal}
+                onPress={onBackPress}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+              >
+                <Icon name="arrow-left" size={compact ? 20 : 24} color={colors.gold.light} />
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.iconSeal}>
+                <Icon name={icon} size={compact ? 20 : 24} color={colors.gold.light} />
+              </View>
+            )}
+            {rightActionIcon && onRightActionPress ? (
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={onRightActionPress}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={rightActionLabel}
+              >
+                <Icon name={rightActionIcon} size={18} color={colors.text.white} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          {eyebrow ? (
+            <RiseIn delay={40}>
+              <Text style={styles.eyebrow}>{eyebrow}</Text>
+            </RiseIn>
+          ) : null}
+          <RiseIn delay={90}>
+            <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
+          </RiseIn>
+          {subtitle ? (
+            <RiseIn delay={140}>
+              <Text style={styles.subtitle}>{subtitle}</Text>
+            </RiseIn>
+          ) : null}
+        </>
+      )}
     </LinearGradient>
   );
 }
@@ -142,5 +188,26 @@ const makeStyles = (colors: ColorPalette) => StyleSheet.create({
     ...typography.body,
     color: 'rgba(255,255,255,0.88)',
     marginTop: spacing.sm,
+  },
+  withPortrait: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    direction: 'ltr',
+  },
+  copy: {
+    flex: 1,
+    marginLeft: spacing.md,
+  },
+  portraitRing: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.85)',
+    overflow: 'hidden',
+  },
+  portrait: {
+    width: '100%',
+    height: '100%',
   },
 });

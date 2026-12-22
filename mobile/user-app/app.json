@@ -53,6 +53,7 @@
       "expo-notifications",
       "expo-localization",
       "expo-font",
+      "expo-audio",
       "@react-native-community/datetimepicker",
       "expo-web-browser",
       "@react-native-google-signin/google-signin",

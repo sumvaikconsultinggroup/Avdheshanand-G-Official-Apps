@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { resolveUserApiBaseUrl } from './api';
 
@@ -10,6 +11,7 @@ import { resolveUserApiBaseUrl } from './api';
 const STORAGE_KEY_PUSH_TOKEN = '@push_notification_token';
 const STORAGE_KEY_NOTIF = '@panchang_notification_prefs';
 const STORAGE_KEY_CITY = '@panchang_selected_city';
+const STORAGE_KEY_BRAHMA_ID = '@brahma_muhurta_notification_id';
 
 // EAS project id is required by getExpoPushTokenAsync() in real builds; it is
 // injected into expo config by `eas init`.
@@ -115,12 +117,14 @@ export async function syncPushTokenToServer(token: string): Promise<boolean> {
       ? JSON.parse(storedCity)
       : { name: 'Haridwar', lat: 29.9457, lng: 78.1642, timezone: 'Asia/Kolkata' };
 
+    const userId = await signedInUserId();
     const baseUrl = await resolveUserApiBaseUrl();
     const res = await fetch(`${baseUrl}/api/notifications/preferences`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         pushToken: token,
+        ...(userId ? { userId } : {}),
         platform: Platform.OS,
         language: prefs.language || 'hi',
         cityName: city.name,
@@ -164,6 +168,7 @@ export async function registerAndSyncPushToken(): Promise<string | null> {
   if (!token) return null;
   await AsyncStorage.setItem(STORAGE_KEY_PUSH_TOKEN, token);
   await syncPushTokenToServer(token);
+  await ensureBrahmaMuhurtaReminder();
   return token;
 }
 
@@ -186,9 +191,50 @@ export async function refreshPushTokenIfEnabled(): Promise<void> {
     if (!token) return;
     await AsyncStorage.setItem(STORAGE_KEY_PUSH_TOKEN, token);
     await syncPushTokenToServer(token);
+    await ensureBrahmaMuhurtaReminder();
   } catch {
     // Startup token refresh is best-effort.
   }
+}
+
+async function signedInUserId(): Promise<string | undefined> {
+  try {
+    const token = await SecureStore.getItemAsync('auth_token');
+    const part = token?.split('.')[1];
+    if (!part) return undefined;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(globalThis.atob(padded));
+    return typeof payload.userId === 'string' ? payload.userId : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Keep the on-device 4:30 reminder in step with the saved preference. */
+export async function ensureBrahmaMuhurtaReminder(): Promise<void> {
+  try {
+    const storedPrefs = await AsyncStorage.getItem(STORAGE_KEY_NOTIF);
+    const prefs = storedPrefs ? JSON.parse(storedPrefs) : {};
+    const enabled = prefs.brahmaMuhurtaAlert !== false;
+    await syncBrahmaMuhurtaReminder(enabled);
+  } catch {
+    // A missed local reminder must not block push registration.
+  }
+}
+
+export async function syncBrahmaMuhurtaReminder(enabled: boolean): Promise<void> {
+  const existing = await AsyncStorage.getItem(STORAGE_KEY_BRAHMA_ID);
+  if (!enabled) {
+    if (existing) {
+      await Notifications.cancelScheduledNotificationAsync(existing).catch(() => {});
+      await AsyncStorage.removeItem(STORAGE_KEY_BRAHMA_ID);
+    }
+    return;
+  }
+  if (existing) return;
+  const id = await scheduleBrahmaMuhurtaReminder();
+  if (id) await AsyncStorage.setItem(STORAGE_KEY_BRAHMA_ID, id);
 }
 
 /**

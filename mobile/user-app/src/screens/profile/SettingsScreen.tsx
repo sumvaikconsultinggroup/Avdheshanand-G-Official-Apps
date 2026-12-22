@@ -1,207 +1,118 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { AppText, LinkRow, PhotoPage, photos, PressScale, Section } from '../../components/common';
+import LanguageDrawer from '../../components/LanguageDrawer';
 import { useTheme, type ThemeMode } from '../../context/ThemeContext';
-import { borderRadius, spacing, typography, type ColorPalette } from '../../theme';
+import { languageName } from '../../i18n/languages';
+import { darkColors, lightColors, type ColorPalette } from '../../theme';
 
-export function SettingsScreen() {
-  const navigation = useNavigation<any>();
-  const { t } = useTranslation();
-  const { colors, mode, setMode } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-
-  const themeOptions: {
-    value: ThemeMode;
-    label: string;
-    icon: React.ComponentProps<typeof Icon>['name'];
-  }[] = [
-    { value: 'light', label: t('settings.theme.light'), icon: 'white-balance-sunny' },
-    { value: 'dark', label: t('settings.theme.dark'), icon: 'weather-night' },
-    { value: 'system', label: t('settings.theme.system'), icon: 'cellphone-cog' },
-  ];
-
+/** A small page of the app itself, drawn in the colours it will take. */
+function PageSketch({ palette }: { palette: ColorPalette }) {
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.headerBackButton}
-          onPress={() => navigation.goBack()}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back', { defaultValue: 'Back' })}
-        >
-          <Icon name="arrow-left" size={22} color={colors.primary.maroon} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('profile.settings')}
-        </Text>
-        <View style={styles.headerSpacer} />
+    <View style={[sketch.page, { backgroundColor: palette.surface.page }]}>
+      <View style={[sketch.photo, { backgroundColor: palette.surface.line }]}>
+        <View style={[sketch.sun, { backgroundColor: palette.gold.main }]} />
       </View>
-
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        bounces
-      >
-        <Text style={styles.sectionLabel}>{t('settings.appearance')}</Text>
-
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.cardIcon}>
-              <Icon name="theme-light-dark" size={20} color={colors.primary.saffron} />
-            </View>
-            <View style={styles.cardCopy}>
-              <Text style={styles.cardTitle}>{t('settings.theme.title')}</Text>
-              <Text style={styles.cardSubtitle}>{t('settings.theme.subtitle')}</Text>
-            </View>
-          </View>
-
-          <View style={styles.segment}>
-            {themeOptions.map((option) => {
-              const active = mode === option.value;
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  style={[styles.segmentItem, active && styles.segmentItemActive]}
-                  onPress={() => setMode(option.value)}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Icon
-                    name={option.icon}
-                    size={18}
-                    color={active ? colors.text.white : colors.primary.maroon}
-                  />
-                  <Text
-                    style={[styles.segmentText, active && styles.segmentTextActive]}
-                    numberOfLines={1}
-                  >
-                    {option.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      <View style={[sketch.line, { width: '78%', height: 7, backgroundColor: palette.ink.strong }]} />
+      <View style={[sketch.line, { width: '56%', backgroundColor: palette.ink.muted }]} />
+      <View style={[sketch.button, { backgroundColor: palette.primary.brand }]} />
+    </View>
   );
 }
 
-const makeStyles = (colors: ColorPalette) =>
+export function SettingsScreen() {
+  const navigation = useNavigation<any>();
+  const { t, i18n } = useTranslation();
+  const { colors, mode, setMode } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const [languageVisible, setLanguageVisible] = useState(false);
+
+  const themes: { value: ThemeMode; label: string }[] = [
+    { value: 'light', label: t('settings.theme.light') },
+    { value: 'dark', label: t('settings.theme.dark') },
+    { value: 'system', label: t('settings.theme.system') },
+  ];
+
+  return (
+    <PhotoPage title={t('profile.settings')} photo={photos.moon} focus="top" tall={0.66}>
+      <Section title={t('settings.theme.title')}>
+        <AppText tone="muted" style={styles.hint}>{t('settings.theme.subtitle')}</AppText>
+        <View style={styles.themes} accessibilityRole="radiogroup">
+          {themes.map(({ value, label }) => {
+            const chosen = mode === value;
+            return (
+              <PressScale
+                key={value}
+                onPress={() => setMode(value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: chosen }}
+                accessibilityLabel={label}
+                style={styles.flex}
+              >
+                <View style={[styles.frame, { borderColor: chosen ? colors.ink.accent : colors.surface.line }]}>
+                  {value === 'system' ? (
+                    <View style={styles.halves}>
+                      <View style={styles.half}><View style={styles.wholeLeft}><PageSketch palette={lightColors} /></View></View>
+                      <View style={styles.half}><View style={styles.wholeRight}><PageSketch palette={darkColors} /></View></View>
+                    </View>
+                  ) : <PageSketch palette={value === 'dark' ? darkColors : lightColors} />}
+                </View>
+                <View style={styles.themeName}>
+                  {chosen ? <Icon name="check-circle" size={18} color={colors.ink.accent} /> : null}
+                  <AppText variant="title" tone={chosen ? 'accent' : 'strong'} style={styles.centered}>{`${label} `}</AppText>
+                </View>
+              </PressScale>
+            );
+          })}
+        </View>
+      </Section>
+
+      <Section title={t('settings.appearance')}>
+        <View style={styles.list}>
+          <LinkRow icon="translate" title={t('profile.language')} value={languageName(i18n.language || 'en')} onPress={() => setLanguageVisible(true)} />
+          <LinkRow icon="bell-outline" title={t('panchangNotifications.headerTitle')} detail={t('panchangNotifications.heroTitle')} onPress={() => navigation.navigate('NotificationPreferences')} />
+          <LinkRow icon="map-marker-outline" title={t('panchang.cityPicker.title')} detail={t('onboarding.locationBenefits.panchang')} onPress={() => navigation.navigate('Panchang')} last />
+        </View>
+      </Section>
+
+      <Section title={t('appDrawer.sections.policies')}>
+        <View style={styles.list}>
+          <LinkRow icon="shield-check-outline" title={t('appDrawer.items.privacy')} onPress={() => navigation.navigate('PrivacyPolicy')} />
+          <LinkRow icon="scale-balance" title={t('appDrawer.items.terms')} onPress={() => navigation.navigate('TermsOfService')} />
+          <LinkRow icon="email-outline" title={t('contact.title')} onPress={() => navigation.navigate('ContactForm')} last />
+        </View>
+      </Section>
+
+      <AppText variant="label" tone="muted" style={styles.version}>{`Swami Avdheshanand G  ${Constants.expoConfig?.version ?? ''}`}</AppText>
+      <LanguageDrawer visible={languageVisible} onClose={() => setLanguageVisible(false)} />
+    </PhotoPage>
+  );
+}
+
+const sketch = StyleSheet.create({
+  page: { width: '100%', height: 138, paddingBottom: 10 },
+  photo: { height: 58, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  sun: { width: 18, height: 18, borderRadius: 9 },
+  line: { height: 5, borderRadius: 3, marginLeft: 10, marginBottom: 6 },
+  button: { height: 14, borderRadius: 7, marginHorizontal: 10, marginTop: 'auto' },
+});
+
+const makeStyles = (_colors: ColorPalette) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: colors.background.parchment,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 56,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      backgroundColor: colors.background.warmWhite,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border.gold as string,
-    },
-    headerBackButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.background.sandstone,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerTitle: {
-      flex: 1,
-      textAlign: 'center',
-      fontSize: 18,
-      fontWeight: '700',
-      color: colors.primary.maroon,
-      marginHorizontal: spacing.sm,
-    },
-    headerSpacer: {
-      width: 40,
-      height: 40,
-    },
-    content: {
-      padding: spacing.lg,
-      paddingBottom: spacing.xxl,
-    },
-    sectionLabel: {
-      ...typography.label,
-      color: colors.gold.dark,
-      marginBottom: spacing.sm,
-      marginLeft: spacing.xs,
-    },
-    card: {
-      backgroundColor: colors.background.warmWhite,
-      borderRadius: borderRadius.xl,
-      borderWidth: 1,
-      borderColor: colors.border.gold as string,
-      padding: spacing.lg,
-    },
-    cardHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.md,
-      marginBottom: spacing.lg,
-    },
-    cardIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.background.cream,
-      borderWidth: 1,
-      borderColor: colors.border.gold as string,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    cardCopy: {
-      flex: 1,
-      minWidth: 0,
-    },
-    cardTitle: {
-      ...typography.title,
-      color: colors.text.primary,
-    },
-    cardSubtitle: {
-      ...typography.bodySm,
-      color: colors.text.secondary,
-      marginTop: 2,
-    },
-    segment: {
-      flexDirection: 'row',
-      backgroundColor: colors.background.sandstone,
-      borderRadius: borderRadius.full,
-      padding: 4,
-      gap: 4,
-    },
-    segmentItem: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-      paddingVertical: spacing.sm + 2,
-      paddingHorizontal: 4,
-      borderRadius: borderRadius.full,
-    },
-    segmentItemActive: {
-      backgroundColor: colors.primary.maroon,
-    },
-    segmentText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: colors.primary.maroon,
-      textAlign: 'center',
-    },
-    segmentTextActive: {
-      color: colors.text.white,
-    },
+    flex: { flex: 1 },
+    centered: { textAlign: 'center' },
+    hint: { paddingHorizontal: 20, marginTop: -8, marginBottom: 14 },
+    themes: { flexDirection: 'row', gap: 12, paddingHorizontal: 20 },
+    frame: { borderWidth: 3, borderRadius: 18, overflow: 'hidden' },
+    halves: { flexDirection: 'row' },
+    half: { width: '50%', overflow: 'hidden' },
+    wholeLeft: { width: '200%' },
+    wholeRight: { width: '200%', marginLeft: '-100%' },
+    themeName: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, paddingTop: 6 },
+    list: { paddingHorizontal: 20 },
+    version: { textAlign: 'center', marginTop: 28 },
   });

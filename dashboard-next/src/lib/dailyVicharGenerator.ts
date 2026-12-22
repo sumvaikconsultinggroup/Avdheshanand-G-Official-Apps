@@ -16,6 +16,19 @@ export interface GeneratedVichar {
   source: string;
 }
 
+export interface PanchangDayFacts {
+  cityName: string;
+  dateLabel: string;
+  weekday: string;
+  tithi: string;
+  paksha: string;
+  nakshatra: string;
+  yoga: string;
+  dayQuality: string;
+  festival?: string | null;
+  suitable: string[];
+}
+
 let cachedClient: OpenAI | null = null;
 function getClient(): OpenAI | null {
   const apiKey = process.env.OPENAI_API_KEY;
@@ -24,24 +37,20 @@ function getClient(): OpenAI | null {
   return cachedClient;
 }
 
-export async function generateDailyVichar(date: Date): Promise<GeneratedVichar | null> {
+export async function generateDailyVichar(facts: PanchangDayFacts): Promise<GeneratedVichar | null> {
   const client = getClient();
   if (!client) {
     console.warn('[dailyVichar] OPENAI_API_KEY not set — cannot generate');
     return null;
   }
 
-  const dateLabel = date.toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const suitable = facts.suitable.length ? facts.suitable.join(', ') : 'none marked suitable';
+  const festival = facts.festival || 'none';
 
   try {
     const completion = await client.chat.completions.create({
       model: 'gpt-4o-mini',
-      temperature: 0.9,
+      temperature: 0.8,
       response_format: { type: 'json_object' },
       messages: [
         {
@@ -54,15 +63,23 @@ export async function generateDailyVichar(date: Date): Promise<GeneratedVichar |
             'Always return STRICT JSON with exactly these keys: titleHindi, titleEnglish, ' +
             'contentHindi, contentEnglish, source. ' +
             'Titles: 2-5 words. Content: ONE or TWO sentences (max ~280 characters), in the ' +
-            'respective language, devotional and original (do NOT quote famous people). ' +
-            'Hindi fields must be in Devanagari script. Set source to "Swami Avdheshanand G".',
+            'respective language. ' +
+            'Hindi fields must be in Devanagari script. Set source to "Swami Avdheshanand G". ' +
+            'Write from the panchang facts given for this person and this day. ' +
+            'Name the tithi and nakshatra. Do not change those facts or invent a different day.',
         },
         {
           role: 'user',
           content:
-            `Compose a unique Daily Vichar for ${dateLabel}. Make it distinct and fresh — ` +
-            `vary the theme (e.g. inner peace, seva, devotion, detachment, gratitude, the Self). ` +
-            `Return only the JSON object.`,
+            `City: ${facts.cityName}\n` +
+            `Date: ${facts.dateLabel} (${facts.weekday})\n` +
+            `Tithi: ${facts.tithi} (${facts.paksha} paksha)\n` +
+            `Nakshatra: ${facts.nakshatra}\n` +
+            `Yoga: ${facts.yoga}\n` +
+            `Day quality: ${facts.dayQuality}\n` +
+            `Festival: ${festival}\n` +
+            `Suitable activities: ${suitable}\n` +
+            'Return only the JSON object.',
         },
       ],
     });

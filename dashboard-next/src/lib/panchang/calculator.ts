@@ -1,6 +1,7 @@
 // dashboard-next/src/lib/panchang/calculator.ts
 import {
   findAngleCrossing,
+  findNewMoon,
   findSiderealMoonLongitudeCrossing,
   getMoonSiderealLongitude,
   getMoonSunAngle,
@@ -10,7 +11,7 @@ import {
 import {
   TithiInfo, NakshatraInfo, YogaInfo, KaranaInfo,
   TITHI_NAMES, NAKSHATRA_NAMES, NAKSHATRA_DEITIES, NAKSHATRA_PLANETS,
-  YOGA_NAMES, YOGA_NATURES, KARANA_NAMES,
+  YOGA_NAMES, YOGA_NATURES, KARANA_NAMES, HINDU_MONTHS,
 } from './types';
 
 /**
@@ -154,57 +155,55 @@ export function calculateKarana(tithiNumber: number): KaranaInfo {
   };
 }
 
-/**
- * Determine the Hindu month from the Sun longitude.
- * This remains an approximation for now and should eventually be replaced
- * with a proper lunar month / observance-grade month engine.
- */
-export function calculateHinduMonth(date: Date): string {
-  const sunLon = getSunLongitude(date);
-  // Hindu solar months start when Sun enters a new 30-degree segment
-  // Mesha (Aries) = 0-30 = Chaitra/Vaishakha
-  const rashiIndex = Math.floor(sunLon / 30);
-  // Map rashi to Hindu month (approximate)
-  const monthMap: Record<number, string> = {
-    0: 'Chaitra',      // Mesha (Aries)
-    1: 'Vaishakha',    // Vrishabha (Taurus)
-    2: 'Jyeshtha',     // Mithuna (Gemini)
-    3: 'Ashadha',      // Karka (Cancer)
-    4: 'Shravana',     // Simha (Leo)
-    5: 'Bhadrapada',   // Kanya (Virgo)
-    6: 'Ashwin',       // Tula (Libra)
-    7: 'Kartik',       // Vrischika (Scorpio)
-    8: 'Margashirsha',  // Dhanu (Sagittarius)
-    9: 'Pausha',       // Makara (Capricorn)
-    10: 'Magha',       // Kumbha (Aquarius)
-    11: 'Phalguna',    // Meena (Pisces)
-  };
-  return monthMap[rashiIndex] || 'Unknown';
+export interface LunationInfo {
+  /** Purnimanta month name, the reckoning used in Haridwar and North India. */
+  name: string;
+  /** True in an Adhik (leap) month, which keeps no yearly festivals. */
+  isLeap: boolean;
+  /** Months since Chaitra, 0-11, counted from new moon to new moon. */
+  index: number;
 }
 
-/**
- * Calculate Vikram Samvat year.
- * Vikram Samvat = Gregorian year + 56 or +57 (before/after Hindu New Year in Chaitra)
- */
-export function calculateVikramSamvat(date: Date): number {
-  const month = date.getMonth(); // 0-11
-  // Hindu New Year (Chaitra Shukla Pratipada) falls around March/April
-  if (month >= 2) { // March onwards
-    return date.getFullYear() + 57;
-  }
-  return date.getFullYear() + 56;
-}
+let lastLunation: { start: number; end: number; index: number; isLeap: boolean } | null = null;
 
 /**
- * Calculate Shaka Samvat year.
- * Shaka Samvat = Gregorian year - 78 (or -77 after Chaitra)
+ * The Hindu month at a moment. A lunar month runs from new moon to new moon and is
+ * named after the sign the Sun enters during it. If the Sun enters none, it is a
+ * leap month. In the Purnimanta reckoning the waning half already belongs to the
+ * next month.
  */
-export function calculateShakaSamvat(date: Date): number {
-  const month = date.getMonth();
-  if (month >= 2) {
-    return date.getFullYear() - 78;
+export function getLunation(date: Date): LunationInfo {
+  const time = date.getTime();
+  if (!lastLunation || time < lastLunation.start || time >= lastLunation.end) {
+    const start = findNewMoon(date, -1);
+    const end = findNewMoon(date, 1);
+    const signAtStart = Math.floor(getSunSiderealLongitude(start) / 30);
+    const signAtEnd = Math.floor(getSunSiderealLongitude(end) / 30);
+    lastLunation = {
+      start: start.getTime(),
+      end: end.getTime(),
+      index: (signAtStart + 1) % 12,
+      isLeap: signAtStart === signAtEnd,
+    };
   }
-  return date.getFullYear() - 79;
+  const { index, isLeap } = lastLunation;
+  const isWaning = getMoonSunAngle(date) >= 180;
+  return { name: HINDU_MONTHS[(index + (isWaning && !isLeap ? 1 : 0)) % 12], isLeap, index };
+}
+
+/** Whether the Hindu year that starts in spring is still to come in this Gregorian year. */
+function isBeforeHinduNewYear(date: Date, lunation: LunationInfo): boolean {
+  return date.getMonth() < 5 && lunation.index >= 8;
+}
+
+/** Vikram Samvat year. The new year is Chaitra Shukla Pratipada. */
+export function calculateVikramSamvat(date: Date, lunation: LunationInfo): number {
+  return date.getFullYear() + (isBeforeHinduNewYear(date, lunation) ? 56 : 57);
+}
+
+/** Shaka Samvat year, which changes on the same day. */
+export function calculateShakaSamvat(date: Date, lunation: LunationInfo): number {
+  return date.getFullYear() - (isBeforeHinduNewYear(date, lunation) ? 79 : 78);
 }
 
 /**

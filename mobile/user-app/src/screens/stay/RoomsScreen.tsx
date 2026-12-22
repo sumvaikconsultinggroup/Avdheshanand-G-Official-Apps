@@ -1,14 +1,16 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import api from '../../services/api';
-import { spacing, borderRadius, type ColorPalette } from '../../theme';
+import { AppText, BlankRows, LinkRow, PhotoPage, photos, PhotoTile, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
+import { rupees } from '../donate/causes';
+import { ASHRAM, openAddress } from '../explore/ashram';
+import { ActionButton, useRecord } from '../explore/DetailScreen';
+import { sized } from '../home/useHomeData';
 
-type Room = {
+interface Room {
   _id?: string;
   name?: string;
   place?: string;
@@ -19,95 +21,67 @@ type Room = {
   isDeleted?: boolean;
   description?: string;
   images?: string[];
-};
+}
 
 export function RoomsScreen() {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const { t } = useTranslation();
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { colors } = useTheme();
+  const { data, status, refresh, refreshing } = useRecord<Room[]>('/roombooking', { keep: false });
+  const rooms = (Array.isArray(data) ? data : []).filter((room) => room.isDeleted !== true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await api.get('/roombooking');
-      const data = Array.isArray(response.data) ? response.data : response.data?.data || [];
-      setRooms((data as Room[]).filter((room) => room.isDeleted !== true));
-    } catch {
-      setRooms([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load])
-  );
+  const ask = (room?: Room) => navigation.navigate('ContactForm', {
+    prefillSubject: room?.name ? `Ashram stay: ${room.name}` : 'Ashram stay',
+    titleOverride: t('rooms.askTitle'),
+    introTextOverride: t('rooms.askText'),
+  });
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
-      <View style={styles.header}>
-        <Icon name="arrow-left" size={22} color={colors.text.primary} onPress={() => navigation.goBack()} />
-        <Text style={styles.title}>{t('roomsScreen.title', 'Ashram stay')}</Text>
+    <PhotoPage title={t('appDrawer.items.ashramStay')} lead={t('rooms.lead')} photo={photos.valley} tall={0.96} refreshing={refreshing} onRefresh={refresh}>
+      <View style={styles.pad}>
+        <ActionButton label={t('rooms.askTitle')} icon="email-outline" onPress={() => ask()} />
       </View>
-      <ScrollView contentContainerStyle={styles.list}>
-        {loading ? <Text style={styles.muted}>{t('common.loading', 'Loading…')}</Text> : null}
-        {!loading && rooms.length === 0 ? (
-          <Text style={styles.muted}>{t('roomsScreen.empty', 'No rooms are listed right now.')}</Text>
-        ) : null}
-        {rooms.map((room) => {
-          const image = room.images?.find((src) => typeof src === 'string' && src.startsWith('http'));
-          const open = room.available !== false && room.isBooked !== true;
-          return (
-            <View key={room._id || room.name} style={styles.card}>
-              {image ? <Image source={{ uri: image }} style={styles.image} /> : null}
-              <Text style={styles.name}>{room.name || 'Room'}</Text>
-              {room.place ? <Text style={styles.meta}>{room.place}</Text> : null}
-              <Text style={styles.meta}>
-                {t('roomsScreen.occupancy', 'Occupancy')} {room.occupancy || 1} · ₹{room.price || 0}
-              </Text>
-              <Text style={[styles.badge, open ? styles.open : styles.closed]}>
-                {open ? t('roomsScreen.available', 'Available') : t('roomsScreen.booked', 'Booked')}
-              </Text>
-              {room.description ? <Text style={styles.body}>{room.description}</Text> : null}
-            </View>
-          );
-        })}
-      </ScrollView>
-    </SafeAreaView>
+
+      <Section title={t('rooms.listTitle')}>
+        {status === 'loading' ? <BlankRows count={3} /> : null}
+        <View style={styles.pad}>
+          {status !== 'loading' && rooms.length === 0 ? (
+            <AppText variant="reading" tone="muted">{t(status === 'failed' ? 'rooms.unavailable' : 'rooms.empty')}</AppText>
+          ) : null}
+          {rooms.map((room) => {
+            const image = room.images?.find((src) => typeof src === 'string' && src.startsWith('http'));
+            const free = room.available !== false && room.isBooked !== true;
+            return (
+              <View key={room._id || room.name} style={styles.room}>
+                {image ? <Image source={{ uri: sized(image, 1000) }} style={[styles.picture, { backgroundColor: colors.surface.sunken }]} contentFit="cover" transition={200} accessible={false} /> : null}
+                <View style={styles.head}>
+                  <AppText variant="heading" style={styles.flex}>{room.name || t('rooms.room')}</AppText>
+                  {room.price ? <AppText variant="heading" tone="accent">{rupees(room.price)}</AppText> : null}
+                </View>
+                <AppText tone="muted">{[room.place, t('rooms.sleeps', { number: room.occupancy || 1 })].filter(Boolean).join('  ·  ')}</AppText>
+                {room.description ? <AppText variant="reading">{room.description}</AppText> : null}
+                <LinkRow icon={free ? 'check-circle' : 'minus-circle-outline'} title={t(free ? 'rooms.free' : 'rooms.taken')} detail={free ? t('rooms.askTitle') : undefined} onPress={free ? () => ask(room) : undefined} />
+              </View>
+            );
+          })}
+        </View>
+      </Section>
+
+      <Section title={t('schedule.ashram')}>
+        <View style={styles.pad}>
+          <PhotoTile ratio={1.5} photo={photos.haridwar} title={ASHRAM.address} detail={t('schedule.directions')} icon="arrow-right" onPress={openAddress} />
+          <LinkRow icon="phone-outline" title={ASHRAM.phone} detail={t('contact.phone')} onPress={() => ASHRAM.open(`tel:${ASHRAM.phone.replace(/\s/g, '')}`)} />
+          <LinkRow photo={photos.satsang} title={t('home.quickLinksItems.schedule')} detail={t('onboarding.slides.scheduleTitle')} onPress={() => navigation.navigate('Main', { screen: 'Schedule' })} last />
+        </View>
+      </Section>
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) =>
-  StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.background.warmWhite },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-    },
-    title: { fontSize: 22, fontWeight: '600', color: colors.text.primary },
-    list: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl },
-    card: {
-      backgroundColor: colors.background.parchment,
-      borderRadius: borderRadius.lg,
-      padding: spacing.md,
-      borderWidth: 1,
-      borderColor: colors.border.gold,
-      gap: spacing.xs,
-    },
-    image: { width: '100%', height: 160, borderRadius: borderRadius.md, marginBottom: spacing.sm },
-    name: { fontSize: 18, fontWeight: '600', color: colors.text.primary },
-    meta: { color: colors.text.secondary, fontSize: 14 },
-    body: { color: colors.text.secondary, fontSize: 14, lineHeight: 20, marginTop: spacing.xs },
-    badge: { alignSelf: 'flex-start', marginTop: spacing.xs, fontSize: 12, fontWeight: '600' },
-    open: { color: '#1F7A4D' },
-    closed: { color: colors.text.secondary },
-    muted: { color: colors.text.secondary, textAlign: 'center', marginTop: spacing.lg },
-  });
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  pad: { paddingHorizontal: 20 },
+  room: { gap: 6, marginBottom: 26 },
+  picture: { width: '100%', aspectRatio: 1.6, borderRadius: 20, marginBottom: 8 },
+  head: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+});

@@ -3,7 +3,7 @@ import SunCalc from 'suncalc';
 import {
   TimePeriod, ChoghadiyaPeriod,
   RAHU_KAAL_ORDER, YAMAGHANDA_ORDER, GULIKA_KAAL_ORDER,
-  CHOGHADIYA_DAY_ORDER, CHOGHADIYA_NATURES,
+  CHOGHADIYA_DAY_ORDER, CHOGHADIYA_NIGHT_ORDER, CHOGHADIYA_NATURES,
 } from './types';
 
 /**
@@ -19,13 +19,18 @@ export function getSunTimes(date: Date, lat: number, lng: number): { sunrise: Da
 }
 
 /**
- * Get moonrise and moonset for a given date and location.
+ * Get moonrise and moonset in the 24 hours from dayStart (midnight at the place).
+ * SunCalc only searches whole UTC or server days, so search the two UTC days
+ * that cover the local one and keep what falls inside it.
  */
-export function getMoonTimes(date: Date, lat: number, lng: number): { moonrise?: Date; moonset?: Date } {
-  const times = SunCalc.getMoonTimes(date, lat, lng);
+export function getMoonTimes(dayStart: Date, lat: number, lng: number): { moonrise?: Date; moonset?: Date } {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const from = dayStart.getTime();
+  const days = [from, from + DAY_MS].map((t) => SunCalc.getMoonTimes(new Date(t), lat, lng, true));
+  const inDay = (time?: Date) => !!time && time.getTime() >= from && time.getTime() < from + DAY_MS;
   return {
-    moonrise: times.rise || undefined,
-    moonset: times.set || undefined,
+    moonrise: days.map((d) => d.rise).find(inDay) || undefined,
+    moonset: days.map((d) => d.set).find(inDay) || undefined,
   };
 }
 
@@ -143,11 +148,7 @@ export function calculateChoghadiya(
     nature: CHOGHADIYA_NATURES[name] || 'char',
   }));
 
-  // Night choghadiya follows a shifted order
-  const nightOrder = [
-    ...dayOrder.slice(4),
-    ...dayOrder.slice(0, 4),
-  ];
+  const nightOrder = CHOGHADIYA_NIGHT_ORDER[dayOfWeek] || CHOGHADIYA_NIGHT_ORDER[0];
 
   const nightPeriods: ChoghadiyaPeriod[] = nightOrder.map((name, i) => ({
     name,

@@ -1,16 +1,9 @@
-import admin from 'firebase-admin';
 import NotificationPreference from '@/models/NotificationPreference';
+import { sendToDeviceTokens } from '@/lib/pushDelivery';
 import { sendEmail } from '@/utils/sendEmail';
 import { sendWhatsAppMessage } from '@/lib/whatsapp';
 
 const NotificationPreferenceModel = NotificationPreference as any;
-
-function ensureFirebaseAdmin() {
-  if (admin.apps.length) return;
-  const raw = process.env.FIREBASE_ADMIN_SDK_JSON;
-  if (!raw) return;
-  admin.initializeApp({ credential: admin.credential.cert(JSON.parse(raw)) });
-}
 
 function formatDate(value?: string | Date | null, locale = 'en-IN') {
   if (!value) return 'To be confirmed';
@@ -37,32 +30,26 @@ async function sendPushToUserId(userId: string | undefined, title: string, body:
   }
 
   try {
-    ensureFirebaseAdmin();
-    if (!admin.apps.length) {
-      return { success: false, skipped: true, reason: 'firebase-not-configured' };
-    }
-
     const tokens = preferences.map((preference: any) => preference.pushToken).filter(Boolean);
     if (!tokens.length) {
       return { success: false, skipped: true, reason: 'no-tokens' };
     }
 
-    await admin.messaging().sendEachForMulticast({
-      tokens,
-      notification: { title, body },
+    const delivery = await sendToDeviceTokens(tokens, {
+      title,
+      body,
       data,
-      android: {
-        priority: 'high',
-        notification: {
-          channelId: 'schedule_updates',
-          priority: 'max',
-          sound: 'default',
-        },
-      },
-      apns: {
-        payload: { aps: { sound: 'default', badge: 1 } },
-      },
+      channelId: 'schedule_updates',
     });
+    if (delivery.invalidTokens.length) {
+      await NotificationPreferenceModel.updateMany(
+        { pushToken: { $in: delivery.invalidTokens } },
+        { $set: { isActive: false } },
+      );
+    }
+    if (!delivery.sent) {
+      return { success: false, skipped: true, reason: delivery.errors[0] || 'push-failed' };
+    }
 
     return { success: true };
   } catch (error) {

@@ -53,15 +53,19 @@ export interface VideoSeries {
   _id: string;
   title: string;
   description?: string;
+  /** Holds a caption, not an image. The picture is coverImage. */
   thumbnail?: string;
+  coverImage?: string;
   videos?: Video[];
 }
 
 export interface Video {
-  _id: string;
+  _id?: string;
+  videoId?: string;
   title: string;
   youtubeUrl?: string;
   thumbnail?: string;
+  coverImage?: string;
   duration?: string;
   description?: string;
 }

@@ -17,6 +17,7 @@
     "profile": "Profile"
   },
   "home": {
+    "share": "Share",
     "welcome": "Hari Om",
     "heroQuote": "\"The mind is everything. What you think, you become.\"",
     "dailyQuote": "Daily Inspiration",
@@ -52,7 +53,9 @@
       "dikshaTitle": "Mantra Diksha",
       "dikshaSubtitle": "Sacred guidance and registration path",
       "writeTitle": "Write to Swami Ji",
-      "writeSubtitle": "Share a heartfelt message with the Ashram office"
+      "writeSubtitle": "Share a heartfelt message with the Ashram office",
+      "viewMore": "View more",
+      "viewLess": "View less"
     },
     "teachings": {
       "title": "Core Teachings",
@@ -73,6 +76,9 @@
     }
   },
   "explore": {
+    "all": "All",
+    "clearSearch": "Clear search",
+    "loadFailed": "This could not load. Check your connection.",
     "title": "Explore",
     "search": "Search articles, videos, books...",
     "articles": "Articles",
@@ -132,7 +138,7 @@
       "missingDetailsMessage": "Please fill in your name, email, and phone.",
       "requestSentTitle": "Request Sent",
       "requestSentMessage": "Your appointment request has been shared with the seva team. You will receive confirmation after approval.",
-      "requestFailedTitle": "Registration Failed",
+      "requestFailedTitle": "We couldn't send your request",
       "requestFailedMessage": "Please try again later."
     },
     "purposeOptions": {
@@ -151,7 +157,12 @@
       "afternoon": "Afternoon",
       "evening": "Evening",
       "wholeDay": "Whole Day"
-    }
+    },
+    "now": "Now",
+    "noneUpcoming": "No upcoming programs",
+    "ended": "This event has ended",
+    "directions": "Get Directions",
+    "checkDetails": "Please check your email and phone number."
   },
   "donate": {
     "title": "Donate",
@@ -205,17 +216,19 @@
     "goalValue": "Goal {{amount}}",
     "donorCount": "{{count}} donors",
     "validation": {
-      "amountMin": "Please enter at least Rs. 100.",
+      "amountMin": "Please enter at least ₹100.",
       "fullNameRequired": "Please enter your full name.",
       "emailRequired": "Please enter your email address.",
       "mobileRequired": "Please enter your mobile number.",
-      "nationalityRequired": "Please enter your nationality."
+      "nationalityRequired": "Please enter your nationality.",
+      "panInvalid": "Please check your PAN. It looks like ABCDE1234F."
     },
     "states": {
       "loadError": "Unable to load donation data right now.",
       "checkoutError": "We could not start the payment flow. Please try again.",
       "verifyError": "Payment was initiated but confirmation could not be verified. Please contact the Ashram office if money was debited.",
-      "processing": "Preparing secure checkout..."
+      "processing": "Preparing secure checkout...",
+      "confirming": "Confirming your payment..."
     },
     "success": {
       "title": "Donation received with gratitude",
@@ -240,7 +253,8 @@
       "downloadReceipt": "Open receipt",
       "emptyTitle": "No donations yet",
       "emptySubtitle": "Your offerings will appear here once a donation is completed.",
-      "loadError": "Unable to load your donation history right now."
+      "loadError": "Unable to load your donation history right now.",
+      "byCause": "Where it went"
     },
     "alerts": {
       "signInRequiredTitle": "Sign In Required",
@@ -252,7 +266,8 @@
       "openWebCheckout": "Open Web Checkout",
       "unableToOpenTitle": "Unable to Open",
       "unableToOpenMessage": "Could not open the donation page right now. Please try again."
-    }
+    },
+    "monthlyNote": "{{amount}} will be charged every month for 12 months."
   },
   "profile": {
     "title": "Profile",
@@ -302,6 +317,12 @@
       "settings": {
         "subtitle": "App preferences and notifications"
       }
+    },
+    "registrationStatus": {
+      "confirmed": "Confirmed",
+      "waiting": "Waiting for a reply",
+      "declined": "Not possible this time",
+      "none": "You have no registrations yet"
     }
   },
   "auth": {
@@ -393,7 +414,10 @@
       "fillAllFields": "Please fill in all fields",
       "loginFailedTitle": "Login Failed",
       "invalidCredentials": "Invalid credentials"
-    }
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "sendCode": "Send verification code"
   },
   "onboarding": {
     "brand": "Swami Avdheshanand G",
@@ -460,7 +484,9 @@
     "ok": "OK",
     "goBack": "Go Back",
     "unexpectedError": "An unexpected error occurred",
-    "networkError": "Cannot reach the server. Please check your internet connection and try again."
+    "networkError": "Cannot reach the server. Please check your internet connection and try again.",
+    "showLess": "Show Less",
+    "optional": "Optional"
   },
   "chat": {
     "headerTitle": "Ask Swami Ji",
@@ -559,7 +585,9 @@
       "notFound": "Article not found",
       "shareMessage": "Read this enlightening article from Swami Avdheshanand G.",
       "minRead": "{{count}} min read",
-      "footerBlessing": "Hari Om Tat Sat"
+      "footerBlessing": "Hari Om Tat Sat",
+      "readFull": "Read the Full Article",
+      "moreArticles": "More Articles"
     },
     "event": {
       "loading": "Loading event...",
@@ -572,7 +600,8 @@
       "registrationSuccessTitle": "Registration Successful",
       "registrationSuccessMessage": "You have successfully registered for this event. May your journey be blessed.",
       "registrationFailedTitle": "Registration Failed",
-      "registrationFailedMessage": "Failed to register for event"
+      "registrationFailedMessage": "Failed to register for event",
+      "signInToRegister": "Please sign in to register for this event."
     },
     "book": {
       "title": "Book Details",
@@ -595,7 +624,8 @@
       "externalSellerAvailable": "External Seller Link Available",
       "purchaseNoticeTitle": "Purchase Notice",
       "externalSellerNoticeShort": "Swami Avdheshanand G only displays these books and their external purchase links. Sales and fulfilment are handled solely by the respective seller or marketplace.",
-      "externalSellerNotice": "Swami Avdheshanand G does not sell, fulfill, or distribute these books directly. Any purchase is completed solely with the respective third-party seller, publisher, or marketplace, which remains solely responsible for pricing, availability, shipping, returns, and customer support."
+      "externalSellerNotice": "Swami Avdheshanand G does not sell, fulfill, or distribute these books directly. Any purchase is completed solely with the respective third-party seller, publisher, or marketplace, which remains solely responsible for pricing, availability, shipping, returns, and customer support.",
+      "moreBooks": "More Books"
     },
     "podcast": {
       "title": "Podcast",
@@ -614,7 +644,17 @@
       "title": "Divine Gallery",
       "loading": "Loading gallery...",
       "sacredImagesCount": "{{count}} Sacred Images",
-      "empty": "No images in gallery"
+      "empty": "No images in gallery",
+      "close": "Close photo",
+      "previous": "Previous photo",
+      "next": "Next photo"
+    },
+    "linkFailed": "This link could not be opened.",
+    "video": {
+      "watch": "Watch on YouTube",
+      "count": "{{count}} videos",
+      "episodes": "Episodes",
+      "notFound": "Video series not found"
     }
   },
   "panchang": {
@@ -740,12 +780,19 @@
       "missionTeachings": "Mission & Teachings",
       "mantraDiksha": "Mantra Diksha",
       "ashramStay": "Ashram stay",
+      "chapters": "Chapters",
       "writeToSwami": "Write to Swami Ji",
       "privacy": "Privacy Policy",
-      "terms": "Terms of Service"
+      "terms": "Terms of Service",
+      "liveSatsang": "Live Satsang"
     },
     "footerTitle": "A calmer way to explore",
-    "footerText": "The mobile app now mirrors more of the website's trust and context layer so devotees can understand the mission, not just consume content."
+    "footerText": "The mobile app now mirrors more of the website's trust and context layer so devotees can understand the mission, not just consume content.",
+    "details": {
+      "stay": "Rooms listed by the Ashram",
+      "chapters": "Talk with other devotees",
+      "volunteer": "Offer your time and skills"
+    }
   },
   "aboutSwami": {
     "eyebrow": "Spiritual Legacy",
@@ -896,5 +943,107 @@
     "contactTitle": "Mantra Diksha Registration",
     "contactSubtitle": "Share your intention to begin the Mantra Diksha registration process. The Ashram office will guide the required steps and documentation.",
     "contactPlaceholder": "Please share your intention, background, and any relevant details for Mantra Diksha registration..."
+  },
+  "chapters": {
+    "lead": "Rooms opened by the Ashram, where devotees talk with each other.",
+    "openTitle": "Chapters you can join",
+    "empty": "No chapters are open right now.",
+    "open": "Open chapter",
+    "request": "Request a place",
+    "pending": "Waiting for the Ashram to accept you",
+    "removed": "You were removed from this chapter",
+    "joinFailed": "Your request could not be sent. Please try again.",
+    "wayTitle": "How it works",
+    "way": {
+      "askTitle": "Request a place",
+      "askText": "Sign in and choose a chapter.",
+      "waitTitle": "A sevak accepts you",
+      "waitText": "The Ashram looks at every request.",
+      "talkTitle": "Read and share",
+      "talkText": "Send words, pictures and voice notes to the chapter."
+    },
+    "room": {
+      "empty": "This chapter is quiet. Share the first word.",
+      "write": "Write to the chapter",
+      "recording": "Recording…",
+      "send": "Send message",
+      "sendPicture": "Send a picture",
+      "picture": "Shared picture",
+      "record": "Record a voice note",
+      "stop": "Stop and send the voice note",
+      "playVoice": "Play voice note",
+      "pauseVoice": "Pause voice note",
+      "leave": "Leave chapter",
+      "leaveText": "You will need to request a place again to come back.",
+      "openFailed": "This chapter could not be opened.",
+      "closed": "You are no longer in this chapter.",
+      "sendFailed": "This was not sent. Please try again.",
+      "allowMicrophone": "Allow the microphone to send a voice note.",
+      "tooLong": "Voice notes can be up to 60 seconds."
+    }
+  },
+  "rooms": {
+    "lead": "See the rooms the Ashram has listed and ask the office about staying.",
+    "listTitle": "Rooms",
+    "empty": "No rooms are listed right now.",
+    "unavailable": "The room list could not be shown. The Ashram office can tell you what is free.",
+    "room": "Room",
+    "sleeps": "Sleeps {{number}}",
+    "free": "Available",
+    "taken": "Booked",
+    "askTitle": "Ask about a stay",
+    "askText": "Tell the Ashram office your dates and how many people are coming."
+  },
+  "volunteer": {
+    "lead": "Service to others is the highest form of devotion. Tell us how you would like to help.",
+    "skillsTitle": "What can you offer?",
+    "skillsHint": "Choose as many as you like.",
+    "skills": {
+      "teaching": "Teaching",
+      "events": "Event management",
+      "cooking": "Cooking",
+      "health": "Healthcare",
+      "gardening": "Gardening",
+      "music": "Music"
+    },
+    "otherSkills": "Other skills, separated by commas",
+    "timesTitle": "When are you free?",
+    "times": {
+      "weekdays": "Weekdays",
+      "weekends": "Weekends",
+      "mornings": "Mornings",
+      "evenings": "Evenings",
+      "flexible": "Flexible"
+    },
+    "youTitle": "About you",
+    "age": "Age",
+    "occupationType": "What do you do?",
+    "occupations": {
+      "student": "Student",
+      "employed": "Employed",
+      "selfEmployed": "Self-employed",
+      "unemployed": "Not working",
+      "retired": "Retired"
+    },
+    "occupation": "Your occupation",
+    "city": "City",
+    "state": "State",
+    "country": "Country",
+    "why": "Why do you wish to volunteer?",
+    "consent": "The Ashram may keep my details and contact me about volunteering.",
+    "send": "Send registration",
+    "sentTitle": "Registration received",
+    "sentText": "Thank you. The Ashram team will contact you about the next steps.",
+    "errors": {
+      "age": "Age must be between 18 and 100",
+      "occupationType": "Please choose one",
+      "occupation": "Please enter your occupation",
+      "skills": "Choose or write at least one skill",
+      "availability": "Choose at least one time",
+      "motivation": "Please write at least 50 characters ({{number}} so far)",
+      "consent": "Please agree so the Ashram can contact you",
+      "check": "Please check the marked fields above.",
+      "send": "Your registration could not be sent. Please try again."
+    }
   }
 }

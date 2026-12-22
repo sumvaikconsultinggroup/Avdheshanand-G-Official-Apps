@@ -1,374 +1,116 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { useTranslation } from 'react-i18next';
+import React, { useMemo, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAuth } from '../../context/AuthContext';
-import { useAppShell } from '../../context/AppShellContext';
-import { borderRadius, spacing, typography, TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
-import { useTheme } from '../../context/ThemeContext';
+import { useTranslation } from 'react-i18next';
+import { AppText, LinkRow, PhotoPage, photos, PhotoTile, PlainButton, PressScale, Section } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
-import { AppButton, ScreenHeader, SurfaceCard } from '../../components/common';
-import api from '../../services/api';
+import { useAppShell } from '../../context/AppShellContext';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
+import { languageName } from '../../i18n/languages';
+import { TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
+import { rupees } from '../donate/causes';
+import { useRecord } from '../explore/DetailScreen';
+import { nextRegistration, RegistrationCard, type Registration } from './MyRegistrationsScreen';
 
-interface MenuItem {
-  icon: React.ComponentProps<typeof Icon>['name'];
-  title: string;
-  subtitle?: string;
-  onPress: () => void;
-  comingSoon?: boolean;
-}
-
-type DonationSummary = {
-  totals: {
-    donationsCount: number;
-    totalAmount: number;
-    subscriptionCount: number;
-  };
-};
-
-function formatCurrency(amount: number) {
-  return `₹${amount.toLocaleString('en-IN')}`;
-}
+interface Summary { totals: { donationsCount: number; totalAmount: number; subscriptionCount: number } }
 
 export function ProfileScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const { user, logout } = useAuth();
   const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
   const navigation = useNavigation<any>();
-  const insets = useSafeAreaInsets();
   const { openDrawer } = useAppShell();
-  const [languageDrawerVisible, setLanguageDrawerVisible] = useState(false);
-  const [summary, setSummary] = useState<DonationSummary | null>(null);
-  const [loadingSummary, setLoadingSummary] = useState(true);
+  const [languageVisible, setLanguageVisible] = useState(false);
 
-  const fetchSummary = useCallback(async () => {
-    try {
-      const response = await api.get(`/my-donations?lang=${encodeURIComponent(i18n.language || 'en')}`);
-      setSummary(response.data);
-    } catch (error) {
-      console.error('Failed to load profile summary:', error);
-      setSummary(null);
-    } finally {
-      setLoadingSummary(false);
-    }
-  }, [i18n.language]);
+  const giving = useRecord<Summary>(`/my-donations?lang=${encodeURIComponent(lang)}`, { keep: false });
+  const registrations = useRecord<Registration[]>(`/scheduleRegistration?userId=${encodeURIComponent(user?._id ?? '')}`, { keep: false });
+  const next = nextRegistration(Array.isArray(registrations.data) ? registrations.data : []);
+  const totals = giving.data?.totals;
+  const name = user?.name || t('profile.devoteeFallback');
 
-  useEffect(() => {
-    fetchSummary();
-  }, [fetchSummary]);
-
-  const handleLogout = () => {
+  const confirmLogout = () =>
     Alert.alert(t('profile.logout'), t('profile.logoutConfirm'), [
       { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('profile.logout'),
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await logout();
-          } catch (error) {
-            console.error('Logout error:', error);
-          }
-        },
-      },
+      { text: t('profile.logout'), style: 'destructive', onPress: () => { logout().catch((error) => console.error('Logout error:', error)); } },
     ]);
-  };
 
-  const handleMenuPress = (item: string) => {
-    Alert.alert(t('common.comingSoon'), t('profile.featureComingSoon', { item }));
-  };
-
-  const currentLanguageLabel = useMemo(() => {
-    const code = (i18n.language || 'en').split('-')[0];
-    const map: Record<string, string> = {
-      en: 'English',
-      hi: 'हिन्दी',
-      bn: 'বাংলা',
-      ta: 'தமிழ்',
-      te: 'తెలుగు',
-      mr: 'मराठी',
-      gu: 'ગુજરાતી',
-      kn: 'ಕನ್ನಡ',
-      ml: 'മലയാളം',
-      pa: 'ਪੰਜਾਬੀ',
-      or: 'ଓଡ଼ିଆ',
-      as: 'অসমীয়া',
-    };
-    return map[code] || 'English';
-  }, [i18n.language]);
-
-  const menuItems: MenuItem[] = [
-    {
-      icon: 'account-edit-outline',
-      title: t('profile.editProfile'),
-      subtitle: user?.email || undefined,
-      onPress: () => navigation.navigate('EditProfile'),
-    },
-    {
-      icon: 'hand-heart',
-      title: t('profile.menu.donations.title'),
-      subtitle: t('profile.menu.donations.subtitle'),
-      onPress: () => navigation.navigate('DonationHistory'),
-    },
-    {
-      icon: 'translate',
-      title: t('profile.language'),
-      subtitle: currentLanguageLabel,
-      onPress: () => setLanguageDrawerVisible(true),
-    },
-    {
-      icon: 'calendar-check',
-      title: t('profile.menu.registrations.title'),
-      subtitle: t('profile.menu.registrations.subtitle'),
-      onPress: () => navigation.navigate('MyRegistrations'),
-    },
-    {
-      icon: 'lock-reset',
-      title: t('auth.forgotPassword'),
-      onPress: () => navigation.navigate('ForgotPassword'),
-    },
-    {
-      icon: 'cog-outline',
-      title: t('profile.settings'),
-      subtitle: t('profile.menu.settings.subtitle'),
-      onPress: () => navigation.navigate('Settings'),
-    },
-  ];
+  const portrait = (
+    <PressScale onPress={() => navigation.navigate('EditProfile')} accessibilityLabel={t('profile.editProfile')} style={styles.portraitSpot}>
+      <View style={styles.portrait}>
+        {user?.picture
+          ? <Image source={{ uri: user.picture }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+          : <AppText variant="display" color="#FFFFFF">{Array.from(name.trim())[0]?.toUpperCase() ?? 'ॐ'}</AppText>}
+      </View>
+    </PressScale>
+  );
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ paddingTop: insets.top, paddingBottom: TAB_BAR_CLEARANCE }}
-      showsVerticalScrollIndicator={false}
-      decelerationRate="normal"
-      scrollEventThrottle={16}
+    <PhotoPage
+      title={name}
+      lead={[user?.email, user?.phone].filter(Boolean).join('  ·  ') || t('profile.appTagline')}
+      photo={photos.diyas}
+      tall={0.7}
+      overPhoto={portrait}
+      back={null}
+      action={{ icon: 'menu', label: t('appDrawer.openMenu'), onPress: openDrawer }}
+      refreshing={giving.refreshing || registrations.refreshing}
+      onRefresh={() => { giving.refresh(); registrations.refresh(); }}
+      clearance={TAB_BAR_CLEARANCE}
     >
-      <ScreenHeader
-        eyebrow={t('profile.title')}
-        title={user?.name || t('profile.devoteeFallback')}
-        subtitle={user?.email || t('profile.appTagline')}
-        icon="account-circle-outline"
-        rightActionIcon="menu"
-        onRightActionPress={openDrawer}
-        rightActionLabel={t('appDrawer.openMenu')}
-      />
-
-      <View style={styles.identityStrip}>
-        {user?.phone ? (
-          <View style={styles.identityPill}>
-            <Icon name="phone-outline" size={16} color={colors.primary.maroon} />
-            <Text style={styles.identityPillText}>{user.phone}</Text>
-          </View>
-        ) : null}
-        <View style={styles.identityPill}>
-          <Icon name="translate" size={16} color={colors.primary.maroon} />
-          <Text style={styles.identityPillText}>{currentLanguageLabel}</Text>
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <TouchableOpacity activeOpacity={0.85} onPress={() => navigation.navigate('DonationHistory')}>
-          <SurfaceCard compact style={styles.donationSummary}>
-            <View style={styles.summaryIcon}>
-              <Icon name="hand-heart" size={20} color={colors.primary.saffron} />
-            </View>
-            <View style={styles.summaryContent}>
-              <Text style={styles.summaryLabel}>{t('donate.history.totalGiven')}</Text>
-              {loadingSummary ? (
-                <ActivityIndicator color={colors.primary.saffron} style={{ alignSelf: 'flex-start', marginTop: 4 }} />
-              ) : (
-                <Text style={styles.summaryValue}>
-                  {summary ? formatCurrency(summary.totals.totalAmount) : '₹0'}
-                  <Text style={styles.summaryMeta}>
-                    {'   ·   '}{summary?.totals.donationsCount ?? 0} {t('donate.history.totalDonations')}
-                  </Text>
-                </Text>
-              )}
-            </View>
-            <Icon name="chevron-right" size={20} color={colors.gold.dark} />
-          </SurfaceCard>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
-        <View style={styles.menuCard}>
-          {menuItems.map((item, index) => (
-            <TouchableOpacity
-              key={item.title}
-              onPress={item.onPress}
-              style={[styles.menuItem, index < menuItems.length - 1 && styles.menuItemDivider]}
-              activeOpacity={0.7}
-            >
-              <View style={styles.menuIconContainer}>
-                <Icon name={item.icon} size={19} color={colors.primary.maroon} />
-              </View>
-              <View style={styles.menuContent}>
-                <Text style={styles.menuTitle}>{item.title}</Text>
-                {item.subtitle ? <Text style={styles.menuSubtitle}>{item.subtitle}</Text> : null}
-              </View>
-              {item.comingSoon ? (
-                <View style={styles.comingSoonBadge}>
-                  <Text style={styles.comingSoonText}>{t('common.comingSoon')}</Text>
-                </View>
-              ) : (
-                <Icon name="chevron-right" size={20} color={colors.gold.dark} />
-              )}
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <AppButton
-          label={t('profile.logout')}
-          onPress={handleLogout}
-          variant="secondary"
-          icon="logout"
-          style={styles.logoutButton}
+      <View style={styles.tiles}>
+        <PhotoTile
+          style={styles.flex} ratio={0.92} photo={photos.thali}
+          title={totals?.donationsCount ? rupees(totals.totalAmount) : t('profile.menu.donations.title')}
+          detail={totals?.donationsCount ? t('donate.history.totalGiven') : t('profile.menu.donations.subtitle')}
+          onPress={() => navigation.navigate('DonationHistory')}
         />
-        <Text style={styles.appVersion}>Swami Avdheshanand G • v1.0.0</Text>
+        <PhotoTile
+          style={styles.flex} ratio={0.92} photo={photos.satsang}
+          title={t('profile.menu.registrations.title')} detail={t('profile.menu.registrations.subtitle')}
+          onPress={() => navigation.navigate('MyRegistrations')}
+        />
       </View>
 
-      <View style={{ height: spacing.xxl }} />
+      {next ? (
+        <Section title={t('schedule.upcoming')} action={t('home.seeAll')} onAction={() => navigation.navigate('MyRegistrations')}>
+          <View style={styles.list}><RegistrationCard item={next} /></View>
+        </Section>
+      ) : null}
 
-      <LanguageDrawer visible={languageDrawerVisible} onClose={() => setLanguageDrawerVisible(false)} />
-    </ScrollView>
+      <Section title={t('profile.settings')}>
+        <View style={styles.list}>
+          <LinkRow icon="account-edit-outline" title={t('profile.editProfile')} onPress={() => navigation.navigate('EditProfile')} />
+          <LinkRow icon="translate" title={t('profile.language')} value={languageName(lang)} onPress={() => setLanguageVisible(true)} />
+          <LinkRow icon="bell-outline" title={t('profile.notifications')} onPress={() => navigation.navigate('NotificationPreferences')} />
+          <LinkRow icon="cog-outline" title={t('profile.settings')} detail={t('profile.menu.settings.subtitle')} onPress={() => navigation.navigate('Settings')} />
+          <LinkRow icon="lock-reset" title={t('auth.resetPassword')} onPress={() => navigation.navigate('ForgotPassword')} last />
+        </View>
+      </Section>
+
+      <View style={styles.leave}>
+        <PlainButton label={t('profile.logout')} icon="logout" onPress={confirmLogout} />
+        <AppText variant="label" tone="muted" style={styles.version}>{`Swami Avdheshanand G  ${Constants.expoConfig?.version ?? ''}`}</AppText>
+      </View>
+      <LanguageDrawer visible={languageVisible} onClose={() => setLanguageVisible(false)} />
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  identityStrip: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.md,
-  },
-  identityPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  identityPillText: {
-    ...typography.bodySm,
-    color: colors.primary.maroon,
-    marginLeft: spacing.xs,
-  },
-  section: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  donationSummary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  summaryIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.background.cream,
-    borderWidth: 1,
-    borderColor: 'rgba(212,160,23,0.25)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  summaryContent: {
-    flex: 1,
-  },
-  summaryLabel: {
-    ...typography.label,
-    color: colors.gold.dark,
-  },
-  summaryValue: {
-    ...typography.h3,
-    color: colors.primary.maroon,
-    marginTop: 2,
-  },
-  summaryMeta: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    fontWeight: '600',
-  },
-  menuCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    overflow: 'hidden',
-  },
-  menuItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  menuItemDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212,160,23,0.16)',
-  },
-  menuIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.background.cream,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  menuContent: {
-    flex: 1,
-  },
-  menuTitle: {
-    ...typography.title,
-    color: colors.text.primary,
-  },
-  menuSubtitle: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    marginTop: 2,
-  },
-  comingSoonBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.background.sandstone,
-    borderWidth: 1,
-    borderColor: 'rgba(212,160,23,0.3)',
-  },
-  comingSoonText: {
-    ...typography.caption,
-    color: colors.gold.dark,
-    fontWeight: '700',
-  },
-  logoutButton: {
-    marginBottom: spacing.md,
-  },
-  appVersion: {
-    ...typography.caption,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (colors: ColorPalette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    portraitSpot: { position: 'absolute', left: 20, bottom: 34 },
+    portrait: {
+      width: 96, height: 96, borderRadius: 48, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+      borderWidth: 3, borderColor: colors.surface.page, backgroundColor: colors.primary.brand,
+    },
+    tiles: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 24 },
+    list: { paddingHorizontal: 20 },
+    leave: { paddingHorizontal: 20, marginTop: 28, gap: 18 },
+    version: { textAlign: 'center' },
+  });

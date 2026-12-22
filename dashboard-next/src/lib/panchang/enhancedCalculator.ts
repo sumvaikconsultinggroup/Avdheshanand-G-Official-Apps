@@ -67,13 +67,13 @@ export function getSunRashi(date: Date): RashiInfo {
 const HORA_SEQUENCE = ['Sun', 'Venus', 'Mercury', 'Moon', 'Saturn', 'Jupiter', 'Mars'];
 const DAY_LORDS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
 
-export interface HoraInfo {
+export interface HoraPeriod {
   planet: string;
   planetHindi: string;
-  number: number; // Which hora of the day (1-24)
-  isDay: boolean;
   nature: 'shubh' | 'ashubh' | 'mixed';
   suitableFor: string;
+  start: string;
+  end: string;
 }
 
 const HORA_PLANETS_HINDI: Record<string, string> = {
@@ -96,52 +96,29 @@ const HORA_SUITABLE: Record<string, string> = {
   Saturn: 'Avoid — delays likely. Only for agriculture, iron work',
 };
 
-export function getCurrentHora(
-  date: Date,
+/** The 24 horas from one sunrise to the next: 12 equal parts of the day, then 12 of the night. The day's own planet comes first. */
+export function calculateHoras(
   sunrise: Date,
   sunset: Date,
+  nextSunrise: Date,
   dayOfWeek: number
-): HoraInfo {
-  const dayDuration = sunset.getTime() - sunrise.getTime();
-  const nightDuration = 24 * 60 * 60 * 1000 - dayDuration;
-
-  const dayHoraDuration = dayDuration / 12;
-  const nightHoraDuration = nightDuration / 12;
-
-  // Find day lord — first hora of the day belongs to the day's lord
-  const dayLord = DAY_LORDS[dayOfWeek];
-  const startIndex = HORA_SEQUENCE.indexOf(dayLord);
-
-  let horaNumber: number;
-  let isDay: boolean;
-
-  if (date.getTime() >= sunrise.getTime() && date.getTime() < sunset.getTime()) {
-    // Day hora
-    horaNumber = Math.floor((date.getTime() - sunrise.getTime()) / dayHoraDuration) + 1;
-    isDay = true;
-  } else if (date.getTime() >= sunset.getTime()) {
-    // Night hora (after sunset)
-    horaNumber = Math.floor((date.getTime() - sunset.getTime()) / nightHoraDuration) + 13;
-    isDay = false;
-  } else {
-    // Before sunrise (previous night)
-    const prevSunset = new Date(sunset.getTime() - 24 * 60 * 60 * 1000);
-    horaNumber = Math.floor((date.getTime() - prevSunset.getTime()) / nightHoraDuration) + 13;
-    isDay = false;
-  }
-
-  const clampedHora = Math.min(Math.max(horaNumber, 1), 24);
-  const planetIndex = (startIndex + clampedHora - 1) % 7;
-  const planet = HORA_SEQUENCE[planetIndex];
-
-  return {
-    planet,
-    planetHindi: HORA_PLANETS_HINDI[planet] || planet,
-    number: clampedHora,
-    isDay,
-    nature: HORA_NATURES[planet] || 'mixed',
-    suitableFor: HORA_SUITABLE[planet] || '',
+): { day: HoraPeriod[]; night: HoraPeriod[] } {
+  const first = HORA_SEQUENCE.indexOf(DAY_LORDS[dayOfWeek]);
+  const twelve = (from: Date, to: Date, before: number): HoraPeriod[] => {
+    const length = (to.getTime() - from.getTime()) / 12;
+    return Array.from({ length: 12 }, (_, i) => {
+      const planet = HORA_SEQUENCE[(first + before + i) % 7];
+      return {
+        planet,
+        planetHindi: HORA_PLANETS_HINDI[planet],
+        nature: HORA_NATURES[planet],
+        suitableFor: HORA_SUITABLE[planet],
+        start: new Date(from.getTime() + i * length).toISOString(),
+        end: new Date(from.getTime() + (i + 1) * length).toISOString(),
+      };
+    });
   };
+  return { day: twelve(sunrise, sunset, 0), night: twelve(sunset, nextSunrise, 12) };
 }
 
 // ─── DISHA SHOOL (Directional Hazard) ────────────────────────────────

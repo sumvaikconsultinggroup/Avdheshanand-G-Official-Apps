@@ -42,6 +42,19 @@ export const lightColors = {
     gold: 'rgba(212, 160, 23, 0.3)',
     maroon: 'rgba(128, 0, 32, 0.2)',
   },
+  // Role tokens for the redesigned screens. Brand red is a fill in both themes;
+  // as text it fails contrast on dark, so text uses `ink.accent` instead.
+  surface: {
+    page: '#FFF8F5',
+    card: '#FFFFFF',
+    sunken: '#F7ECE5',
+    line: '#EBDBD3',
+  },
+  ink: {
+    strong: '#2A1512',
+    muted: '#6B514B',
+    accent: '#9D1F1C',
+  },
 };
 
 // Dark palette — deep warm "temple night" tones. Same token shape as light, with
@@ -90,6 +103,17 @@ export const darkColors: typeof lightColors = {
     gold: 'rgba(232, 184, 75, 0.22)',
     maroon: 'rgba(224, 96, 122, 0.30)',
   },
+  surface: {
+    page: '#17130F',
+    card: '#231C17',
+    sunken: '#2A221C',
+    line: '#3B2F28',
+  },
+  ink: {
+    strong: '#F5EAE0',
+    muted: '#C9B5A8',
+    accent: '#F0BE62',
+  },
 };
 
 export type ColorPalette = typeof lightColors;
@@ -103,7 +127,11 @@ export const fonts = {
   regular: 'System',
   medium: 'System',
   bold: 'System',
-  // Will be replaced with custom spiritual fonts
+  // Loaded in App.tsx. Use through <AppText>, which picks a face per script.
+  serif: 'Yrsa_600SemiBold',
+  devanagariSerif: 'TiroDevanagariHindi_400Regular',
+  sans: 'Lato_400Regular',
+  sansBold: 'Lato_700Bold',
 };
 
 export const typography = {

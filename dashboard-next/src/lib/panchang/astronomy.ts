@@ -110,6 +110,13 @@ export function findAngleCrossing(
   return new Date(lo + (hi - lo) / 2);
 }
 
+/** The last new moon before a moment (direction -1) or the next one after it (1). */
+export function findNewMoon(date: Date, direction: -1 | 1): Date {
+  const found = Astronomy.SearchMoonPhase(0, date, direction * 31);
+  if (!found) throw new Error(`No new moon found near ${date.toISOString()}`);
+  return found.date;
+}
+
 /**
  * Find the exact time when the Moon longitude crosses a given degree boundary.
  * Used for Nakshatra transitions.

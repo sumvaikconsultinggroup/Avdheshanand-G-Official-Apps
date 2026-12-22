@@ -1,146 +1,70 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { ScreenHeader, SectionHeader, SurfaceCard } from '../../components/common';
-import { spacing, typography, type ColorPalette } from '../../theme';
+import { AppText, LinkRow, PhotoPage, photos, PhotoStory, PhotoTile, Points, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
+import { Shelf } from '../explore/Shelf';
 
 export function MissionScreen() {
   const navigation = useNavigation<any>();
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { t } = useTranslation();
+  const { colors } = useTheme();
 
   const teachings = [
-    { icon: 'book-open-page-variant-outline', title: t('missionScreen.teachings.one.title'), description: t('missionScreen.teachings.one.description') },
-    { icon: 'meditation', title: t('missionScreen.teachings.two.title'), description: t('missionScreen.teachings.two.description') },
-    { icon: 'hand-heart-outline', title: t('missionScreen.teachings.three.title'), description: t('missionScreen.teachings.three.description') },
+    { key: 'one', photo: photos.himalaya, ratio: 1.3 },
+    { key: 'two', photo: photos.lotus, ratio: 1.3 },
+    { key: 'three', photo: photos.prasad, ratio: 1.3 },
   ];
-
-  const initiatives = [
-    t('missionScreen.initiatives.one'),
-    t('missionScreen.initiatives.two'),
-    t('missionScreen.initiatives.three'),
-    t('missionScreen.initiatives.four'),
-  ];
-
-  const presence = [
-    t('missionScreen.presence.one'),
-    t('missionScreen.presence.two'),
-    t('missionScreen.presence.three'),
+  const work = [
+    { key: 'one', photo: photos.satsang },
+    { key: 'two', photo: photos.education },
+    { key: 'three', photo: photos.harmonium },
+    { key: 'four', photo: photos.planting },
   ];
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <ScreenHeader
-        eyebrow={t('missionScreen.eyebrow')}
-        title={t('missionScreen.title')}
-        subtitle={t('missionScreen.subtitle')}
-        icon="book-heart-outline"
-        onBackPress={() => navigation.goBack()}
-      />
-
-      <View style={styles.section}>
-        <SectionHeader
-          title={t('missionScreen.teachingsTitle')}
-          subtitle={t('missionScreen.teachingsSubtitle')}
-          icon="book-heart-outline"
-        />
-        {teachings.map((item) => (
-          <SurfaceCard key={item.title} style={styles.featureCard}>
-            <View style={styles.featureIcon}>
-              <Icon name={item.icon as any} size={22} color={colors.primary.saffron} />
-            </View>
-            <View style={styles.featureCopy}>
-              <Text style={styles.featureTitle}>{item.title}</Text>
-              <Text style={styles.featureText}>{item.description}</Text>
-            </View>
-          </SurfaceCard>
-        ))}
-      </View>
-
-      <View style={styles.section}>
-        <SectionHeader
-          title={t('missionScreen.initiativesTitle')}
-          subtitle={t('missionScreen.initiativesSubtitle')}
-          icon="seed-outline"
-        />
-        <SurfaceCard>
-          {initiatives.map((initiative) => (
-            <View key={initiative} style={styles.listRow}>
-              <Icon name="chevron-double-right" size={18} color={colors.gold.dark} />
-              <Text style={styles.listText}>{initiative}</Text>
-            </View>
+    <PhotoPage title={t('missionScreen.title')} lead={t('missionScreen.subtitle')} photo={photos.chariot} tall={0.92}>
+      <Section title={t('missionScreen.teachingsTitle')}>
+        <View style={styles.stories}>
+          {teachings.map(({ key, photo, ratio }, i) => (
+            // The photos step from side to side, so the page reads as a walk rather than a list.
+            <PhotoStory
+              key={key} photo={photo} ratio={ratio}
+              title={t(`missionScreen.teachings.${key}.title`)} text={t(`missionScreen.teachings.${key}.description`)}
+              style={i % 2 ? styles.right : styles.left}
+            />
           ))}
-        </SurfaceCard>
+        </View>
+      </Section>
+
+      <View style={[styles.band, { backgroundColor: colors.primary.deepRed }]}>
+        <AppText variant="heading" color="#FFFFFF" accessibilityRole="header">{t('missionScreen.presenceTitle')}</AppText>
+        <Points onDark items={(['one', 'two', 'three'] as const).map((key) => t(`missionScreen.presence.${key}`))} />
       </View>
 
-      <View style={styles.section}>
-        <SectionHeader
-          title={t('missionScreen.presenceTitle')}
-          subtitle={t('missionScreen.presenceSubtitle')}
-          icon="earth"
-        />
-        <SurfaceCard>
-          {presence.map((item) => (
-            <View key={item} style={styles.listRow}>
-              <Icon name="map-marker-radius-outline" size={18} color={colors.gold.dark} />
-              <Text style={styles.listText}>{item}</Text>
-            </View>
-          ))}
-        </SurfaceCard>
-      </View>
+      <Section title={t('missionScreen.initiativesTitle')}>
+        <View style={styles.pad}>
+          {work.map(({ key, photo }, i) => <LinkRow key={key} photo={photo} title={t(`missionScreen.initiatives.${key}`)} last={i === work.length - 1} />)}
+        </View>
+      </Section>
 
-      <View style={{ height: spacing.xxl }} />
-    </ScrollView>
+      <Shelf kind="Videos" />
+
+      <View style={styles.tiles}>
+        <PhotoTile style={styles.flex} ratio={0.88} photo={photos.planting} title={t('home.quickLinksItems.volunteer')} detail={t('appDrawer.details.volunteer')} onPress={() => navigation.navigate('VolunteerForm')} />
+        <PhotoTile style={styles.flex} ratio={0.88} photo={photos.aarti} title={t('tabs.donate')} detail={t('home.donationSpotlight')} onPress={() => navigation.navigate('Main', { screen: 'Donate' })} />
+      </View>
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  section: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-  },
-  featureCard: {
-    flexDirection: 'row',
-    marginBottom: spacing.md,
-  },
-  featureIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: colors.background.cream,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  featureCopy: {
-    flex: 1,
-  },
-  featureTitle: {
-    ...typography.title,
-    color: colors.primary.maroon,
-    marginBottom: spacing.xs,
-  },
-  featureText: {
-    ...typography.body,
-    color: colors.text.secondary,
-  },
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  listText: {
-    ...typography.body,
-    color: colors.text.secondary,
-    flex: 1,
-  },
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  pad: { paddingHorizontal: 20 },
+  stories: { gap: 34 },
+  left: { marginLeft: 20, marginRight: 52 },
+  right: { marginLeft: 52, marginRight: 20 },
+  band: { marginTop: 40, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 14, gap: 8 },
+  tiles: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 32 },
 });

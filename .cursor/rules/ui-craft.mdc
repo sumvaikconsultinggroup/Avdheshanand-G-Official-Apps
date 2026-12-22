@@ -1,0 +1,19 @@
+---
+description: UI craft for visual prompts. Use UI/UX Pro Max and the other design skills before changing how a screen looks.
+alwaysApply: true
+---
+
+# UI craft
+
+Apply this only when the prompt is about UI, layout, visual design, motion, or a mock. Skip it for backend, API, and database work. Do not use Sleek.
+
+Before any visual change:
+
+1. Read `.agents/skills/ui-ux-pro-max/SKILL.md` and run its search from that folder. For a new screen or a restyle, run `python scripts/search.py` with `--design-system`. For a bug in one component, search one `--domain`. This app is React Native, so add `--stack react-native` when the search is about implementation.
+2. Read `.agents/skills/emil-design-eng/SKILL.md` for press states, motion, and the small details. Do not animate everything.
+3. For a review of an existing screen, also follow the Vercel web design guidelines skill.
+4. Impeccable still applies to design quality. Do not start a new visual world unless the user asks for a redesign.
+
+Keep the devotee app luxury minimal and religious. Brand red is `#9D1F1C`. Use gold sparingly. No glassmorphism. Do not invent a portrait of Swami ji. Use real copy and real API content.
+
+Show the change in the running app. Do not add a paid design service.

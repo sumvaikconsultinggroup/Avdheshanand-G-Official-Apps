@@ -7,13 +7,13 @@ import {
   getSunLongitude,
   getSunSiderealLongitude,
 } from '@/lib/panchang/astronomy';
-import { calculateAyana, calculateHinduMonth, calculateKarana, calculateNakshatra, calculateRitu, calculateShakaSamvat, calculateTithi, calculateVikramSamvat, calculateYoga } from '@/lib/panchang/calculator';
+import { calculateAyana, calculateKarana, calculateNakshatra, calculateRitu, calculateShakaSamvat, calculateTithi, calculateVikramSamvat, calculateYoga, getLunation } from '@/lib/panchang/calculator';
 import {
-  getMoonRashi, getSunRashi, getCurrentHora, getDishaShool,
+  getMoonRashi, getSunRashi, calculateHoras, getDishaShool,
   calculateDurMuhurta, calculateVarjyam, getSamvatName,
   getAuspiciousActivities, calculateDayQuality,
 } from '@/lib/panchang/enhancedCalculator';
-import { findFestivals } from '@/lib/panchang/festivals';
+import { ekadashiAmong, findFestivals, namedFestivals } from '@/lib/panchang/festivals';
 import {
   calculateAbhijitMuhurta,
   calculateBrahmaMuhurta,
@@ -25,12 +25,14 @@ import {
   getMoonTimes,
   getSunTimes,
 } from '@/lib/panchang/muhurta';
-import { EKADASHI_NAMES } from '@/lib/panchang/types';
 
-// Bumped to v2 when the five core elements were anchored to sunrise (instead of
-// the request instant). The version is part of the cache key, so bumping it
-// invalidates stale cached panchang computed by the previous method.
-export const PANCHANG_ENGINE_VERSION = 'sidereal-lahiri-v2';
+// The version is part of the cache key, so bumping it invalidates stale cached
+// panchang computed by the previous method.
+// v2: the five core elements were anchored to sunrise, not the request instant.
+// v3: the night choghadiya got its own table instead of a rotated day.
+// v4: real lunar months with leap months, and each festival's own time of day.
+// v5: the day's 24 horas, instead of the one running when the day was saved.
+export const PANCHANG_ENGINE_VERSION = 'sidereal-lahiri-v5';
 
 interface CityEntry {
   name: string;
@@ -95,6 +97,14 @@ function zonedDateToUtc(
   return new Date(adjusted);
 }
 
+export function zonedDayRange(date: Date, timezone: string): { start: Date; end: Date; dateKey: string } {
+  const dateKey = formatDateKey(date, timezone);
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const start = zonedDateToUtc(year, month, day, 0, 0, 0, timezone);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start, end, dateKey };
+}
+
 export function formatDateKey(date: Date, timezone: string): string {
   const parts = timeZoneParts(date, timezone);
   return `${parts.year}-${parts.month}-${parts.day}`;
@@ -131,6 +141,48 @@ export function buildObservationDate(dateStr: string | null, timezone: string): 
   return zonedDateToUtc(year, month, day, 6, 0, 0, timezone);
 }
 
+export interface UpcomingFestival {
+  name: string;
+  nameHindi: string;
+  date: string; // YYYY-MM-DD
+  description: string;
+}
+
+/** The next festivals at a place, today's included, without the ones that come every month. */
+export function getUpcomingFestivals(
+  from: Date,
+  { lat, lng, timezone }: { lat: number; lng: number; timezone: string },
+  count: number
+): UpcomingFestival[] {
+  const [year, month, day] = formatDateKey(from, timezone).split('-').map(Number);
+  const results: UpcomingFestival[] = [];
+  for (let offset = 0; offset < 400 && results.length < count; offset += 1) {
+    const calendarDate = new Date(year, month - 1, day + offset, 12);
+    const [y, m, d] = [calendarDate.getFullYear(), calendarDate.getMonth() + 1, calendarDate.getDate()];
+    const noon = zonedDateToUtc(y, m, d, 12, 0, 0, timezone);
+    const date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    for (const festival of namedFestivals(findFestivals(calendarDate, noon, { lat, lng }))) {
+      results.push({ ...festival, date });
+    }
+  }
+  return results.slice(0, count);
+}
+
+/** The hora running at a moment. Work it out per request: it changes about every hour, so it must not be saved with the day. */
+export function getHoraAt(moment: Date, { lat, lng, timezone }: { lat: number; lng: number; timezone: string }) {
+  const [year, month, day] = formatDateKey(moment, timezone).split('-').map(Number);
+  const sunOn = (d: number) => getSunTimes(zonedDateToUtc(year, month, d, 12, 0, 0, timezone), lat, lng);
+  // Until sunrise the running night, and its planets, belong to the day before.
+  const from = moment < sunOn(day).sunrise ? day - 1 : day;
+  const weekday = new Date(Date.UTC(year, month - 1, from)).getUTCDay();
+  const horas = calculateHoras(sunOn(from).sunrise, sunOn(from).sunset, sunOn(from + 1).sunrise, weekday);
+  const all = [...horas.day, ...horas.night];
+  const index = all.findIndex((hora) => moment < new Date(hora.end));
+  if (index < 0) return null;
+  const { planet, planetHindi, nature, suitableFor } = all[index];
+  return { planet, planetHindi, number: index + 1, isDay: index < 12, nature, suitableFor };
+}
+
 export function buildPanchangData({
   date,
   lat,
@@ -138,16 +190,23 @@ export function buildPanchangData({
   cityName,
   timezone,
 }: BuildPanchangArgs) {
-  const dateKey = formatDateKey(date, timezone);
-  const sunTimes = getSunTimes(date, lat, lng);
-  const moonTimes = getMoonTimes(date, lat, lng);
+  // The day is the one on the calendar at the place, whatever clock the server
+  // runs on: at 4:30 AM in India a UTC server is still on the day before.
+  const { start: dayStart, dateKey } = zonedDayRange(date, timezone);
+  const [year, month, day] = dateKey.split('-').map(Number);
+  const localNoon = zonedDateToUtc(year, month, day, 12, 0, 0, timezone);
+  // Only for reading the weekday, day, month and year. Not a real instant.
+  const calendarDate = new Date(year, month - 1, day, 12);
+
+  const sunTimes = getSunTimes(localNoon, lat, lng);
+  const moonTimes = getMoonTimes(dayStart, lat, lng);
 
   // Traditional Panchang reports the element prevailing at sunrise. Anchor the
   // five core elements to the day's sunrise (not the request instant) so the
   // result is stable throughout the day and matches standard panchang sources.
   const sunrise = sunTimes.sunrise;
   const observance =
-    sunrise instanceof Date && !Number.isNaN(sunrise.getTime()) ? sunrise : date;
+    sunrise instanceof Date && !Number.isNaN(sunrise.getTime()) ? sunrise : localNoon;
 
   const ayanamshaDegrees = getLahiriAyanamsha(observance);
   const tropicalSunLongitude = getSunLongitude(observance);
@@ -155,7 +214,7 @@ export function buildPanchangData({
   const siderealSunLongitude = getSunSiderealLongitude(observance);
   const siderealMoonLongitude = getMoonSiderealLongitude(observance);
   const nextDaySunrise = getSunTimes(
-    new Date(date.getTime() + 24 * 60 * 60 * 1000),
+    new Date(localNoon.getTime() + 24 * 60 * 60 * 1000),
     lat,
     lng
   ).sunrise;
@@ -164,12 +223,13 @@ export function buildPanchangData({
   const nakshatra = calculateNakshatra(observance);
   const yoga = calculateYoga(observance);
   const karana = calculateKarana(tithi.number);
-  const hinduMonth = calculateHinduMonth(observance);
+  const lunation = getLunation(observance);
+  const hinduMonth = lunation.name;
   const angleWithinTithi = getMoonSunAngle(observance) % 12;
   const currentKaranaHalf: 'first' | 'second' = angleWithinTithi < 6 ? 'first' : 'second';
   const currentKaranaName = currentKaranaHalf === 'first' ? karana.first : karana.second;
 
-  const dayOfWeek = date.getDay();
+  const dayOfWeek = calendarDate.getDay();
   const rahuKaal = calculateRahuKaal(sunTimes.sunrise, sunTimes.sunset, dayOfWeek);
   const yamaghanda = calculateYamaghanda(sunTimes.sunrise, sunTimes.sunset, dayOfWeek);
   const gulikaKaal = calculateGulikaKaal(sunTimes.sunrise, sunTimes.sunset, dayOfWeek);
@@ -183,35 +243,30 @@ export function buildPanchangData({
     startIso: period.start,
     endIso: period.end,
   });
+  const withLocalTimes = <T extends { start: string; end: string }>(period: T) => ({ ...period, ...formatPeriod(period) });
 
-  const festivals = findFestivals(date, tithi, hinduMonth);
+  const festivals = findFestivals(calendarDate, localNoon, { lat, lng });
 
-  const isEkadashi = tithi.number === 11 || tithi.number === 26;
-  let ekadashi = undefined;
-  if (isEkadashi && EKADASHI_NAMES[hinduMonth]) {
-    const ekadashiData = EKADASHI_NAMES[hinduMonth];
-    const ekadashiName = tithi.paksha === 'Shukla' ? ekadashiData.shukla : ekadashiData.krishna;
-    ekadashi = {
-      name: ekadashiName,
-      significance: 'Fast dedicated to Lord Vishnu. Break fast the next morning after sunrise.',
-    };
-  }
+  const ekadashiName = ekadashiAmong(festivals);
+  const ekadashi = ekadashiName && {
+    name: ekadashiName,
+    significance: 'Fast dedicated to Lord Vishnu. Break fast the next morning after sunrise.',
+  };
 
   const vratDays: string[] = [];
-  if (isEkadashi) vratDays.push('Ekadashi Vrat');
-  if (tithi.number === 13) vratDays.push('Pradosh Vrat');
-  if (tithi.number === 4 && tithi.paksha === 'Krishna') vratDays.push('Sankashti Chaturthi');
-  if (tithi.number === 14 && tithi.paksha === 'Krishna') vratDays.push('Shivaratri');
+  if (ekadashiName) vratDays.push('Ekadashi Vrat');
+  if (festivals.some((name) => name.startsWith('Pradosh Vrat'))) vratDays.push('Pradosh Vrat');
+  if (festivals.includes('Sankashti Chaturthi')) vratDays.push('Sankashti Chaturthi');
+  if (festivals.includes('Monthly Shivaratri')) vratDays.push('Shivaratri');
 
-  // Enhanced calculations. Rashi is part of the day's panchang → anchor to
-  // sunrise; Hora is time-of-day specific → keep it at the request instant.
+  // Enhanced calculations. Rashi is part of the day's panchang → anchor to sunrise.
   const moonRashi = getMoonRashi(observance);
   const sunRashi = getSunRashi(observance);
-  const hora = getCurrentHora(date, sunTimes.sunrise, sunTimes.sunset, dayOfWeek);
+  const horas = calculateHoras(sunTimes.sunrise, sunTimes.sunset, nextDaySunrise, dayOfWeek);
   const dishaShool = getDishaShool(dayOfWeek);
   const durMuhurta = calculateDurMuhurta(sunTimes.sunrise, sunTimes.sunset, dayOfWeek);
   const varjyam = calculateVarjyam(nakshatra.number, nakshatra.startTime, nakshatra.endTime);
-  const vikramSamvat = calculateVikramSamvat(date);
+  const vikramSamvat = calculateVikramSamvat(calendarDate, lunation);
   const samvatName = getSamvatName(vikramSamvat);
   const dayQuality = calculateDayQuality(tithi.number, yoga.nature, nakshatra.number, dayOfWeek);
   const auspiciousActivities = getAuspiciousActivities(tithi.number, nakshatra.number, yoga.number, dayOfWeek);
@@ -254,8 +309,8 @@ export function buildPanchangData({
     // Rashi (NEW)
     moonRashi,
     sunRashi,
-    // Hora (NEW)
-    hora,
+    // Every hora of the day. The one running now is added per request.
+    horas: { day: horas.day.map(withLocalTimes), night: horas.night.map(withLocalTimes) },
     // Sun/Moon timings
     sunrise: formatTime24(sunTimes.sunrise, timezone),
     sunset: formatTime24(sunTimes.sunset, timezone),
@@ -292,34 +347,20 @@ export function buildPanchangData({
     },
     // Hindu calendar
     hinduMonth,
+    isLeapMonth: lunation.isLeap,
     paksha: tithi.paksha,
     vikramSamvat,
     samvatName, // NEW
     samvatYear: vikramSamvat,
-    shakaSamvat: calculateShakaSamvat(date),
+    shakaSamvat: calculateShakaSamvat(calendarDate, lunation),
     ritu: calculateRitu(hinduMonth),
     ayana: calculateAyana(observance),
     // Choghadiya
-    choghadiya: {
-      day: choghadiya.day.map((period) => ({
-        ...period,
-        start: formatTime24(new Date(period.start), timezone),
-        end: formatTime24(new Date(period.end), timezone),
-        startIso: period.start,
-        endIso: period.end,
-      })),
-      night: choghadiya.night.map((period) => ({
-        ...period,
-        start: formatTime24(new Date(period.start), timezone),
-        end: formatTime24(new Date(period.end), timezone),
-        startIso: period.start,
-        endIso: period.end,
-      })),
-    },
+    choghadiya: { day: choghadiya.day.map(withLocalTimes), night: choghadiya.night.map(withLocalTimes) },
     // Festivals & Vrat
     festivals,
     festival: festivals[0] || null,
-    ekadashi,
+    ekadashi: ekadashi || undefined,
     isPurnima: tithi.number === 15,
     isAmavasya: tithi.number === 30,
     vratDays,
@@ -343,7 +384,7 @@ export function buildPanchangData({
       observanceGrade: 'beta' as const,
       notes: [
         'Core Panchang zodiac fields use a sidereal correction instead of raw tropical longitudes.',
-        'Festival, vrat, and lunar month observance logic is still under active validation and should be verified for high-stakes ritual use.',
+        'Festivals follow the North Indian (Purnimanta, Smarta) rules. Some fall a day later in other traditions.',
       ],
     },
     timezone,

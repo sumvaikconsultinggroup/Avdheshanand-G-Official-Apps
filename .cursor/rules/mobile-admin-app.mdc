@@ -1,0 +1,41 @@
+---
+description: Admin app (staff) architecture, RBAC, and conventions
+globs: mobile/admin-app/**/*
+alwaysApply: false
+---
+
+# admin-app
+
+Expo 58 / RN 0.88. Entry: `App.tsx` → I18n → Auth → Permission → `AppNavigator` (+ push bootstrap).
+
+## Auth gate
+
+Unauthenticated → `AdminLogin` only. Authenticated → `AdminMain` tabs + stacked modules from More.
+
+## Tabs (permission-gated)
+
+Dashboard, Events, Donations, SmartNotes (if `canAccessModule`), More (always).
+More → Schedule, Appointments, Articles, Videos, Podcasts, Books, Rooms, Users, Volunteers, Messages, Broadcaster, Mantra Diksha, Seva Board, Team.
+
+## RBAC (`PermissionContext`)
+
+Roles: `superadmin > admin > editor > moderator > viewer`.
+Actions: view/create/edit/delete/export/approve.
+Load effective perms from `GET /admin/me` (may refresh JWT). Templates must stay aligned with `dashboard-next/src/lib/permissions.ts`.
+UI gates with `can` / `canAccessModule`; server still enforces — never trust client alone.
+
+## Key folders
+
+- Screens: dashboard, events, donations, schedule (+ AppointmentInbox), content, books, rooms, users, volunteers, messages, notifications, diksha, seva, notes, team, more, auth
+- `UsersScreen` = public devotee accounts (`GET /users`); admin staff = `TeamManagementScreen` (superadmin)
+- `src/services/api.ts` — primary; `apiClient.ts` unused — do not extend it
+- Helpers: `imageUpload`, `email`, `export`, `notifications`
+- i18n: `I18nProvider` hard-locks **en** at runtime (other langs exist unused)
+
+## Modules without mobile screens (web dashboard only)
+
+`glimpse`, `imagelibrary`, `printMedia`, `dailySchedule`, `livestream`, `tvSchedule`, `dailyVichar`, `chatbot`, `website`, `services`
+
+## Conventions
+
+Use `AdminHero`, `AdminSurface`, `AdminMetricCard`, `AdminPill`, `PermissionGate`. FormData for media CRUD. Admin push channels: `admin_tasks`, `admin_general`. `TeamStack` has no deep-link path.

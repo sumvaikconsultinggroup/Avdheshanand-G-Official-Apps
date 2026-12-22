@@ -1,137 +1,65 @@
-/**
- * ErrorBoundary for React Native
- * Catches JavaScript errors in component tree and displays fallback UI.
- */
-
-import React, { Component, ReactNode, ErrorInfo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import { colors, spacing, borderRadius } from '../../theme';
+import React, { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { StatusBar } from 'expo-status-bar';
 import i18n from '../../i18n';
+import { photos } from './photos';
 
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
 }
-
 interface State {
-  hasError: boolean;
   error: Error | null;
-  errorInfo: ErrorInfo | null;
 }
 
+/** Shown when a page fails to draw. It uses no theme, fonts or shared pieces, since any of those may be what failed. */
 export class ErrorBoundary extends Component<Props, State> {
-  constructor(props: Props) {
-    super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
-  }
+  state: State = { error: null };
 
-  static getDerivedStateFromError(error: Error): Partial<State> {
-    return { hasError: true, error };
+  static getDerivedStateFromError(error: Error): State {
+    return { error };
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    this.setState({ errorInfo });
     this.props.onError?.(error, errorInfo);
-
-    // In production, send to error tracking service
     console.error('[ErrorBoundary] Caught error:', error, errorInfo);
   }
 
-  handleRetry = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null });
-  };
-
   render() {
-    if (this.state.hasError) {
-      if (this.props.fallback) return <>{this.props.fallback}</>;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    if (this.props.fallback) return <>{this.props.fallback}</>;
 
-      return (
-        <View style={styles.container}>
-          <View style={styles.card}>
-            <Text style={styles.icon}>⚠️</Text>
-            <Text style={styles.title}>{i18n.t('common.somethingWentWrong')}</Text>
-            <Text style={styles.message}>
-              {this.state.error?.message || i18n.t('common.unexpectedError')}
-            </Text>
-
-            <TouchableOpacity style={styles.retryButton} onPress={this.handleRetry}>
-              <Text style={styles.retryText}>{i18n.t('common.tryAgain')}</Text>
-            </TouchableOpacity>
-
-            {__DEV__ && this.state.errorInfo && (
-              <ScrollView style={styles.debugContainer}>
-                <Text style={styles.debugText}>
-                  {this.state.error?.stack?.slice(0, 500)}
-                </Text>
-              </ScrollView>
-            )}
-          </View>
+    return (
+      <View style={styles.page}>
+        <StatusBar style="light" />
+        <Image source={photos.lotusWater} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <View style={styles.shade} />
+        <View style={styles.words}>
+          <Text style={styles.title} accessibilityRole="header">{i18n.t('common.somethingWentWrong')}</Text>
+          <Text style={styles.text}>{i18n.t('common.unexpectedError')}</Text>
+          <Pressable style={styles.button} onPress={() => this.setState({ error: null })} accessibilityRole="button">
+            <Text style={styles.label}>{`${i18n.t('common.tryAgain')} `}</Text>
+          </Pressable>
+          {__DEV__ ? (
+            <ScrollView style={styles.trace}><Text style={styles.traceText}>{error.stack?.slice(0, 500) ?? error.message}</Text></ScrollView>
+          ) : null}
         </View>
-      );
-    }
-
-    return this.props.children;
+      </View>
+    );
   }
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background.parchment,
-    padding: spacing.lg,
-  },
-  card: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.lg,
-    padding: spacing.xl,
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 400,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  icon: { fontSize: 48, marginBottom: spacing.md },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-    marginBottom: spacing.sm,
-  },
-  message: {
-    fontSize: 14,
-    color: colors.text.secondary,
-    textAlign: 'center',
-    marginBottom: spacing.lg,
-    lineHeight: 20,
-  },
-  retryButton: {
-    backgroundColor: colors.primary.saffron,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm + 4,
-    borderRadius: borderRadius.md,
-  },
-  retryText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  debugContainer: {
-    marginTop: spacing.lg,
-    maxHeight: 200,
-    backgroundColor: '#f5f5f5',
-    borderRadius: borderRadius.sm,
-    padding: spacing.sm,
-    width: '100%',
-  },
-  debugText: {
-    fontSize: 10,
-    fontFamily: 'monospace',
-    color: '#666',
-  },
+  page: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#1E0806' },
+  shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(30,8,6,0.66)' },
+  words: { padding: 24, paddingBottom: 56, gap: 12 },
+  title: { fontSize: 28, fontWeight: '700', color: '#FFFFFF' },
+  text: { fontSize: 17, color: '#FBEDE4' },
+  button: { minHeight: 56, borderRadius: 28, marginTop: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  label: { fontSize: 17, fontWeight: '700', color: '#9D1F1C' },
+  trace: { maxHeight: 160, marginTop: 8 },
+  traceText: { fontSize: 11, color: '#FBEDE4' },
 });

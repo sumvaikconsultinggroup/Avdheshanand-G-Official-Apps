@@ -1,129 +1,68 @@
-import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { borderRadius, spacing, typography, type ColorPalette } from '../../theme';
-import { useTheme } from '../../context/ThemeContext';
-import { AppButton, ScreenHeader, SurfaceCard } from '../../components/common';
+import { LinkRow, PhotoPage, photos, PhotoTile, PlainButton, Section } from '../../components/common';
+import LanguageDrawer from '../../components/LanguageDrawer';
+import { useAppShell } from '../../context/AppShellContext';
+import { languageName } from '../../i18n/languages';
+import { TAB_BAR_CLEARANCE } from '../../theme';
+import { ActionButton } from '../explore/DetailScreen';
 
+/** The Profile tab for a guest: what an account is for, and everything that works without one. */
 export function ProfileLoginPrompt({ navigation }: any) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
-  const insets = useSafeAreaInsets();
-  const { t } = useTranslation();
+  const { openDrawer } = useAppShell();
+  const { t, i18n } = useTranslation();
+  const [languageVisible, setLanguageVisible] = useState(false);
 
-  const benefits = [
-    { icon: 'bookmark-check-outline' as const, label: t('profileLogin.benefits.savedTeachings') },
-    { icon: 'calendar-check-outline' as const, label: t('profileLogin.benefits.registerEvents') },
-    { icon: 'hand-heart-outline' as const, label: t('profileLogin.benefits.trackContributions') },
-    { icon: 'bell-ring-outline' as const, label: t('profileLogin.benefits.personalizedNotifications') },
+  const reasons = [
+    { photo: photos.satsang, title: t('profileLogin.benefits.registerEvents') },
+    { photo: photos.thali, title: t('profileLogin.benefits.trackContributions') },
+    { photo: photos.bell, title: t('profileLogin.benefits.personalizedNotifications') },
   ];
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <ScreenHeader
-          eyebrow={t('profile.title')}
-          title={t('profileLogin.title')}
-          subtitle={t('profileLogin.subtitle')}
-          icon="account-circle-outline"
-        />
+    <PhotoPage
+      title={t('profileLogin.title')}
+      lead={t('profileLogin.subtitle')}
+      photo={photos.lotusWater}
+      focus="bottom"
+      tall={0.8}
+      back={null}
+      action={{ icon: 'menu', label: t('appDrawer.openMenu'), onPress: openDrawer }}
+      clearance={TAB_BAR_CLEARANCE}
+    >
+      <View style={styles.actions}>
+        <ActionButton label={t('auth.signIn')} onPress={() => navigation.navigate('Login')} />
+        <PlainButton label={t('auth.createAccount')} onPress={() => navigation.navigate('Register')} style={styles.second} />
+      </View>
 
-        <View style={styles.section}>
-          <SurfaceCard style={styles.contentCard}>
-            {benefits.map((benefit) => (
-              <View key={benefit.label} style={styles.benefitRow}>
-                <View style={styles.iconWrap}>
-                  <Icon name={benefit.icon} size={18} color={colors.primary.saffron} />
-                </View>
-                <Text style={styles.benefitText}>{benefit.label}</Text>
-              </View>
-            ))}
-          </SurfaceCard>
-
-          <View style={styles.actions}>
-            <AppButton label={t('auth.signIn')} onPress={() => navigation.navigate('Login')} icon="login" />
-            <AppButton
-              label={t('auth.createAccount')}
-              onPress={() => navigation.navigate('Register')}
-              variant="secondary"
-              icon="account-plus"
-              style={styles.secondaryButton}
-            />
-          </View>
-        </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.quote}>{t('profileLogin.quote')}</Text>
-          <Text style={styles.quoteAuthor}>{t('profileLogin.quoteAuthor')}</Text>
-        </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reasons}>
+        {reasons.map((item) => <PhotoTile key={item.title} {...item} ratio={0.86} style={styles.reason} />)}
       </ScrollView>
-    </View>
+
+      <Section title={t('auth.browseWithoutSignIn')}>
+        <View style={styles.list}>
+          <LinkRow photo={photos.dawn} title={t('panchang.title')} detail={t('panchang.todaySubtitle')} onPress={() => navigation.navigate('Panchang')} />
+          <LinkRow photo={photos.himalaya} title={t('appDrawer.items.missionTeachings')} detail={t('home.pathways.missionSubtitle')} onPress={() => navigation.navigate('Mission')} />
+          <LinkRow photo={photos.harmonium} title={t('appDrawer.items.liveSatsang')} detail={t('live.upcomingStreams')} onPress={() => navigation.navigate('LiveStream')} last />
+        </View>
+      </Section>
+
+      <Section title={t('profile.settings')}>
+        <View style={styles.list}>
+          <LinkRow icon="translate" title={t('profile.language')} value={languageName(i18n.language || 'en')} onPress={() => setLanguageVisible(true)} />
+          <LinkRow icon="theme-light-dark" title={t('settings.theme.title')} detail={t('settings.theme.subtitle')} onPress={() => navigation.navigate('Settings')} last />
+        </View>
+      </Section>
+      <LanguageDrawer visible={languageVisible} onClose={() => setLanguageVisible(false)} />
+    </PhotoPage>
   );
 }
 
-const makeStyles = (colors: ColorPalette) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  scrollContent: {
-    paddingBottom: spacing.xxl,
-  },
-  section: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-  },
-  contentCard: {
-    gap: spacing.sm,
-  },
-  benefitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    backgroundColor: colors.background.cream,
-    borderRadius: borderRadius.md,
-  },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.background.warmWhite,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  benefitText: {
-    ...typography.body,
-    color: colors.text.primary,
-    flex: 1,
-  },
-  actions: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  secondaryButton: {
-    marginTop: spacing.xs,
-  },
-  footer: {
-    alignItems: 'center',
-    marginTop: spacing.xl,
-    paddingHorizontal: spacing.lg,
-  },
-  quote: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    fontStyle: 'italic',
-    textAlign: 'center',
-  },
-  quoteAuthor: {
-    ...typography.caption,
-    color: colors.gold.dark,
-    marginTop: spacing.xs,
-  },
+const styles = StyleSheet.create({
+  actions: { paddingHorizontal: 20 },
+  second: { marginTop: 12 },
+  reasons: { paddingHorizontal: 20, gap: 12, paddingTop: 28 },
+  reason: { width: 206 },
+  list: { paddingHorizontal: 20 },
 });

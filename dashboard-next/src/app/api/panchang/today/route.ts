@@ -2,16 +2,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import PanchangCache from '@/models/PanchangCache';
+import { festivalNameHindi } from '@/lib/panchang/festivals';
 import {
   PANCHANG_ENGINE_VERSION,
   buildObservationDate,
   buildPanchangData,
   formatDateKey,
+  getHoraAt,
   resolveTimezone,
 } from '@/lib/panchang/panchangService';
 
 let hasWarnedDbUnavailable = false;
 let hasWarnedCacheReadFailure = false;
+
+// Added on the way out: the Hindi name so days cached without it have it too,
+// and the hora because it belongs to this moment, not to the day.
+const forNow = <T extends { festival?: string | null }>(data: T, hora: ReturnType<typeof getHoraAt>) => ({
+  ...data,
+  festivalHindi: data.festival ? festivalNameHindi(data.festival) : null,
+  hora,
+});
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,6 +48,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    const hora = getHoraAt(date, { lat, lng, timezone });
     const dateKey = formatDateKey(date, timezone);
     const locationKey = `${lat.toFixed(4)}_${lng.toFixed(4)}_${PANCHANG_ENGINE_VERSION}`;
 
@@ -73,7 +84,7 @@ export async function GET(req: NextRequest) {
     if (cached) {
       return NextResponse.json({
         success: true,
-        data: cached.panchangData,
+        data: forNow(cached.panchangData as { festival?: string | null }, hora),
         cached: true,
       });
     }
@@ -101,7 +112,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: panchangData,
+      data: forNow(panchangData, hora),
       cached: false,
     });
   } catch (error) {

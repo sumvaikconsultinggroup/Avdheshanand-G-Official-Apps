@@ -188,7 +188,11 @@ export const YAMAGHANDA_ORDER: number[] = [5, 4, 3, 7, 2, 1, 6];
 // Gulika Kaal order by day of week
 export const GULIKA_KAAL_ORDER: number[] = [7, 6, 5, 4, 3, 2, 1];
 
-// Choghadiya names and natures for day periods by day of week
+// Choghadiya periods from sunrise to sunset, by day of week (0 = Sunday).
+// Both choghadiya tables match Drik Panchang and HinduTone:
+// https://www.drikpanchang.com/tutorials/muhurat/daily/choghadiya-muhurat.html
+// https://hindutone.com/astrology/choghadiya-muhurat-explained-how-to-read/
+// Check them with: node scripts/check-choghadiya.mjs
 export const CHOGHADIYA_DAY_ORDER: Record<number, string[]> = {
   0: ['Udveg', 'Char', 'Labh', 'Amrit', 'Kaal', 'Shubh', 'Rog', 'Udveg'],
   1: ['Amrit', 'Kaal', 'Shubh', 'Rog', 'Udveg', 'Char', 'Labh', 'Amrit'],
@@ -197,6 +201,19 @@ export const CHOGHADIYA_DAY_ORDER: Record<number, string[]> = {
   4: ['Shubh', 'Rog', 'Udveg', 'Char', 'Labh', 'Amrit', 'Kaal', 'Shubh'],
   5: ['Char', 'Labh', 'Amrit', 'Kaal', 'Shubh', 'Rog', 'Udveg', 'Char'],
   6: ['Kaal', 'Shubh', 'Rog', 'Udveg', 'Char', 'Labh', 'Amrit', 'Kaal'],
+};
+
+// Choghadiya periods from sunset to the next sunrise, by the day of week on
+// which the night begins. The night runs in its own sequence (Shubh, Amrit,
+// Char, Rog, Kaal, Labh, Udveg), so it cannot be derived by rotating the day.
+export const CHOGHADIYA_NIGHT_ORDER: Record<number, string[]> = {
+  0: ['Shubh', 'Amrit', 'Char', 'Rog', 'Kaal', 'Labh', 'Udveg', 'Shubh'],
+  1: ['Char', 'Rog', 'Kaal', 'Labh', 'Udveg', 'Shubh', 'Amrit', 'Char'],
+  2: ['Kaal', 'Labh', 'Udveg', 'Shubh', 'Amrit', 'Char', 'Rog', 'Kaal'],
+  3: ['Udveg', 'Shubh', 'Amrit', 'Char', 'Rog', 'Kaal', 'Labh', 'Udveg'],
+  4: ['Amrit', 'Char', 'Rog', 'Kaal', 'Labh', 'Udveg', 'Shubh', 'Amrit'],
+  5: ['Rog', 'Kaal', 'Labh', 'Udveg', 'Shubh', 'Amrit', 'Char', 'Rog'],
+  6: ['Labh', 'Udveg', 'Shubh', 'Amrit', 'Char', 'Rog', 'Kaal', 'Labh'],
 };
 
 // Choghadiya natures
@@ -208,20 +225,4 @@ export const CHOGHADIYA_NATURES: Record<string, 'shubh' | 'amrit' | 'labh' | 'ch
   Kaal: 'kaal',
   Shubh: 'shubh',
   Rog: 'rog',
-};
-
-// 24 Ekadashi names (Shukla + Krishna for 12 months)
-export const EKADASHI_NAMES: Record<string, { shukla: string; krishna: string }> = {
-  Chaitra: { shukla: 'Kamada Ekadashi', krishna: 'Papamochani Ekadashi' },
-  Vaishakha: { shukla: 'Mohini Ekadashi', krishna: 'Varuthini Ekadashi' },
-  Jyeshtha: { shukla: 'Nirjala Ekadashi', krishna: 'Apara Ekadashi' },
-  Ashadha: { shukla: 'Devshayani Ekadashi', krishna: 'Yogini Ekadashi' },
-  Shravana: { shukla: 'Putrada Ekadashi', krishna: 'Kamika Ekadashi' },
-  Bhadrapada: { shukla: 'Parivartini Ekadashi', krishna: 'Aja Ekadashi' },
-  Ashwin: { shukla: 'Papankusha Ekadashi', krishna: 'Indira Ekadashi' },
-  Kartik: { shukla: 'Devutthani Ekadashi', krishna: 'Rama Ekadashi' },
-  Margashirsha: { shukla: 'Mokshada Ekadashi', krishna: 'Utpanna Ekadashi' },
-  Pausha: { shukla: 'Putrada Ekadashi (Pausha)', krishna: 'Shattila Ekadashi' },
-  Magha: { shukla: 'Jaya Ekadashi', krishna: 'Vijaya Ekadashi' },
-  Phalguna: { shukla: 'Amalaki Ekadashi', krishna: 'Papmochani Ekadashi' },
 };

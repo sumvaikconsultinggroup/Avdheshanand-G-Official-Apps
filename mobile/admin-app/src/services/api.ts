@@ -116,7 +116,7 @@ async function probeBaseUrl(baseUrl: string): Promise<boolean> {
   }
 }
 
-async function resolveWorkingBaseUrl(): Promise<string> {
+export async function resolveAdminApiBaseUrl(): Promise<string> {
   if (cachedWorkingBaseUrl) return cachedWorkingBaseUrl;
 
   const candidates = getCandidateBaseUrls();
@@ -139,7 +139,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const baseUrl = await resolveWorkingBaseUrl();
+  const baseUrl = await resolveAdminApiBaseUrl();
   config.baseURL = `${baseUrl}/api`;
 
   const token = await SecureStore.getItemAsync('admin_auth_token');
