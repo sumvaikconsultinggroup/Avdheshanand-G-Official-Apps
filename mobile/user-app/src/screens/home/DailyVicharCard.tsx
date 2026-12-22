@@ -2,9 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText } from '../../components/common';
+import { AppText, feelTick, LiveIcon, PressScale } from '../../components/common';
 import { spacing } from '../../theme';
 import { localeFor, minutesNow, toMinutes, type Panchang, type Vichar } from './useHomeData';
 
@@ -67,6 +66,7 @@ export default function DailyVicharCard({ vichar, panchang, timezone, minHeight,
 
   const chooseLanguage = (next: boolean) => {
     if (next === hindi) return;
+    feelTick();
     Animated.timing(words, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => {
       setHindi(next);
       Animated.timing(words, { toValue: 1, duration: 240, useNativeDriver: true }).start();
@@ -140,15 +140,10 @@ export default function DailyVicharCard({ vichar, panchang, timezone, minHeight,
                 );
               })}
             </View>
-            <Pressable
-              onPress={share}
-              accessibilityRole="button"
-              android_ripple={{ color: 'rgba(255,255,255,0.2)', borderless: false }}
-              style={styles.share}
-            >
-              <Icon name="share-variant" size={18} color={WHITE} />
+            <PressScale onPress={share} innerStyle={styles.share}>
+              <LiveIcon name="share-variant" size={18} color={WHITE} />
               <AppText variant="label" color={WHITE}>{t('home.share')}</AppText>
-            </Pressable>
+            </PressScale>
           </View>
         ) : null}
       </View>

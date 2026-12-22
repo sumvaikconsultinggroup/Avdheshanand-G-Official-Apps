@@ -6,6 +6,7 @@ import { AppText, Section } from '../../components/common';
 import { localeFor, localized } from '../home/useHomeData';
 import { ActionButton, DetailScreen, Hero, Passage, shareText, useOpenLink, useRecord } from './DetailScreen';
 import { clock, LibraryRow, useTitle } from './LibraryCards';
+import { Shelf } from './Shelf';
 import type { LibraryItem } from './useLibrary';
 
 type Podcast = LibraryItem & { videoUrl?: string; date?: string };
@@ -37,13 +38,14 @@ export function PodcastDetailScreen() {
       title={name}
       onShare={() => shareText(name, podcast?.videoUrl)}
       hero={<Hero uri={podcast?.coverImage} onPlay={listen} playLabel={t('details.podcast.listenNow')} />}
-      footer={others.length > 0 ? (
-        <Section title={t('details.podcast.moreEpisodes')}>
+      footer={<>
+        {others.length > 0 ? <Section title={t('details.podcast.moreEpisodes')}>
           {others.map((item, i) => (
             <LibraryRow key={item._id} kind="Podcasts" item={item} first={i === 0} onPress={() => navigation.push('PodcastDetail', { podcastId: item._id })} />
           ))}
-        </Section>
-      ) : undefined}
+        </Section> : null}
+        <Shelf kind="Books" />
+      </>}
     >
       <View style={styles.block}>
         {meta ? <AppText tone="muted">{meta}</AppText> : null}

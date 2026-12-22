@@ -2,11 +2,12 @@ import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import Animated, { useReducedMotion, type CSSAnimationKeyframes } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { fonts, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
+import { EASE_OUT, feelTick, LiveIcon } from './motion';
 import { PressScale } from './PressScale';
 
 // The server's own rules, so a mistake shows before sending.
@@ -39,7 +40,7 @@ export function FullPage({ title, onClose, closeIcon = 'close', children }: {
             android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
             style={styles.close}
           >
-            <Icon name={closeIcon} size={24} color={colors.ink.accent} />
+            <LiveIcon name={closeIcon} size={24} color={colors.ink.accent} />
           </Pressable> : null}
           <AppText variant="title" accessibilityRole="header" style={[styles.flex, !onClose && styles.titleAlone]}>{title}</AppText>
         </View>
@@ -49,13 +50,16 @@ export function FullPage({ title, onClose, closeIcon = 'close', children }: {
   );
 }
 
+const NUDGE: CSSAnimationKeyframes = { '0%': { transform: [{ translateX: 0 }] }, '25%': { transform: [{ translateX: -6 }] }, '55%': { transform: [{ translateX: 5 }] }, '80%': { transform: [{ translateX: -2 }] }, '100%': { transform: [{ translateX: 0 }] } };
+
 export function FormProblem({ text }: { text: string }) {
   const { colors, styles } = useFormStyles();
+  const still = useReducedMotion();
   return (
-    <View accessibilityLiveRegion="polite" style={styles.problem}>
-      <Icon name="alert-circle-outline" size={20} color={colors.ink.accent} />
+    <Animated.View key={text} accessibilityLiveRegion="polite" style={[styles.problem, still ? null : { animationName: NUDGE, animationDuration: 360, animationTimingFunction: 'ease-out' }]}>
+      <LiveIcon name="alert-circle-outline" size={20} color={colors.ink.accent} />
       <AppText variant="title" tone="accent" style={styles.flex}>{text}</AppText>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -98,6 +102,7 @@ type FieldProps = { label: string; wrong?: boolean; /** What is wrong, in words,
 
 export function FormField({ label, wrong, error, ...props }: FieldProps) {
   const { colors, styles } = useFormStyles();
+  const [here, setHere] = useState(false);
   return (
     <FormGroup label={label} error={error}>
       <TextInput
@@ -106,7 +111,9 @@ export function FormField({ label, wrong, error, ...props }: FieldProps) {
         selectionColor={colors.ink.accent}
         textAlignVertical={props.multiline ? 'top' : undefined}
         {...props}
-        style={[styles.input, props.multiline && styles.multiline, props.editable === false && styles.locked, (wrong || !!error) && styles.wrong]}
+        onFocus={(e) => { setHere(true); props.onFocus?.(e); }}
+        onBlur={(e) => { setHere(false); props.onBlur?.(e); }}
+        style={[styles.input, here && styles.here, props.multiline && styles.multiline, props.editable === false && styles.locked, (wrong || !!error) && styles.wrong]}
       />
     </FormGroup>
   );
@@ -135,10 +142,22 @@ export function PasswordField({ label, error, ...props }: FieldProps) {
           accessibilityLabel={t(shown ? 'auth.hidePassword' : 'auth.showPassword')}
           style={styles.eye}
         >
-          <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.ink.muted} />
+          <LiveIcon active key={String(shown)} name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.ink.muted} />
         </Pressable>
       </View>
     </FormGroup>
+  );
+}
+
+/** Brand red that spreads under a choice as it is made. The button around it must clip to its own shape. */
+export function ChosenFill({ on }: { on: boolean }) {
+  const { colors } = useTheme();
+  const still = useReducedMotion();
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { borderRadius: 26, backgroundColor: colors.primary.brand, opacity: on ? 1 : 0, transform: [{ scaleX: on || still ? 1 : 0.6 }], transitionProperty: ['opacity', 'transform'], transitionDuration: 190, transitionTimingFunction: EASE_OUT }]}
+    />
   );
 }
 
@@ -152,11 +171,12 @@ export function Choices<T extends string>({ options, value, onChange }: { option
         return (
           <PressScale
             key={key}
-            onPress={() => onChange(key)}
+            onPress={() => { if (!selected) feelTick(); onChange(key); }}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            innerStyle={[styles.choice, { backgroundColor: selected ? colors.primary.brand : colors.surface.sunken }]}
+            innerStyle={[styles.choice, { backgroundColor: colors.surface.sunken }]}
           >
+            <ChosenFill on={selected} />
             {/* The trailing space is slack: without it Android can redraw a hugging label without its last word. */}
             <AppText variant="title" color={selected ? '#FFFFFF' : colors.ink.strong}>{`${options[key]} `}</AppText>
           </PressScale>
@@ -170,7 +190,7 @@ export function FormSwitch({ label, hint, value, onChange }: { label: string; hi
   const { colors, styles } = useFormStyles();
   return (
     <Pressable
-      onPress={() => onChange(!value)}
+      onPress={() => { feelTick(); onChange(!value); }}
       accessibilityRole="switch"
       accessibilityState={{ checked: value }}
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
@@ -204,13 +224,14 @@ const makeStyles = (colors: ColorPalette) =>
       minHeight: 52, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.ink.muted,
       backgroundColor: colors.surface.card, color: colors.ink.strong, fontFamily: fonts.sans, fontSize: 16,
     },
+    here: { borderColor: colors.ink.accent },
     multiline: { minHeight: 112 },
     secret: { paddingRight: 56 },
     eye: { position: 'absolute', right: 2, top: 2, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     locked: { backgroundColor: colors.surface.sunken, borderColor: colors.surface.sunken, color: colors.ink.muted },
     wrong: { borderColor: colors.ink.accent, borderWidth: 2 },
     choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    choice: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center', borderRadius: 24 },
+    choice: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center', borderRadius: 24, overflow: 'hidden' },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 56, marginTop: 22 },
     problem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 22 },
     submit: {

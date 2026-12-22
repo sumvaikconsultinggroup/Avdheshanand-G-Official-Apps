@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BlankRows, DateMark, LinkRow, PhotoPage, photos, Section } from '../../components/common';
+import { AppText, BlankRows, Breathe, DateMark, LinkRow, PhotoPage, photos, PhotoStory, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { ActionButton, useRecord } from '../explore/DetailScreen';
 import { Shelf } from '../explore/Shelf';
@@ -47,7 +47,7 @@ export default function LiveStreamScreen() {
       {live ? (
         <View style={styles.live}>
           <View style={[styles.badge, { backgroundColor: colors.primary.brand }]}>
-            <View style={styles.dot} />
+            <Breathe ms={1200} style={styles.dot} />
             <AppText variant="label" color="#FFFFFF">{`${t('live.liveBadge')} `}</AppText>
           </View>
           <WebView
@@ -84,6 +84,8 @@ export default function LiveStreamScreen() {
 
       <Shelf kind="Videos" />
 
+      <PhotoStory photo={photos.sitar} ratio={1.5} style={styles.story} title={t('onboarding.slides.wisdomTitle')} text={t('onboarding.slides.wisdomDescription')} />
+
       <Section title={t('onboarding.slides.scheduleEyebrow')}>
         <View style={styles.pad}>
           <LinkRow photo={photos.satsang} title={t('home.quickLinksItems.schedule')} detail={t('onboarding.slides.scheduleTitle')} onPress={() => navigation.navigate('Main', { screen: 'Schedule' })} />
@@ -95,6 +97,7 @@ export default function LiveStreamScreen() {
 }
 
 const styles = StyleSheet.create({
+  story: { marginTop: 36, paddingHorizontal: 20 },
   flex: { flex: 1, gap: 2 },
   pad: { paddingHorizontal: 20 },
   failed: { marginTop: 22 },

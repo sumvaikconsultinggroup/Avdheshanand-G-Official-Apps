@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer, DefaultTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useOnboarding } from '../context/OnboardingContext';
 import { AppShellProvider, useAppShell } from '../context/AppShellContext';
 import { useTheme } from '../context/ThemeContext';
+import { ChosenFill, feelTick, LiveIcon } from '../components/common';
 import PublicAppDrawer from '../components/PublicAppDrawer';
 
 // Auth screens
@@ -232,6 +233,7 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
               canPreventDefault: true,
             });
             if (!isFocused && !event.defaultPrevented) {
+              feelTick();
               navigation.navigate(route.name);
             }
           };
@@ -240,23 +242,23 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
           };
 
           return (
-            <TouchableOpacity
+            <Pressable
               key={route.key}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
               accessibilityLabel={options.tabBarAccessibilityLabel}
               onPress={onPress}
               onLongPress={onLongPress}
-              activeOpacity={0.8}
               style={pillStyles.item}
             >
-              <View style={[pillStyles.indicator, { backgroundColor: isFocused ? colors.primary.brand : colors.surface.card }]}>
+              <View style={pillStyles.indicator}>
+                <ChosenFill on={isFocused} />
                 {options.tabBarIcon?.({ focused: isFocused, color: isFocused ? '#FFFFFF' : tint, size: 22 })}
               </View>
               <Text numberOfLines={1} style={[pillStyles.label, { color: tint }]}>
                 {label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -297,6 +299,7 @@ const pillStyles = StyleSheet.create({
     width: 52,
     height: 30,
     borderRadius: 15,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -330,7 +333,7 @@ function MainTabs() {
           fontWeight: '600',
         },
         headerRight: () => <DrawerButton />,
-        tabBarIcon: ({ color, size }) => {
+        tabBarIcon: ({ color, size, focused }) => {
           let iconName: React.ComponentProps<typeof Icon>['name'];
           switch (route.name) {
             case 'Home':
@@ -351,7 +354,7 @@ function MainTabs() {
             default:
               iconName = 'circle';
           }
-          return <Icon name={iconName} size={size} color={color} />;
+          return <LiveIcon active={focused} name={iconName} size={size} color={color} />;
         },
       })}
     >

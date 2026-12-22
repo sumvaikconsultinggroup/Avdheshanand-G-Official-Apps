@@ -2,10 +2,9 @@ import React, { useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, Choices, FormField, FormGroup, FormProblem, FormSwitch, isEmail, PhotoPage, photos, PressScale, Section } from '../../components/common';
+import { AppText, Choices, ChosenFill, feelDone, feelTick, FormField, FormGroup, FormProblem, FormSwitch, isEmail, LeanIn, LiveIcon, PhotoPage, photos, PhotoStory, PressScale, Section, Steps } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../services/api';
 import { ActionButton } from './DetailScreen';
@@ -92,6 +91,7 @@ export function VolunteerScreen() {
         motivation: form.motivation.trim(),
         consent,
       });
+      feelDone();
       Alert.alert(t('volunteer.sentTitle'), t('volunteer.sentText'), [{ text: t('common.ok'), onPress: () => navigation.goBack() }]);
     } catch (error: any) {
       setProblem(error.response?.data?.message || t('volunteer.errors.send'));
@@ -119,16 +119,16 @@ export function VolunteerScreen() {
             return (
               <PressScale
                 key={key}
-                onPress={() => { setSkills((now) => toggle(now, sent)); clear('skills'); }}
+                onPress={() => { feelTick(); setSkills((now) => toggle(now, sent)); clear('skills'); }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: chosen }}
                 accessibilityLabel={label}
                 style={{ width: 148 * Math.min(fontScale, 1.5) }}
                 innerStyle={[styles.skillPhoto, { borderColor: chosen ? colors.primary.brand : colors.surface.line, backgroundColor: colors.primary.deepRed }]}
               >
-                <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+                <LeanIn><Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /></LeanIn>
                 <LinearGradient colors={['rgba(30,8,6,0)', 'rgba(30,8,6,0.88)']} locations={[0.25, 0.8]} style={StyleSheet.absoluteFill} />
-                {chosen ? <View style={[styles.tick, { backgroundColor: colors.primary.brand }]}><Icon name="check" size={20} color="#FFFFFF" /></View> : null}
+                {chosen ? <View style={[styles.tick, { backgroundColor: colors.primary.brand }]}><LiveIcon active name="check" size={20} color="#FFFFFF" /></View> : null}
                 <AppText variant="title" color="#FFFFFF">{label}</AppText>
               </PressScale>
             );
@@ -143,13 +143,14 @@ export function VolunteerScreen() {
                 return (
                   <PressScale
                     key={key}
-                    onPress={() => { setTimes((now) => toggle(now, sent)); clear('availability'); }}
+                    onPress={() => { feelTick(); setTimes((now) => toggle(now, sent)); clear('availability'); }}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: chosen }}
                     accessibilityLabel={t(`volunteer.times.${key}`)}
-                    innerStyle={[styles.time, { backgroundColor: chosen ? colors.primary.brand : colors.surface.sunken }]}
+                    innerStyle={[styles.time, { backgroundColor: colors.surface.sunken, overflow: 'hidden' }]}
                   >
-                    <Icon name={chosen ? 'check' : 'plus'} size={18} color={chosen ? '#FFFFFF' : colors.ink.muted} />
+                    <ChosenFill on={chosen} />
+                    <LiveIcon active={chosen} name={chosen ? 'check' : 'plus'} size={18} color={chosen ? '#FFFFFF' : colors.ink.muted} />
                     <AppText variant="title" color={chosen ? '#FFFFFF' : colors.ink.strong}>{`${t(`volunteer.times.${key}`)} `}</AppText>
                   </PressScale>
                 );
@@ -179,12 +180,21 @@ export function VolunteerScreen() {
           <ActionButton label={t('volunteer.send')} icon="hand-heart" onPress={send} busy={sending} />
         </View>
       </Section>
+
+      <PhotoStory photo={photos.serving} ratio={1.5} title={t('more.after.title')} style={styles.after} />
+      <Steps
+        items={[
+          { icon: 'email-open-outline', title: t('more.after.officeTitle'), text: t('more.after.officeText') },
+          { icon: 'phone-outline', title: t('more.after.replyTitle'), text: t('more.after.replyText') },
+        ]}
+      />
     </PhotoPage>
   );
 }
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
+  after: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   hint: { paddingHorizontal: 20, marginTop: -8, marginBottom: 14 },
   skills: { paddingHorizontal: 20, gap: 12 },
   skillPhoto: { minHeight: 176, borderRadius: 20, borderWidth: 3, overflow: 'hidden', justifyContent: 'flex-end', padding: 12 },

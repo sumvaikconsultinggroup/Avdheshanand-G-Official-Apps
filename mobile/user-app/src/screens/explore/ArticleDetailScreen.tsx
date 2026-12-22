@@ -6,6 +6,7 @@ import { AppText, Section } from '../../components/common';
 import { localeFor, localized } from '../home/useHomeData';
 import { ActionButton, DetailScreen, Hero, Passage, shareText, useOpenLink, useRecord } from './DetailScreen';
 import { LibraryRow, useTitle } from './LibraryCards';
+import { Shelf } from './Shelf';
 import type { LibraryItem } from './useLibrary';
 
 type Article = LibraryItem & { link?: string; readTime?: number };
@@ -35,13 +36,14 @@ export function ArticleDetailScreen() {
       title={name}
       onShare={() => shareText(name, t('details.article.shareMessage'), article?.link)}
       hero={<Hero uri={article?.coverImage} aspectRatio={1.6} />}
-      footer={others.length > 0 ? (
-        <Section title={t('details.article.moreArticles')}>
+      footer={<>
+        {others.length > 0 ? <Section title={t('details.article.moreArticles')}>
           {others.map((item, i) => (
             <LibraryRow key={item._id} kind="Articles" item={item} first={i === 0} onPress={() => navigation.push('ArticleDetail', { articleId: item._id })} />
           ))}
-        </Section>
-      ) : undefined}
+        </Section> : null}
+        <Shelf kind="Videos" />
+      </>}
     >
       {date ? <AppText tone="muted" style={styles.date}>{date}</AppText> : null}
       {text ? <Passage text={text} /> : null}

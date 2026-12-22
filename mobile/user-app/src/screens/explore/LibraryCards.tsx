@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, PressScale } from '../../components/common';
+import { AppText, LeanIn, PressScale } from '../../components/common';
 import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { localeFor, localized, sized } from '../home/useHomeData';
@@ -52,7 +52,7 @@ function Cover({ kind, uri, width, style, children }: {
   return (
     <View style={[styles.cover, style]}>
       <Icon name={ICONS[kind]} size={26} color={colors.ink.muted} />
-      {uri ? <Image source={{ uri: sized(uri, width) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} /> : null}
+      {uri ? <LeanIn><Image source={{ uri: sized(uri, width) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} /></LeanIn> : null}
       {children}
     </View>
   );

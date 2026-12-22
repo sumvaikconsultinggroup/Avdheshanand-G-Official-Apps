@@ -7,7 +7,7 @@ import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, PressScale, Section } from '../../components/common';
+import { AppText, Breathe, ChosenFill, feelTick, LiveIcon, photos, PhotoStory, PressScale, Section, useWatch, WatchProvider } from '../../components/common';
 import { fonts, TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { useAppShell } from '../../context/AppShellContext';
@@ -38,6 +38,7 @@ export function ExploreScreen() {
   const [query, setQuery] = useState('');
   const searching = query.trim().length > 0;
 
+  const watch = useWatch();
   const list = useRef<FlatList<Row>>(null);
   const chips = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const chipX = useRef<Partial<Record<Filter, number>>>({});
@@ -60,6 +61,7 @@ export function ExploreScreen() {
     }
   };
   const choose = (next: Filter) => {
+    if (next !== filter) feelTick();
     setFilter(next);
     // Photos carry no words, so there is nothing for a search to match.
     if (next === 'Gallery') setQuery('');
@@ -112,9 +114,11 @@ export function ExploreScreen() {
   const placeholder = (key: string): Row => ({
     key,
     node: (
-      <View style={styles.placeholder} accessibilityLabel={t('common.loading')}>
-        <View style={styles.placeholderImage} />
-        <View style={styles.placeholderLine} />
+      <View accessibilityLabel={t('common.loading')}>
+        <Breathe style={styles.placeholder}>
+          <View style={styles.placeholderImage} />
+          <View style={styles.placeholderLine} />
+        </Breathe>
       </View>
     ),
   });
@@ -217,7 +221,11 @@ export function ExploreScreen() {
     // Paint top down: a section never appears above one already on screen and shifts it.
     const waiting = KINDS.findIndex((kind) => library[kind] === undefined);
     const ready = waiting < 0 ? KINDS : KINDS.slice(0, waiting);
-    return [...ready.flatMap((kind) => sections[kind]), ...(waiting < 0 ? [] : [placeholder('more')])];
+    const close: Row = {
+      key: 'close',
+      node: <PhotoStory photo={photos.gita} ratio={1.5} style={styles.close} title={t('onboarding.slides.wisdomTitle')} text={t('onboarding.slides.wisdomDescription')} />,
+    };
+    return [...ready.flatMap((kind) => sections[kind]), waiting < 0 ? close : placeholder('more')];
   };
 
   const rows: Row[] = [
@@ -233,7 +241,7 @@ export function ExploreScreen() {
             android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
             style={styles.menu}
           >
-            <Icon name="menu" size={24} color={colors.ink.accent} />
+            <LiveIcon name="menu" size={24} color={colors.ink.accent} />
           </Pressable>
         </View>
       ),
@@ -276,9 +284,10 @@ export function ExploreScreen() {
                     onPress={() => choose(key)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected }}
-                    innerStyle={[styles.chip, { backgroundColor: selected ? colors.primary.brand : colors.surface.sunken }]}
+                    innerStyle={styles.chip}
                   >
-                    {key === 'All' ? null : <Icon name={ICONS[key]} size={18} color={selected ? '#FFFFFF' : colors.ink.accent} />}
+                    <ChosenFill on={selected} />
+                    {key === 'All' ? null : <LiveIcon active={selected} name={ICONS[key]} size={18} color={selected ? '#FFFFFF' : colors.ink.accent} />}
                     <AppText variant="title" color={selected ? '#FFFFFF' : colors.ink.strong}>{labels[key]}</AppText>
                   </PressScale>
                 </View>
@@ -296,6 +305,7 @@ export function ExploreScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
+      <WatchProvider watch={watch}>
       <FlatList
         ref={list}
         data={rows}
@@ -306,7 +316,8 @@ export function ExploreScreen() {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; }}
+        onScroll={(e) => { scrollY.current = e.nativeEvent.contentOffset.y; watch.look(); }}
+        onContentSizeChange={watch.look}
         scrollEventThrottle={16}
         contentContainerStyle={styles.content}
         refreshControl={
@@ -319,12 +330,14 @@ export function ExploreScreen() {
           />
         }
       />
+      </WatchProvider>
     </View>
   );
 }
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    close: { marginTop: 36, paddingHorizontal: 20 },
     screen: { flex: 1, backgroundColor: colors.surface.page },
     flex: { flex: 1 },
     content: { paddingBottom: TAB_BAR_CLEARANCE + 24 },
@@ -341,7 +354,7 @@ const makeStyles = (colors: ColorPalette) =>
     input: { flex: 1, minHeight: 48, paddingVertical: 0, paddingRight: 14, fontFamily: fonts.sans, fontSize: 16, color: colors.ink.strong },
     clear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     chips: { paddingHorizontal: 20, paddingTop: 10, gap: 8 },
-    chip: { minHeight: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 24 },
+    chip: { minHeight: 48, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 7, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surface.sunken },
     rail: { paddingHorizontal: 20, gap: 12 },
     underLead: { marginTop: 18 },
     firstSection: { marginTop: -18 },

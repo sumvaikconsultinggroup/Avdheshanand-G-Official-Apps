@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, RiseIn } from '../../components/common';
+import { AppText, LiveIcon, RiseIn } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { type ColorPalette } from '../../theme';
 import { ActionButton } from '../explore/DetailScreen';
@@ -37,7 +37,7 @@ export function PermissionPage({ photo, title, text, brings, allow, later, busy,
           {brings.map((item, i) => (
             <RiseIn key={item.text} delay={120 + i * 110}>
               <View style={styles.slip}>
-                <View style={styles.badge}><Icon name={item.icon} size={20} color="#FFFFFF" /></View>
+                <View style={styles.badge}><LiveIcon name={item.icon} size={20} color="#FFFFFF" /></View>
                 <AppText variant="title" style={styles.flex}>{item.text}</AppText>
               </View>
             </RiseIn>

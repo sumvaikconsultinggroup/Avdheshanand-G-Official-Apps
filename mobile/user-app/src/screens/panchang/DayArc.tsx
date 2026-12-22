@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { AppText } from '../../components/common';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { AppText, Breathe, LiveIcon, useSeen } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { toMinutes } from '../home/useHomeData';
 import { type Almanac, inPeriod, useAlmanacWords } from './almanac';
@@ -31,6 +31,20 @@ export function DayArc({ day, now }: { day: Almanac; now: number }) {
       return { share, abhijit: inPeriod(day.muhurta?.abhijitMuhurta, minute), rahu: inPeriod(day.muhurta?.rahuKaal, minute), past: minute < now };
     });
   }, [rise, set, day.muhurta, now]);
+
+  // The sun climbs from sunrise to where it stands, then keeps to the minute.
+  const still = useReducedMotion();
+  const { ref, onLayout, seen, wait } = useSeen();
+  const share = useSharedValue(0);
+  const target = rise !== null && set !== null && set > rise ? Math.min(1, Math.max(0, (now - rise) / (set - rise))) : 0;
+  useEffect(() => {
+    if (still) share.set(target);
+    else if (seen) share.set(withDelay(share.get() === 0 ? wait + 200 : 0, withTiming(target, { duration: 1500, easing: Easing.bezier(0.23, 1, 0.32, 1) })));
+  }, [seen, still, target, wait, share]);
+  const travel = useAnimatedStyle(() => {
+    const angle = Math.PI * (1 - share.get());
+    return { transform: [{ translateX: across / 2 + radius * Math.cos(angle) }, { translateY: radius + 16 - radius * Math.sin(angle) }] };
+  });
   if (beads.length === 0) return null;
 
   const up = now >= rise! && now <= set!;
@@ -39,7 +53,7 @@ export function DayArc({ day, now }: { day: Almanac; now: number }) {
 
   return (
     <View style={styles.wrap}>
-      <View style={{ width: across, height: radius + 34 }}>
+      <View ref={ref} onLayout={onLayout} collapsable={false} style={{ width: across, height: radius + 34 }}>
         {beads.map(({ share, abhijit, rahu, past }) => {
           const size = abhijit || rahu ? 11 : 6;
           const spot = place(share);
@@ -47,9 +61,12 @@ export function DayArc({ day, now }: { day: Almanac; now: number }) {
           return <View key={share} style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, left: spot.left - size / 2, top: spot.top - size / 2, backgroundColor: color }} />;
         })}
         {up ? (
-          <View style={[styles.sun, { left: place((now - rise!) / (set! - rise!)).left - 17, top: place((now - rise!) / (set! - rise!)).top - 17, borderColor: colors.surface.page }]}>
-            <Icon name="white-balance-sunny" size={20} color="#3A1210" />
-          </View>
+          <Animated.View style={[styles.sunSpot, travel]}>
+            <Breathe ms={3200} style={[styles.halo, { backgroundColor: `${colors.gold.main}40` }]} />
+            <View style={[styles.sun, { borderColor: colors.surface.page }]}>
+              <LiveIcon name="white-balance-sunny" size={20} color="#3A1210" />
+            </View>
+          </Animated.View>
         ) : null}
         <View style={styles.middle} accessible>
           {quality?.score ? <AppText variant="display" tone="accent" style={styles.score}>{`${quality.score}/10`}</AppText> : null}
@@ -85,7 +102,9 @@ export function DayArc({ day, now }: { day: Almanac; now: number }) {
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', marginTop: 26 },
   flex: { flex: 1 },
-  sun: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 3, backgroundColor: '#F2B632', alignItems: 'center', justifyContent: 'center' },
+  sunSpot: { position: 'absolute', left: -17, top: -17, width: 34, height: 34 },
+  halo: { position: 'absolute', left: -9, top: -9, width: 52, height: 52, borderRadius: 26 },
+  sun: { width: 34, height: 34, borderRadius: 17, borderWidth: 3, backgroundColor: '#F2B632', alignItems: 'center', justifyContent: 'center' },
   middle: { position: 'absolute', left: 50, right: 50, bottom: 0, alignItems: 'center' },
   score: { fontSize: 44, lineHeight: 50 },
   centered: { textAlign: 'center' },

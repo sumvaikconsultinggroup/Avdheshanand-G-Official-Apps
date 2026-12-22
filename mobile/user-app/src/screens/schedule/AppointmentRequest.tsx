@@ -1,8 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Keyboard, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, Choices, FormBody, FormField, FormGroup, FullPage, PressScale, isEmail, isPhone } from '../../components/common';
+import { AppText, Choices, FormBody, FormField, FormGroup, FullPage, PressScale, isEmail, isPhone, LiveIcon } from '../../components/common';
 import { type ColorPalette } from '../../theme';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -116,7 +115,7 @@ export function AppointmentRequest({ entry, onClose, onSent }: Props) {
                   accessibilityState={{ selected, disabled: option.isBlocked }}
                   innerStyle={[styles.slot, selected && { borderColor: colors.ink.accent }]}
                 >
-                  <Icon name={selected ? 'radiobox-marked' : 'radiobox-blank'} size={22} color={option.isBlocked ? colors.surface.line : colors.ink.accent} />
+                  <LiveIcon active={selected} name={selected ? 'radiobox-marked' : 'radiobox-blank'} size={22} color={option.isBlocked ? colors.surface.line : colors.ink.accent} />
                   <AppText variant="title" tone={option.isBlocked ? 'muted' : 'strong'} style={styles.flex}>{dateLabel(option, lang)}</AppText>
                   <AppText tone="muted">
                     {option.isBlocked ? t('schedule.full') : t('schedule.openCount', { count: option.remainingCapacity ?? option.slotCapacity ?? visit.maxPeople ?? 0 })}

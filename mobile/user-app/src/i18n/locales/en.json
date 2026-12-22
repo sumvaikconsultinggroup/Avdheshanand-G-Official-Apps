@@ -1045,5 +1045,54 @@
       "check": "Please check the marked fields above.",
       "send": "Your registration could not be sent. Please try again."
     }
+  },
+  "more": {
+    "guide": {
+      "title": "How to read the Panchang",
+      "tithi": "The lunar day. It follows the moon, so it can begin or end at any hour.",
+      "nakshatra": "The group of stars the moon is passing through.",
+      "abhijit": "The middle of the day, held to be a good time to begin something.",
+      "rahu": "About an hour and a half each day when many people avoid starting new work.",
+      "choghadiya": "The day and the night, each in eight parts: good, neutral or best avoided.",
+      "hora": "The day and night in twenty-four parts, each under one planet."
+    },
+    "moon": {
+      "title": "The moon's month",
+      "text": "From new moon to full moon is Shukla Paksha, the bright half. From full moon back to new moon is Krishna Paksha, the dark half."
+    },
+    "brahma": "The quiet time before dawn. It begins about an hour and a half before sunrise.",
+    "visit": {
+      "title": "How to request a meeting",
+      "pickTitle": "Choose a date",
+      "pickText": "Look for a visit that still has places.",
+      "sendTitle": "Send your request",
+      "sendText": "Say why you wish to meet and which time suits you.",
+      "waitTitle": "Wait for the answer",
+      "waitText": "The Ashram office looks at it. You can follow it under “{{place}}” in Profile."
+    },
+    "give": {
+      "title": "How giving works",
+      "chooseTitle": "Choose a seva and an amount",
+      "payTitle": "Pay on the secure page",
+      "keepTitle": "Keep your receipt",
+      "keepText": "You will find it under “{{place}}” in Profile."
+    },
+    "stay": {
+      "title": "Planning your stay",
+      "replyTitle": "Wait for the reply",
+      "replyText": "A stay is fixed only when the Ashram office agrees to it."
+    },
+    "after": {
+      "title": "What happens next",
+      "officeTitle": "The Ashram office receives it",
+      "officeText": "Your words reach the people who look after this.",
+      "replyTitle": "They contact you",
+      "replyText": "They use the details you give here, so please check them once."
+    },
+    "size": {
+      "title": "Larger words",
+      "text": "The app follows the text size set on your phone.",
+      "button": "Open display settings"
+    }
   }
 }

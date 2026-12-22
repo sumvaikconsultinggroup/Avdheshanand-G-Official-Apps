@@ -6,7 +6,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, PressScale } from '../../components/common';
+import { AppText, Breathe, LeanIn, LiveIcon, PressScale, RiseIn, useWatch, WatchProvider } from '../../components/common';
 import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../services/api';
@@ -102,6 +102,7 @@ export function DetailScreen<T>({
   const { t } = useTranslation();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const watch = useWatch();
 
   // The bar takes over the title once the large one has scrolled away.
   const titleBottom = useRef(Number.MAX_SAFE_INTEGER);
@@ -114,13 +115,13 @@ export function DetailScreen<T>({
   const body = () => {
     if (status === 'loading') {
       return (
-        <View accessibilityLabel={t('common.loading')}>
+        <View accessibilityLabel={t('common.loading')}><Breathe>
           <View style={styles.blankHero} />
           <View style={[styles.blankLine, { width: '78%', height: 26 }]} />
           <View style={[styles.blankLine, { width: '45%' }]} />
           <View style={[styles.blankLine, { width: '88%', marginTop: 30 }]} />
           <View style={[styles.blankLine, { width: '82%' }]} />
-        </View>
+        </Breathe></View>
       );
     }
     if (status !== 'ready') {
@@ -144,14 +145,15 @@ export function DetailScreen<T>({
           <View>
             {hero}
             <View onLayout={(e) => { titleBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }} style={styles.title}>
-              <AppText variant="heading" accessibilityRole="header">{title}</AppText>
+              <RiseIn><AppText variant="heading" accessibilityRole="header">{title}</AppText></RiseIn>
             </View>
             {children}
           </View>
         }
         ListFooterComponent={footer}
         showsVerticalScrollIndicator={false}
-        onScroll={(e) => setPassed(e.nativeEvent.contentOffset.y > titleBottom.current - 8)}
+        onScroll={(e) => { setPassed(e.nativeEvent.contentOffset.y > titleBottom.current - 8); watch.look(); }}
+        onContentSizeChange={watch.look}
         scrollEventThrottle={32}
         contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         refreshControl={onRefresh ? (
@@ -181,7 +183,7 @@ export function DetailScreen<T>({
         </Animated.View>
         {onShare && status === 'ready' ? <BarButton icon="share-variant" label={t('home.share')} onPress={onShare} /> : <View style={styles.barButton} />}
       </View>
-      {body()}
+      <WatchProvider watch={watch}>{body()}</WatchProvider>
     </View>
   );
 }
@@ -189,15 +191,9 @@ export function DetailScreen<T>({
 function BarButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
-      style={base.barButton}
-    >
-      <Icon name={icon} size={24} color={colors.ink.accent} />
-    </Pressable>
+    <PressScale onPress={onPress} accessibilityLabel={label} innerStyle={base.barButton}>
+      <LiveIcon name={icon} size={24} color={colors.ink.accent} />
+    </PressScale>
   );
 }
 
@@ -206,8 +202,8 @@ export function ActionButton({ label, icon, onPress, busy }: { label: string; ic
   const { colors } = useTheme();
   return (
     <PressScale onPress={onPress} disabled={busy} accessibilityState={{ busy: !!busy }} accessibilityLabel={label} style={base.actionWrap} innerStyle={[base.action, { backgroundColor: colors.primary.brand }]}>
-      {busy ? <ActivityIndicator color="#FFFFFF" /> : icon ? <Icon name={icon} size={22} color="#FFFFFF" /> : null}
-      <AppText variant="title" color="#FFFFFF" style={base.actionLabel}>{label}</AppText>
+      {busy ? <ActivityIndicator color="#FFFFFF" /> : icon ? <LiveIcon name={icon} size={22} color="#FFFFFF" /> : null}
+      <AppText variant="title" color="#FFFFFF" style={base.actionLabel}>{`${label} `}</AppText>
     </PressScale>
   );
 }
@@ -218,10 +214,10 @@ export function Hero({ uri, onPlay, playLabel, aspectRatio = 16 / 9 }: { uri?: s
   if (!uri && !onPlay) return null;
   const picture = (
     <View style={[base.hero, { aspectRatio, backgroundColor: colors.surface.sunken }]}>
-      {uri ? <Image source={{ uri: sized(uri, 1000) }} placeholder={{ uri: sized(uri, 400) }} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} /> : null}
+      {uri ? <LeanIn><Image source={{ uri: sized(uri, 1000) }} placeholder={{ uri: sized(uri, 400) }} placeholderContentFit="cover" style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} /></LeanIn> : null}
       {onPlay ? (
         <View style={[base.play, { backgroundColor: colors.primary.brand }]}>
-          <Icon name="play" size={30} color="#FFFFFF" />
+          <LiveIcon name="play" size={30} color="#FFFFFF" />
         </View>
       ) : null}
     </View>

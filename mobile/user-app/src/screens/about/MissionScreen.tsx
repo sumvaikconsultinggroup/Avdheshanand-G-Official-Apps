@@ -49,7 +49,10 @@ export function MissionScreen() {
         </View>
       </Section>
 
+      <PhotoStory photo={photos.banyan} ratio={1.5} style={styles.story} title={t('home.teachings.threeTitle')} text={t('home.teachings.threeBody')} />
+
       <Shelf kind="Videos" />
+      <Shelf kind="Books" />
 
       <View style={styles.tiles}>
         <PhotoTile style={styles.flex} ratio={0.88} photo={photos.planting} title={t('home.quickLinksItems.volunteer')} detail={t('appDrawer.details.volunteer')} onPress={() => navigation.navigate('VolunteerForm')} />
@@ -60,6 +63,7 @@ export function MissionScreen() {
 }
 
 const styles = StyleSheet.create({
+  story: { marginTop: 36, paddingHorizontal: 20 },
   flex: { flex: 1 },
   pad: { paddingHorizontal: 20 },
   stories: { gap: 34 },

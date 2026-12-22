@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, Choices, FormSwitch, PhotoPage, photos, Section } from '../../components/common';
+import { AppText, Choices, FormSwitch, LiveIcon, PhotoPage, photos, PhotoStory, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { APP_LANGUAGES } from '../../i18n/languages';
 import { ensureBrahmaMuhurtaReminder, registerForPushNotifications, syncBrahmaMuhurtaReminder, syncPushTokenToServer } from '../../services/notifications';
@@ -90,7 +89,7 @@ export default function NotificationPreferencesScreen() {
       <View style={styles.pad}>
         {pushToken ? (
           <View style={styles.enabled}>
-            <Icon name="check-circle" size={24} color={colors.ink.accent} />
+            <LiveIcon name="check-circle" size={24} color={colors.ink.accent} />
             <AppText variant="title" style={styles.flex}>{t('panchangNotifications.enabledBadge')}</AppText>
           </View>
         ) : <ActionButton label={t('panchangNotifications.enableButton')} icon="bell-plus" onPress={handleEnableNotifications} busy={saving} />}
@@ -104,6 +103,8 @@ export default function NotificationPreferencesScreen() {
         </View>
       </Section>
 
+      <PhotoStory photo={photos.bellsDawn} ratio={1.5} style={styles.story} title={t('panchangNotifications.brahmaMuhurtaLabel')} text={t('more.brahma')} />
+
       <Section title={t('panchangNotifications.notificationLanguage')}>
         <View style={styles.pad}>
           <AppText tone="muted" style={styles.hint}>{t('panchangNotifications.notificationLanguageSubtitle')}</AppText>
@@ -116,6 +117,7 @@ export default function NotificationPreferencesScreen() {
 }
 
 const styles = StyleSheet.create({
+  story: { marginTop: 36, paddingHorizontal: 20 },
   flex: { flex: 1 },
   pad: { paddingHorizontal: 20 },
   enabled: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },

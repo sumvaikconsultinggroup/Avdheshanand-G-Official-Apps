@@ -5,9 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, PressScale } from '../../components/common';
+import { AppText, Breathe, LeanIn, LiveIcon, photos, PhotoStory, PressScale, Steps, useWatch, WatchProvider } from '../../components/common';
 import { TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
@@ -35,6 +34,7 @@ export function ScheduleScreen() {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
+  const watch = useWatch();
   const visits = useRecord<Visit[]>('/schedule');
   const events = useRecord<EventRecord[]>('/events');
   const [allPast, setAllPast] = useState(false);
@@ -82,9 +82,9 @@ export function ScheduleScreen() {
       return (
         <PressScale onPress={() => open(entry)} accessibilityLabel={`${entry.title}, ${dateLabel(entry, lang)}`} style={styles.inset}>
           <View style={styles.leadImage}>
-            <Icon name="calendar-star" size={36} color={colors.ink.muted} />
+            <LiveIcon name="calendar-star" size={36} color={colors.ink.muted} />
             {entry.event.eventImage ? (
-              <Image source={{ uri: sized(entry.event.eventImage, 1000) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} />
+              <LeanIn><Image source={{ uri: sized(entry.event.eventImage, 1000) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={250} accessible={false} /></LeanIn>
             ) : null}
           </View>
           <AppText variant="title" tone="accent" style={styles.leadDate}>{dateLabel(entry, lang)}</AppText>
@@ -147,7 +147,7 @@ export function ScheduleScreen() {
         {entry.event ? (
           entry.event.eventImage
             ? <Image source={{ uri: sized(entry.event.eventImage, 400) }} style={styles.thumb} contentFit="cover" transition={200} accessible={false} />
-            : <Icon name="chevron-right" size={24} color={colors.ink.accent} />
+            : <LiveIcon quiet name="chevron-right" size={24} color={colors.ink.accent} />
         ) : null}
       </>
     );
@@ -194,8 +194,10 @@ export function ScheduleScreen() {
         key: 'loading',
         node: (
           <View accessibilityLabel={t('common.loading')} style={styles.inset}>
-            <View style={[styles.blank, { height: 230, borderRadius: 20 }]} />
-            {[0, 1, 2].map((i) => <View key={i} style={[styles.blank, { height: 52, marginTop: 20 }]} />)}
+            <Breathe>
+              <View style={[styles.blank, { height: 230, borderRadius: 20 }]} />
+              {[0, 1, 2].map((i) => <View key={i} style={[styles.blank, { height: 52, marginTop: 20 }]} />)}
+            </Breathe>
           </View>
         ),
       }];
@@ -231,6 +233,22 @@ export function ScheduleScreen() {
             ...byMonth(allPast ? past : past.slice(0, PAST_PREVIEW), true),
           ]
         : []),
+      { key: 'route', node: <PhotoStory photo={photos.rishikesh} ratio={1.5} style={styles.story} title={t('onboarding.slides.scheduleTitle')} text={t('onboarding.slides.scheduleDescription')} /> },
+      {
+        key: 'how',
+        node: (
+          <View>
+            <PhotoStory photo={photos.seva} ratio={1.5} title={t('more.visit.title')} style={styles.meet} />
+            <Steps
+              items={[
+                { icon: 'calendar-search', title: t('more.visit.pickTitle'), text: t('more.visit.pickText') },
+                { icon: 'send', title: t('more.visit.sendTitle'), text: t('more.visit.sendText') },
+                { icon: 'email-check-outline', title: t('more.visit.waitTitle'), text: t('more.visit.waitText', { place: t('profile.menu.registrations.title') }) },
+              ]}
+            />
+          </View>
+        ),
+      },
     ];
   };
 
@@ -247,7 +265,7 @@ export function ScheduleScreen() {
             android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
             style={styles.menu}
           >
-            <Icon name="menu" size={24} color={colors.ink.accent} />
+            <LiveIcon name="menu" size={24} color={colors.ink.accent} />
           </Pressable>
         </View>
       ),
@@ -258,8 +276,12 @@ export function ScheduleScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
+      <WatchProvider watch={watch}>
       <FlatList
         data={rows}
+        onScroll={watch.look}
+        scrollEventThrottle={32}
+        onContentSizeChange={watch.look}
         keyExtractor={(row) => row.key}
         renderItem={({ item }) => item.node}
         showsVerticalScrollIndicator={false}
@@ -274,6 +296,7 @@ export function ScheduleScreen() {
           />
         }
       />
+      </WatchProvider>
       {requesting ? (
         <AppointmentRequest
           entry={requesting}
@@ -290,6 +313,8 @@ const PANEL_SOFT = '#FBE9DC';
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
+  meet: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
     screen: { flex: 1, backgroundColor: colors.surface.page },
     flex: { flex: 1 },
     centered: { textAlign: 'center' },

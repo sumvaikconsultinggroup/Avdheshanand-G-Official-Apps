@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, LinkRow, PhotoPage, photos, PhotoTile, PlainButton, PressScale, Section } from '../../components/common';
+import { AppText, LinkRow, PhotoPage, photos, PhotoStory, PhotoTile, PlainButton, PressScale, Section } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
@@ -92,6 +92,12 @@ export function ProfileScreen() {
         </View>
       </Section>
 
+      <PhotoStory photo={photos.diyaCircle} ratio={1.5} style={styles.story} title={t('appDrawer.items.chapters')} text={t('chapters.lead')} />
+      <View style={styles.list}>
+        <LinkRow icon="forum-outline" title={t('chapters.open')} onPress={() => navigation.navigate('Chapters')} />
+        <LinkRow icon="hand-heart-outline" title={t('home.quickLinksItems.volunteer')} detail={t('appDrawer.details.volunteer')} onPress={() => navigation.navigate('VolunteerForm')} last />
+      </View>
+
       <View style={styles.leave}>
         <PlainButton label={t('profile.logout')} icon="logout" onPress={confirmLogout} />
         <AppText variant="label" tone="muted" style={styles.version}>{`Swami Avdheshanand G  ${Constants.expoConfig?.version ?? ''}`}</AppText>
@@ -103,6 +109,7 @@ export function ProfileScreen() {
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
     flex: { flex: 1 },
     portraitSpot: { position: 'absolute', left: 20, bottom: 34 },
     portrait: {

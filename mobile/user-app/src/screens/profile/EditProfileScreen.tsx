@@ -2,10 +2,9 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, FormField, FormProblem, PhotoPage, photos, PlainButton, PressScale } from '../../components/common';
+import { AppText, FormField, FormProblem, PhotoPage, photos, PlainButton, PressScale, LiveIcon } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { type ColorPalette } from '../../theme';
@@ -69,7 +68,7 @@ export function EditProfileScreen() {
           ? <Image source={{ uri: avatarUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
           : <AppText variant="display" color="#FFFFFF">{Array.from(fullName.trim())[0]?.toUpperCase() ?? 'ॐ'}</AppText>}
       </View>
-      <View style={styles.camera}><Icon name="camera" size={18} color="#FFFFFF" /></View>
+      <View style={styles.camera}><LiveIcon name="camera" size={18} color="#FFFFFF" /></View>
     </PressScale>
   );
 

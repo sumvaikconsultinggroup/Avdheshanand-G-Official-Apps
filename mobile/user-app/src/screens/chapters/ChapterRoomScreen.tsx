@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import {
   RecordingPresets,
@@ -15,7 +14,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio';
 import { useTranslation } from 'react-i18next';
-import { AppText, FormProblem, photos, PressScale, RoundButton } from '../../components/common';
+import { AppText, FormProblem, photos, PressScale, RoundButton, LiveIcon } from '../../components/common';
 import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
@@ -47,13 +46,13 @@ function VoiceNote({ url, mine }: { url: string; mine: boolean }) {
     player.play();
   };
   return (
-    <Pressable onPress={press} accessibilityRole="button" accessibilityLabel={t(playing ? 'chapters.room.pauseVoice' : 'chapters.room.playVoice')} style={voice.row}>
-      <Icon name={playing ? 'pause-circle' : 'play-circle'} size={40} color={ink} />
+    <PressScale onPress={press} accessibilityLabel={t(playing ? 'chapters.room.pauseVoice' : 'chapters.room.playVoice')} innerStyle={voice.row}>
+      <LiveIcon quiet name={playing ? 'pause-circle' : 'play-circle'} size={40} color={ink} />
       <View style={voice.track}>
         <View style={[voice.line, { backgroundColor: ink, opacity: 0.3 }]} />
         <View style={[voice.line, { backgroundColor: ink, width: `${duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0}%` }]} />
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 const voice = StyleSheet.create({
@@ -269,9 +268,9 @@ export function ChapterRoomScreen() {
         />
         {notice ? <View style={styles.notice}><FormProblem text={notice} /></View> : null}
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          <Pressable style={styles.tool} onPress={pickImage} accessibilityRole="button" accessibilityLabel={t('chapters.room.sendPicture')}>
-            <Icon name="image-outline" size={26} color={colors.ink.accent} />
-          </Pressable>
+          <PressScale innerStyle={styles.tool} onPress={pickImage} accessibilityLabel={t('chapters.room.sendPicture')}>
+            <LiveIcon quiet name="image-outline" size={26} color={colors.ink.accent} />
+          </PressScale>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -290,7 +289,7 @@ export function ChapterRoomScreen() {
             accessibilityLabel={t(ready ? 'chapters.room.send' : recording ? 'chapters.room.stop' : 'chapters.room.record')}
             innerStyle={[styles.send, recording && styles.recording]}
           >
-            <Icon name={ready ? 'send' : recording ? 'stop' : 'microphone'} size={22} color="#FFFFFF" />
+            <LiveIcon quiet name={ready ? 'send' : recording ? 'stop' : 'microphone'} size={22} color="#FFFFFF" />
           </PressScale>
         </View>
       </KeyboardAvoidingView>

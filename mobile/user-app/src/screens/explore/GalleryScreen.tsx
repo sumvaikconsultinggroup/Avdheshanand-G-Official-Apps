@@ -1,13 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useRoute } from '@react-navigation/native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText } from '../../components/common';
+import { AppText, LiveIcon, PressScale } from '../../components/common';
 import { sized } from '../home/useHomeData';
 import { DetailScreen, useRecord } from './DetailScreen';
 import { PhotoGroup } from './LibraryCards';
@@ -74,17 +73,15 @@ function PhotoViewer({ photos, start, onClose }: { photos: LibraryItem[]; start:
   const arrow = (icon: 'chevron-left' | 'chevron-right', label: string, next: number) => {
     const disabled = next < 0 || next >= photos.length;
     return (
-      <Pressable
+      <PressScale
         onPress={() => go(next)}
         disabled={disabled}
-        accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled }}
-        android_ripple={{ color: 'rgba(255,255,255,0.25)', borderless: true, radius: 26 }}
-        style={[styles.control, disabled && styles.disabled]}
+        innerStyle={[styles.control, disabled && styles.disabled]}
       >
-        <Icon name={icon} size={34} color="#FFFFFF" />
-      </Pressable>
+        <LiveIcon quiet name={icon} size={34} color="#FFFFFF" />
+      </PressScale>
     );
   };
 
@@ -119,14 +116,14 @@ function PhotoViewer({ photos, start, onClose }: { photos: LibraryItem[]; start:
             </View>
           )}
         />
-        <Pressable
+        <PressScale
           onPress={onClose}
-          accessibilityRole="button"
           accessibilityLabel={t('details.gallery.close')}
-          style={[styles.control, styles.close, { top: insets.top + 6 }]}
+          style={[styles.close, { top: insets.top + 6 }]}
+          innerStyle={styles.control}
         >
-          <Icon name="close" size={26} color="#FFFFFF" />
-        </Pressable>
+          <LiveIcon quiet name="close" size={26} color="#FFFFFF" />
+        </PressScale>
         <View style={[styles.pager, { bottom: insets.bottom + 16 }]}>
           {arrow('chevron-left', t('details.gallery.previous'), index - 1)}
           <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${index + 1} / ${photos.length}`} style={styles.position}>

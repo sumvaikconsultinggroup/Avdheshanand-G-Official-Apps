@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, BlankRows, DateMark, FullPage, Moon, PhotoPage, photos, PressScale, RoundButton, Section } from '../../components/common';
+import { AppText, BlankRows, DateMark, FullPage, Moon, PhotoPage, photos, PhotoStory, PressScale, RisingMoon, RoundButton, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { getPanchangMonth, getPanchangToday } from '../../services/panchangApi';
 import { type ColorPalette } from '../../theme';
@@ -119,6 +119,15 @@ export default function PanchangCalendarScreen() {
         </Section>
       ) : null}
 
+      <PhotoStory photo={photos.moonClouds} ratio={1.5} style={styles.story} title={t('more.moon.title')} text={t('more.moon.text')} />
+      <View style={styles.halves}>
+        {[[1, 4, 8, 11, 15], [16, 19, 23, 26, 30]].map((half) => (
+          <View key={half[0]} style={styles.moons} accessible={false}>
+            {half.map((tithi) => <RisingMoon key={tithi} tithi={tithi} size={34} lit={colors.gold.main} dark={colors.surface.line} />)}
+          </View>
+        ))}
+      </View>
+
       {open && days[open] ? <DayPage date={open} first={days[open]} place={place} onClose={() => setOpen(null)} /> : null}
     </PhotoPage>
   );
@@ -173,6 +182,7 @@ function DayPage({ date, first, place, onClose }: { date: string; first: Almanac
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
     flex: { flex: 1 },
     centered: { textAlign: 'center' },
     steps: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, marginTop: -52 },
@@ -184,6 +194,8 @@ const makeStyles = (colors: ColorPalette) =>
     festive: { width: 6, height: 6, borderRadius: 3 },
     message: { paddingHorizontal: 20, paddingTop: 20 },
     list: { paddingHorizontal: 20 },
+    halves: { paddingHorizontal: 20, marginTop: 20, gap: 14 },
+    moons: { flexDirection: 'row', justifyContent: 'space-between' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 },
     sky: { alignItems: 'center', gap: 20, paddingTop: 36, paddingBottom: 32, paddingHorizontal: 20, backgroundColor: '#1B2036' },
     skyCopy: { gap: 4 },

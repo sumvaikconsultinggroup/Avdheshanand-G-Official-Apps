@@ -3,11 +3,8 @@ import { Alert, Modal, Platform, Pressable, StyleSheet, View } from 'react-nativ
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import {
-  AppText, Choices, FormBody, FormField, FormGroup, FullPage, PhotoPage, photos, PhotoStory, PlainButton, Points, PressScale, Section,
-} from '../../components/common';
+import { AppText, Choices, FormBody, FormField, FormGroup, FullPage, LiveIcon, PhotoPage, photos, PhotoStory, PlainButton, Points, PressScale, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../services/api';
 import { type ColorPalette } from '../../theme';
@@ -498,7 +495,7 @@ export function MantraDikshaScreen({ navigation }: any) {
           </View>
         ) : (
           <PressScale onPress={() => pickImage(field)} accessibilityLabel={`${label}. ${copy.pickImage}`} innerStyle={[styles.drop, errors[field] ? styles.dropWrong : null]}>
-            <Icon name="image-plus" size={28} color={colors.ink.accent} />
+            <LiveIcon name="image-plus" size={28} color={colors.ink.accent} />
             <AppText variant="title" tone="accent">{copy.pickImage}</AppText>
             <AppText tone="muted" style={styles.centered}>{copy.uploadHint}</AppText>
           </PressScale>
@@ -516,9 +513,7 @@ export function MantraDikshaScreen({ navigation }: any) {
         <AppText tone="muted" style={styles.note}>{copy.inPersonOnly}</AppText>
       </View>
 
-      <Section title={t('mantraDikshaScreen.introTitle')}>
-        <AppText variant="reading" style={styles.pad}>{t('mantraDikshaScreen.introText')}</AppText>
-      </Section>
+      <PhotoStory photo={photos.rudraksha} ratio={1.5} style={styles.story} title={t('mantraDikshaScreen.introTitle')} text={t('mantraDikshaScreen.introText')} />
 
       <View style={styles.band}>
         <AppText variant="heading" color="#FFFFFF" accessibilityRole="header">{t('mantraDikshaScreen.readinessTitle')}</AppText>
@@ -566,7 +561,7 @@ export function MantraDikshaScreen({ navigation }: any) {
                 <FormGroup label={copy.dob} error={errors.dateOfBirth}>
                   <Pressable onPress={() => setShowDatePicker(true)} accessibilityRole="button" accessibilityLabel={`${copy.dob}. ${displayDob}`} style={[styles.date, errors.dateOfBirth ? styles.dropWrong : null]}>
                     <AppText variant="reading" style={styles.flex}>{displayDob || ' '}</AppText>
-                    <Icon name="calendar-month-outline" size={22} color={colors.ink.accent} />
+                    <LiveIcon name="calendar-month-outline" size={22} color={colors.ink.accent} />
                   </Pressable>
                 </FormGroup>
                 <FormGroup label={copy.gender}>
@@ -617,6 +612,7 @@ export function MantraDikshaScreen({ navigation }: any) {
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
     flex: { flex: 1 },
     pad: { paddingHorizontal: 20 },
     centered: { textAlign: 'center' },

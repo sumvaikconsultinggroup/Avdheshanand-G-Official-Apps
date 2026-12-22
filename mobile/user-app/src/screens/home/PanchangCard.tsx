@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, PressScale } from '../../components/common';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { AppText, EASE_OUT, LiveIcon, PressScale, useSeen } from '../../components/common';
 import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { clockLabel, minutesNow, toMinutes, type City, type Panchang } from './useHomeData';
@@ -21,6 +21,8 @@ export default function PanchangCard({ panchang, loading, city, onPress, onBellP
   const { t, i18n } = useTranslation();
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const still = useReducedMotion();
+  const { ref, onLayout, seen, wait } = useSeen();
   const lang = i18n.language || 'en';
   const [now, setNow] = useState(() => minutesNow(city.timezone));
 
@@ -36,6 +38,9 @@ export default function PanchangCard({ panchang, loading, city, onPress, onBellP
   const hasDay = rise !== null && set !== null && set > rise;
   const at = (minutes: number) => (hasDay ? Math.min(100, Math.max(0, ((minutes - rise) / (set - rise)) * 100)) : 0);
   const isDay = hasDay && now >= rise && now <= set;
+  const walked = seen || still ? at(now) : 0;
+  const walk = (transitionProperty: 'left' | 'width') =>
+    (still ? null : { transitionProperty, transitionDuration: 1300, transitionDelay: wait + 150, transitionTimingFunction: EASE_OUT });
 
   const rahuColor = isDark ? '#D9655B' : colors.primary.brand;
   const periods = [
@@ -66,36 +71,31 @@ export default function PanchangCard({ panchang, loading, city, onPress, onBellP
             {panchang ? meta : loading ? t('panchang.loading') : t('panchang.tapToView')}
           </AppText>
         </View>
-        <Pressable
-          onPress={onBellPress}
-          accessibilityRole="button"
-          accessibilityLabel={t('profile.notifications', 'Notifications')}
-          android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
-          style={styles.bell}
-        >
-          <Icon name="bell-outline" size={22} color={colors.ink.accent} />
-        </Pressable>
+        <PressScale onPress={onBellPress} accessibilityLabel={t('profile.notifications', 'Notifications')} innerStyle={styles.bell}>
+          <LiveIcon name="bell-outline" size={22} color={colors.ink.accent} />
+        </PressScale>
       </View>
 
       <PressScale onPress={onPress} accessibilityLabel={t('panchang.viewFullCalendar')}>
         {festival ? (
           <View style={styles.festival}>
-            <Icon name="flower-tulip-outline" size={18} color={colors.ink.accent} />
+            <LiveIcon name="flower-tulip-outline" size={18} color={colors.ink.accent} />
             <AppText variant="title" tone="accent" style={styles.flex}>{festival}</AppText>
           </View>
         ) : null}
 
         {hasDay ? (
           <View style={styles.day}>
-            <View style={styles.track}>
-              {isDay ? <View style={[styles.elapsed, { width: `${at(now)}%` }]} /> : null}
+            {/* The sun walks from sunrise to where it stands now. */}
+            <View ref={ref} onLayout={onLayout} collapsable={false} style={styles.track}>
+              {isDay ? <Animated.View style={[styles.elapsed, { width: `${walked}%` }, walk('width')]} /> : null}
               {periods.map((p) => (
                 <View
                   key={p.key}
                   style={[styles.period, { left: `${at(p.start)}%`, width: `${at(p.end) - at(p.start)}%`, backgroundColor: p.color }]}
                 />
               ))}
-              {isDay ? <View style={[styles.sun, { left: `${at(now)}%` }]} /> : null}
+              {isDay ? <Animated.View style={[styles.sun, { left: `${walked}%` }, walk('left')]} /> : null}
             </View>
             <View style={styles.ends}>
               <AppText variant="label" tone="muted">{`${t('panchang.sunrise')} ${clockLabel(panchang?.sunrise, lang)}`}</AppText>
@@ -122,7 +122,7 @@ export default function PanchangCard({ panchang, loading, city, onPress, onBellP
 
         <View style={styles.more}>
           <AppText variant="title" tone="accent">{t('panchang.viewFullCalendar')}</AppText>
-          <Icon name="arrow-right" size={18} color={colors.ink.accent} />
+          <LiveIcon name="arrow-right" size={18} color={colors.ink.accent} />
         </View>
       </PressScale>
     </View>

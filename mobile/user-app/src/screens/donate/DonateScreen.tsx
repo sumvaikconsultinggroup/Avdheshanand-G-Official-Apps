@@ -4,9 +4,8 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, Choices, FormProblem, PressScale } from '../../components/common';
+import { AppText, Bar, Breathe, Choices, ChosenFill, feelTick, FormProblem, LiveIcon, photos, PhotoStory, PressScale, Steps, useWatch, WatchProvider } from '../../components/common';
 import { fonts, TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
 import { useAppShell } from '../../context/AppShellContext';
 import { useAuth } from '../../context/AuthContext';
@@ -34,6 +33,7 @@ export function DonateScreen() {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
+  const watch = useWatch();
   const campaigns = useRecord<Campaign[]>('/donate');
   const offerings = useRecord<Offering[]>(`/donations/recent?limit=6&lang=${encodeURIComponent(lang)}`);
   const causes = useMemo(() => toCauses(campaigns.data ?? [], lang), [campaigns.data, lang]);
@@ -71,9 +71,7 @@ export function DonateScreen() {
     return (
       <View style={styles.progress}>
         {item.achieved > 0 && item.goal > 0 ? (
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.min(100, (item.achieved / item.goal) * 100)}%` }]} />
-          </View>
+          <Bar key={item.id} share={item.achieved / item.goal} color={colors.ink.accent} track={colors.surface.sunken} />
         ) : null}
         <AppText variant="label" tone="muted">{parts.join('  ·  ')}</AppText>
       </View>
@@ -84,8 +82,10 @@ export function DonateScreen() {
     if (campaigns.status === 'loading') {
       return (
         <View accessibilityLabel={t('common.loading')} style={styles.inset}>
-          <View style={styles.photo} />
-          {[0, 1, 2].map((i) => <View key={i} style={styles.blank} />)}
+          <Breathe>
+            <View style={styles.photo} />
+            {[0, 1, 2].map((i) => <View key={i} style={styles.blank} />)}
+          </Breathe>
         </View>
       );
     }
@@ -106,7 +106,7 @@ export function DonateScreen() {
               return (
                 <PressScale
                   key={item.id}
-                  onPress={() => setCauseId(item.id)}
+                  onPress={() => { if (!selected) feelTick(); setCauseId(item.id); }}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   accessibilityLabel={item.title}
@@ -153,12 +153,13 @@ export function DonateScreen() {
               return (
                 <PressScale
                   key={value}
-                  onPress={() => choose(value)}
+                  onPress={() => { if (!selected) feelTick(); choose(value); }}
                   accessibilityState={{ selected }}
                   accessibilityLabel={t('donate.selectAmountLabel', { amount: rupees(value) })}
                   style={styles.quick}
-                  innerStyle={[styles.quickInner, { backgroundColor: selected ? colors.primary.brand : colors.surface.sunken }]}
+                  innerStyle={[styles.quickInner, { backgroundColor: colors.surface.sunken, overflow: 'hidden' }]}
                 >
+                  <ChosenFill on={selected} />
                   <AppText variant="title" color={selected ? '#FFFFFF' : colors.ink.strong} style={styles.centered}>{rupees(value)}</AppText>
                 </PressScale>
               );
@@ -175,7 +176,7 @@ export function DonateScreen() {
             ['file-document-check-outline', 'taxBenefitsTitle', 'taxBenefitsSubtitle'],
           ] as const).map(([icon, title, text]) => (
             <View key={title} style={styles.note}>
-              <Icon name={icon} size={24} color={colors.ink.accent} />
+              <LiveIcon name={icon} size={24} color={colors.ink.accent} />
               <View style={styles.flex}>
                 <AppText variant="title">{t(`donate.${title}`)}</AppText>
                 <AppText tone="muted">{t(`donate.${text}`)}</AppText>
@@ -184,13 +185,22 @@ export function DonateScreen() {
           ))}
           {recent.map((item) => (
             <View key={item.id} style={styles.note}>
-              <Icon name="hand-heart-outline" size={24} color={colors.ink.accent} />
+              <LiveIcon name="hand-heart-outline" size={24} color={colors.ink.accent} />
               <AppText tone="muted" style={styles.flex}>
                 {t('donate.socialProofItem', { name: item.donorName, amount: rupees(item.amount), campaign: item.campaignTitle })}
               </AppText>
             </View>
           ))}
         </View>
+
+        <PhotoStory photo={photos.kalash} ratio={1.5} title={t('more.give.title')} style={styles.how} />
+        <Steps
+          items={[
+            { icon: 'hand-heart-outline', title: t('more.give.chooseTitle') },
+            { icon: 'shield-check-outline', title: t('more.give.payTitle') },
+            { icon: 'file-document-check-outline', title: t('more.give.keepTitle'), text: t('more.give.keepText', { place: t('profile.menu.donations.title') }) },
+          ]}
+        />
       </>
     );
   };
@@ -198,8 +208,12 @@ export function DonateScreen() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {focused ? <StatusBar style={isDark ? 'light' : 'dark'} /> : null}
+      <WatchProvider watch={watch}>
       <ScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={watch.look}
+        scrollEventThrottle={32}
+        onContentSizeChange={watch.look}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         refreshControl={
@@ -221,11 +235,12 @@ export function DonateScreen() {
             android_ripple={{ color: colors.surface.line, borderless: true, radius: 24 }}
             style={styles.menu}
           >
-            <Icon name="menu" size={24} color={colors.ink.accent} />
+            <LiveIcon name="menu" size={24} color={colors.ink.accent} />
           </Pressable>
         </View>
         {body()}
       </ScrollView>
+      </WatchProvider>
       {giving ? (
         <DonationFlow
           cause={cause}
@@ -256,9 +271,8 @@ const makeStyles = (colors: ColorPalette) =>
     causeTitle: { marginTop: 14 },
     causeText: { marginTop: 4 },
     progress: { marginTop: 14, gap: 8 },
-    track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.surface.sunken },
-    fill: { height: 6, borderRadius: 3, backgroundColor: colors.ink.accent },
     offer: { marginTop: 28, gap: 14 },
+    how: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
     amount: {
       flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 16,
       borderRadius: 16, borderWidth: 1, borderColor: colors.ink.muted, backgroundColor: colors.surface.card,

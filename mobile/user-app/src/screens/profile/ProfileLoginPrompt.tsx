@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LinkRow, PhotoPage, photos, PhotoTile, PlainButton, Section } from '../../components/common';
+import { LinkRow, PhotoPage, photos, PhotoStory, PhotoTile, PlainButton, Section } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import { useAppShell } from '../../context/AppShellContext';
 import { languageName } from '../../i18n/languages';
@@ -54,12 +54,17 @@ export function ProfileLoginPrompt({ navigation }: any) {
           <LinkRow icon="theme-light-dark" title={t('settings.theme.title')} detail={t('settings.theme.subtitle')} onPress={() => navigation.navigate('Settings')} last />
         </View>
       </Section>
+      <PhotoStory photo={photos.diyaCircle} ratio={1.5} style={styles.story} title={t('appDrawer.items.chapters')} text={t('chapters.lead')} />
+      <View style={styles.list}>
+        <LinkRow icon="forum-outline" title={t('chapters.wayTitle')} onPress={() => navigation.navigate('Chapters')} last />
+      </View>
       <LanguageDrawer visible={languageVisible} onClose={() => setLanguageVisible(false)} />
     </PhotoPage>
   );
 }
 
 const styles = StyleSheet.create({
+  story: { marginTop: 36, paddingHorizontal: 20 },
   actions: { paddingHorizontal: 20 },
   second: { marginTop: 12 },
   reasons: { paddingHorizontal: 20, gap: 12, paddingTop: 28 },

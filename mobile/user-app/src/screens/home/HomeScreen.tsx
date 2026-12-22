@@ -3,14 +3,13 @@ import { Animated, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowD
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppShell } from '../../context/AppShellContext';
 import { TAB_BAR_CLEARANCE, type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
-import { AppText, PressScale, Section } from '../../components/common';
+import { AppText, Bar, LeanIn, LiveIcon, PressScale, Section, useWatch, WatchProvider } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import DailyVicharCard from './DailyVicharCard';
 import PanchangCard from './PanchangCard';
@@ -48,6 +47,7 @@ export function HomeScreen() {
 
   const [languageOpen, setLanguageOpen] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const watch = useWatch();
   const scrollY = useRef(new Animated.Value(0)).current;
   const heroHeight = Math.min(Math.max(height * 0.68, 480), 640);
   const barSolidAt = heroHeight - SHEET_OVERLAP - insets.top - 64;
@@ -56,9 +56,9 @@ export function HomeScreen() {
     () =>
       Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
         useNativeDriver: true,
-        listener: (e: any) => setPastHero(e.nativeEvent.contentOffset.y > barSolidAt),
+        listener: (e: any) => { setPastHero(e.nativeEvent.contentOffset.y > barSolidAt); watch.look(); },
       }),
-    [barSolidAt, scrollY]
+    [barSolidAt, scrollY, watch]
   );
   const barOpacity = scrollY.interpolate({
     inputRange: [barSolidAt - 60, barSolidAt],
@@ -131,6 +131,7 @@ export function HomeScreen() {
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
+        onContentSizeChange={watch.look}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: TAB_BAR_CLEARANCE + 24 }}
         refreshControl={
@@ -144,6 +145,7 @@ export function HomeScreen() {
           />
         }
       >
+        <WatchProvider watch={watch}>
         <DailyVicharCard
           vichar={home.vichar}
           panchang={home.panchang}
@@ -165,7 +167,7 @@ export function HomeScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.shortcuts}>
             {shortcuts.map((item) => (
               <PressScale key={item.key} onPress={item.go} innerStyle={styles.shortcut}>
-                <Icon name={item.icon} size={20} color={colors.ink.accent} />
+                <LiveIcon name={item.icon} size={20} color={colors.ink.accent} />
                 <AppText variant="label">{t(`home.quickLinksItems.${item.key}`)}</AppText>
               </PressScale>
             ))}
@@ -173,13 +175,15 @@ export function HomeScreen() {
 
           <Section title={t('home.pathways.title')}>
             <PressScale onPress={() => navigation.navigate('AboutSwami')} style={styles.inset} innerStyle={styles.about}>
-              <Image
-                source={PHOTOS.portrait}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                contentPosition={{ top: '6%', left: '50%' }}
-                accessibilityLabel="Swami Avdheshanand Giri Ji"
-              />
+              <LeanIn>
+                <Image
+                  source={PHOTOS.portrait}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  contentPosition={{ top: '6%', left: '50%' }}
+                  accessibilityLabel="Swami Avdheshanand Giri Ji"
+                />
+              </LeanIn>
               <LinearGradient colors={['rgba(26,10,8,0)', 'rgba(26,10,8,0.88)']} locations={[0.45, 1]} style={StyleSheet.absoluteFill} />
               <AppText variant="heading" color="#FFFFFF">{t('home.pathways.aboutTitle')}</AppText>
               <AppText color="#F3E6DC">{t('home.pathways.aboutSubtitle')}</AppText>
@@ -187,7 +191,7 @@ export function HomeScreen() {
             <View style={styles.grid}>
               {pathways.map((item) => (
                 <PressScale key={item.title} onPress={item.go} style={styles.gridItem}>
-                  <Image source={item.image} style={styles.gridImage} contentFit="cover" accessible={false} />
+                  <View style={styles.gridImage}><LeanIn><Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} /></LeanIn></View>
                   <AppText variant="title" style={styles.gridTitle}>{item.title}</AppText>
                   <AppText variant="body" tone="muted">{item.subtitle}</AppText>
                 </PressScale>
@@ -268,7 +272,7 @@ export function HomeScreen() {
                     <View>
                       <Image source={{ uri: sized(video.coverImage!, 700) }} style={styles.video} contentFit="cover" transition={200} accessible={false} />
                       <View style={styles.play}>
-                        <Icon name="play" size={20} color="#FFFFFF" />
+                        <LiveIcon name="play" size={20} color="#FFFFFF" />
                       </View>
                     </View>
                     <AppText variant="title" numberOfLines={2} style={styles.gridTitle}>
@@ -346,9 +350,7 @@ export function HomeScreen() {
                 {campaignText ? <AppText color="#F9E4DB" numberOfLines={4}>{campaignText}</AppText> : null}
                 {campaign.achieved > 0 && campaign.goal > 0 ? (
                   <>
-                    <View style={styles.progress}>
-                      <View style={[styles.progressFill, { width: `${Math.min((campaign.achieved / campaign.goal) * 100, 100)}%` }]} />
-                    </View>
+                    <Bar share={campaign.achieved / campaign.goal} color="#F6CF85" track="rgba(255,255,255,0.28)" style={styles.progress} />
                     <AppText variant="label" color="#F9E4DB">
                       {`₹${campaign.achieved.toLocaleString('en-IN')}  ·  ${t('donate.goalValue', { amount: `₹${campaign.goal.toLocaleString('en-IN')}` })}`}
                     </AppText>
@@ -361,6 +363,7 @@ export function HomeScreen() {
             </View>
           ) : null}
         </View>
+        </WatchProvider>
       </Animated.ScrollView>
 
       <View style={[styles.bar, { paddingTop: insets.top + 8 }]} pointerEvents="box-none">
@@ -376,7 +379,7 @@ export function HomeScreen() {
           android_ripple={{ color: colors.surface.line }}
           style={styles.barButton}
         >
-          <Icon name="translate" size={20} color={colors.ink.accent} />
+          <LiveIcon name="translate" size={20} color={colors.ink.accent} />
           <AppText variant="label">{lang.slice(0, 2).toUpperCase()}</AppText>
         </Pressable>
         <Pressable
@@ -386,7 +389,7 @@ export function HomeScreen() {
           android_ripple={{ color: colors.surface.line }}
           style={styles.barButton}
         >
-          <Icon name="menu" size={22} color={colors.ink.accent} />
+          <LiveIcon name="menu" size={22} color={colors.ink.accent} />
         </Pressable>
       </View>
 
@@ -429,7 +432,7 @@ const makeStyles = (colors: ColorPalette) =>
     about: { minHeight: 250, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#1A0A08' },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 20, rowGap: 22, marginTop: 14 },
     gridItem: { width: '48.2%' },
-    gridImage: { width: '100%', aspectRatio: 1.12, borderRadius: 16, backgroundColor: colors.surface.sunken },
+    gridImage: { width: '100%', aspectRatio: 1.12, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.surface.sunken },
     gridTitle: { marginTop: 10 },
     wide: { height: 200, borderRadius: 20, backgroundColor: colors.surface.sunken },
     quiet: { minHeight: 190, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end', padding: 18, backgroundColor: '#1A0A08' },
@@ -454,8 +457,7 @@ const makeStyles = (colors: ColorPalette) =>
     campaign: { marginTop: 40, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.primary.brand },
     campaignImage: { width: '100%', height: 180 },
     campaignCopy: { padding: 20, gap: 8 },
-    progress: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.28)', marginTop: 8 },
-    progressFill: { height: '100%', borderRadius: 3, backgroundColor: '#F6CF85' },
+    progress: { marginTop: 8 },
     donateWrap: { alignSelf: 'flex-start', marginTop: 8 },
     donate: { minHeight: 48, paddingHorizontal: 24, justifyContent: 'center', borderRadius: 24, backgroundColor: '#FFF8F5' },
   });

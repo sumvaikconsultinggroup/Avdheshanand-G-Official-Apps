@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BlankRows, LinkRow, PhotoPage, photos, PhotoTile, Section } from '../../components/common';
+import { AppText, BlankRows, LinkRow, PhotoPage, photos, PhotoStory, PhotoTile, Section, Steps } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { rupees } from '../donate/causes';
 import { ASHRAM, openAddress } from '../explore/ashram';
@@ -67,6 +67,14 @@ export function RoomsScreen() {
         </View>
       </Section>
 
+      <PhotoStory photo={photos.haridwarView} ratio={1.5} title={t('more.stay.title')} style={styles.plan} />
+      <Steps
+        items={[
+          { icon: 'calendar-range', title: t('rooms.askTitle'), text: t('rooms.askText') },
+          { icon: 'email-check-outline', title: t('more.stay.replyTitle'), text: t('more.stay.replyText') },
+        ]}
+      />
+
       <Section title={t('schedule.ashram')}>
         <View style={styles.pad}>
           <PhotoTile ratio={1.5} photo={photos.haridwar} title={ASHRAM.address} detail={t('schedule.directions')} icon="arrow-right" onPress={openAddress} />
@@ -81,6 +89,7 @@ export function RoomsScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   pad: { paddingHorizontal: 20 },
+  plan: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   room: { gap: 6, marginBottom: 26 },
   picture: { width: '100%', aspectRatio: 1.6, borderRadius: 20, marginBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },

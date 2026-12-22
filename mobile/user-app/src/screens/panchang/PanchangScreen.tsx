@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { AppText, BlankRows, Choices, DateMark, Moon, PhotoPage, photos, PhotoTile, PressScale, Section } from '../../components/common';
+import { AppText, BlankRows, Choices, DateMark, LinkRow, LiveIcon, PhotoPage, photos, PhotoStory, PhotoTile, PressScale, RisingMoon, Section } from '../../components/common';
 import { useTheme } from '../../context/ThemeContext';
 import { resyncPushTokenPreferences } from '../../services/notifications';
 import { getPanchangFestivals, getPanchangToday } from '../../services/panchangApi';
@@ -111,15 +110,15 @@ export default function PanchangScreen() {
       lead={when}
       photo={photos.peakNight}
       tall={0.86}
-      overPhoto={day?.tithi?.number ? <View style={styles.moon}><Moon tithi={day.tithi.number} size={92} /></View> : undefined}
+      overPhoto={day?.tithi?.number ? <View style={styles.moon}><RisingMoon tithi={day.tithi.number} size={92} /></View> : undefined}
       action={{ icon: 'bell-outline', label: t('panchangNotifications.headerTitle'), onPress: () => navigation.navigate('NotificationPreferences') }}
       refreshing={refreshing}
       onRefresh={async () => { if (!city) return; setRefreshing(true); await load(city); setRefreshing(false); }}
     >
       <PressScale onPress={() => setPicking(true)} accessibilityLabel={`${t('panchang.cityPicker.title')}. ${city?.name ?? ''}`} style={styles.citySpot} innerStyle={styles.city}>
-        <Icon name="map-marker" size={20} color={colors.ink.accent} />
+        <LiveIcon name="map-marker" size={20} color={colors.ink.accent} />
         <AppText variant="title">{`${city?.name ?? ''} `}</AppText>
-        <Icon name="chevron-down" size={20} color={colors.ink.muted} />
+        <LiveIcon quiet name="chevron-down" size={20} color={colors.ink.muted} />
       </PressScale>
 
       {status === 'loading' ? <BlankRows count={5} /> : null}
@@ -134,7 +133,7 @@ export default function PanchangScreen() {
         <>
           {observance ? (
             <View style={styles.observance}>
-              <Icon name="flower-tulip-outline" size={24} color={colors.ink.accent} />
+              <LiveIcon name="flower-tulip-outline" size={24} color={colors.ink.accent} />
               <AppText variant="heading" tone="accent" style={styles.flex}>{observance}</AppText>
             </View>
           ) : null}
@@ -182,7 +181,7 @@ export default function PanchangScreen() {
                     accessibilityLabel={`${word('activity', item.activity, item.activityHindi)}. ${t(item.suitable ? 'panchang.auspiciousGroup' : 'panchang.inauspiciousGroup')}`}
                     style={styles.activity}
                   >
-                    <Icon name={item.suitable ? 'check-circle' : 'minus-circle-outline'} size={22} color={item.suitable ? colors.ink.accent : colors.ink.muted} />
+                    <LiveIcon name={item.suitable ? 'check-circle' : 'minus-circle-outline'} size={22} color={item.suitable ? colors.ink.accent : colors.ink.muted} />
                     <AppText variant={item.suitable ? 'title' : 'body'} tone={item.suitable ? 'strong' : 'muted'} style={styles.flex}>{word('activity', item.activity, item.activityHindi)}</AppText>
                   </View>
                 ))}
@@ -236,6 +235,21 @@ export default function PanchangScreen() {
             </Section>
           ) : null}
 
+          {/* The words above, explained once for whoever is new to them. */}
+          <PhotoStory photo={photos.ghatNight} ratio={1.5} style={styles.story} title={t('more.guide.title')} />
+          <View style={styles.pad}>
+            {([
+              ['calendar-blank-outline', t('panchang.tithi'), 'tithi'],
+              ['star-four-points-outline', t('panchang.nakshatra'), 'nakshatra'],
+              ['white-balance-sunny', t('panchang.abhijitMuhurta'), 'abhijit'],
+              ['timer-sand', t('panchang.rahuKaal'), 'rahu'],
+              ['chart-donut', t('panchang.sections.choghadiya'), 'choghadiya'],
+              ['orbit', t('panchang.currentHora'), 'hora'],
+            ] as const).map(([icon, title, key], i, all) => (
+              <LinkRow key={key} icon={icon} title={title} detail={t(`more.guide.${key}`)} last={i === all.length - 1} />
+            ))}
+          </View>
+
           <View style={styles.calendar}>
             <PhotoTile ratio={1.9} photo={photos.lotusWater} title={t('panchang.viewFullCalendar')} detail={t('panchang.calendar.festivalsThisMonth')} icon="arrow-right" onPress={openCalendar} />
           </View>
@@ -254,6 +268,7 @@ export default function PanchangScreen() {
 
 const makeStyles = (colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
     flex: { flex: 1 },
     pad: { paddingHorizontal: 20 },
     moon: { position: 'absolute', right: 34, top: '30%' },

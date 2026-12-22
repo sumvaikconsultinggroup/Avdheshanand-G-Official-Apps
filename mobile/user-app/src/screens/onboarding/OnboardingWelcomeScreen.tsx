@@ -3,10 +3,9 @@ import { FlatList, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { Image, type ImageProps } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { AppText, photos } from '../../components/common';
+import { AppText, ChosenFill, LiveIcon, photos } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import { useOnboarding } from '../../context/OnboardingContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -69,7 +68,7 @@ export function OnboardingWelcomeScreen({ navigation }: any) {
 
       <View style={[styles.foot, { paddingBottom: insets.bottom + 8 }]}>
         <View style={styles.marks} accessible accessibilityLabel={`${index + 1} / ${slides.length}`}>
-          {slides.map((_, i) => <View key={i} style={[styles.mark, i <= index && styles.markOn]} />)}
+          {slides.map((_, i) => <View key={i} style={styles.mark}><ChosenFill on={i <= index} /></View>)}
         </View>
         <ActionButton label={t('onboarding.getStarted')} onPress={() => navigation.navigate('OnboardingNotifications')} />
         <TextLink label={t('onboarding.existingLogin')} onPress={() => navigation.navigate('Login')} />
@@ -81,7 +80,7 @@ export function OnboardingWelcomeScreen({ navigation }: any) {
         accessibilityLabel={`${t('onboarding.changeLanguage')}. ${languageName(i18n.language || 'en')}`}
         style={[styles.language, { top: insets.top + 8 }]}
       >
-        <Icon name="translate" size={20} color={colors.ink.accent} />
+        <LiveIcon name="translate" size={20} color={colors.ink.accent} />
         <AppText variant="title" tone="accent">{`${languageName(i18n.language || 'en')} `}</AppText>
       </Pressable>
       <LanguageDrawer visible={languageVisible} onClose={() => setLanguageVisible(false)} onSelectLanguage={(languageCode) => { updateState({ languageCode }); }} />
@@ -99,8 +98,7 @@ const makeStyles = (colors: ColorPalette) =>
     copy: { paddingHorizontal: 20, paddingBottom: 12, gap: 10 },
     foot: { paddingHorizontal: 20, paddingTop: 8 },
     marks: { flexDirection: 'row', gap: 6 },
-    mark: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.surface.line },
-    markOn: { backgroundColor: colors.ink.accent },
+    mark: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.surface.line },
     language: {
       position: 'absolute', right: 16, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8,
       paddingHorizontal: 16, borderRadius: 24, backgroundColor: colors.surface.card,

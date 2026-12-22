@@ -10,6 +10,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { localized, sized } from '../home/useHomeData';
 import { ActionButton, DetailScreen, Passage, shareText, useOpenLink, useRecord } from './DetailScreen';
 import { BookCard, useTitle } from './LibraryCards';
+import { Shelf } from './Shelf';
 import type { LibraryItem } from './useLibrary';
 
 type Book = LibraryItem & {
@@ -73,6 +74,7 @@ export function BookDetailScreen() {
             <AppText variant="title">{t('details.book.purchaseNoticeTitle')}</AppText>
             <AppText tone="muted">{t('details.book.externalSellerNotice')}</AppText>
           </View>
+          <Shelf kind="Videos" />
         </>
       }
     >

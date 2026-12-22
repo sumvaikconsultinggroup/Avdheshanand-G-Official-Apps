@@ -6,6 +6,7 @@ import { AppText } from '../../components/common';
 import type { Video } from '../../types';
 import { ActionButton, DetailScreen, Hero, Passage, shareText, useOpenLink, useRecord } from './DetailScreen';
 import { LibraryRow, useTitle } from './LibraryCards';
+import { Shelf } from './Shelf';
 import { localized } from '../home/useHomeData';
 import type { LibraryItem } from './useLibrary';
 
@@ -38,6 +39,7 @@ export function VideoSeriesScreen() {
       title={name}
       onShare={() => shareText(name, first)}
       hero={<Hero uri={series?.coverImage} onPlay={first ? () => openLink(first) : undefined} playLabel={t('details.video.watch')} />}
+      footer={<Shelf kind="Books" />}
       items={videos}
       itemKey={(video, index) => video.videoId ?? video._id ?? String(index)}
       renderItem={(video, index) => (

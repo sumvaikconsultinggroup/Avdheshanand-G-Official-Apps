@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, LinkRow, PhotoPage, photos, PressScale, Section } from '../../components/common';
+import { AppText, feelTick, LinkRow, LiveIcon, PhotoPage, photos, PhotoStory, PlainButton, PressScale, Section } from '../../components/common';
 import LanguageDrawer from '../../components/LanguageDrawer';
 import { useTheme, type ThemeMode } from '../../context/ThemeContext';
 import { languageName } from '../../i18n/languages';
@@ -47,7 +46,7 @@ export function SettingsScreen() {
             return (
               <PressScale
                 key={value}
-                onPress={() => setMode(value)}
+                onPress={() => { if (!chosen) feelTick(); setMode(value); }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: chosen }}
                 accessibilityLabel={label}
@@ -62,7 +61,7 @@ export function SettingsScreen() {
                   ) : <PageSketch palette={value === 'dark' ? darkColors : lightColors} />}
                 </View>
                 <View style={styles.themeName}>
-                  {chosen ? <Icon name="check-circle" size={18} color={colors.ink.accent} /> : null}
+                  {chosen ? <LiveIcon active name="check-circle" size={18} color={colors.ink.accent} /> : null}
                   <AppText variant="title" tone={chosen ? 'accent' : 'strong'} style={styles.centered}>{`${label} `}</AppText>
                 </View>
               </PressScale>
@@ -78,6 +77,15 @@ export function SettingsScreen() {
           <LinkRow icon="map-marker-outline" title={t('panchang.cityPicker.title')} detail={t('onboarding.locationBenefits.panchang')} onPress={() => navigation.navigate('Panchang')} last />
         </View>
       </Section>
+
+      <PhotoStory photo={photos.gita} ratio={1.5} style={styles.story} title={t('more.size.title')} text={t('more.size.text')} />
+      {/* Android can open the phone's own text size; iPhones only show their settings to the person. */}
+      {Platform.OS === 'android' ? (
+        <PlainButton
+          label={t('more.size.button')} icon="format-size" style={styles.larger}
+          onPress={() => { Linking.sendIntent('android.settings.DISPLAY_SETTINGS').catch(() => Linking.openSettings()); }}
+        />
+      ) : null}
 
       <Section title={t('appDrawer.sections.policies')}>
         <View style={styles.list}>
@@ -103,6 +111,7 @@ const sketch = StyleSheet.create({
 
 const makeStyles = (_colors: ColorPalette) =>
   StyleSheet.create({
+    story: { marginTop: 36, paddingHorizontal: 20 },
     flex: { flex: 1 },
     centered: { textAlign: 'center' },
     hint: { paddingHorizontal: 20, marginTop: -8, marginBottom: 14 },
@@ -114,5 +123,6 @@ const makeStyles = (_colors: ColorPalette) =>
     wholeRight: { width: '200%', marginLeft: '-100%' },
     themeName: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, paddingTop: 6 },
     list: { paddingHorizontal: 20 },
+    larger: { marginHorizontal: 20, marginTop: 14 },
     version: { textAlign: 'center', marginTop: 28 },
   });

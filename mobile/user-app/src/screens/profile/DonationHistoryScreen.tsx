@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BlankRows, DateMark, PhotoPage, photos, PhotoTile, Section } from '../../components/common';
+import { AppText, Bar, BlankRows, DateMark, PhotoPage, photos, PhotoStory, PhotoTile, Section, Steps } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { rupees } from '../donate/causes';
@@ -95,13 +95,24 @@ export function DonationHistoryScreen() {
                   <AppText style={styles.flex}>{title}</AppText>
                   <AppText variant="title">{rupees(amount)}</AppText>
                 </View>
-                <View style={[styles.track, { backgroundColor: colors.surface.sunken }]}>
-                  <View style={[styles.fill, { width: `${Math.max(3, (amount / causes[0][1]) * 100)}%`, backgroundColor: colors.primary.brand }]} />
-                </View>
+                <Bar height={8} share={Math.max(0.03, amount / causes[0][1])} color={colors.primary.brand} track={colors.surface.sunken} />
               </View>
             ))}
           </View>
         </Section>
+      ) : null}
+
+      {!waiting && !failed && donations.length === 0 ? (
+        <>
+          <PhotoStory photo={photos.kalash} ratio={1.5} title={t('more.give.title')} style={styles.how} />
+          <Steps
+            items={[
+              { icon: 'hand-heart-outline', title: t('more.give.chooseTitle') },
+              { icon: 'shield-check-outline', title: t('more.give.payTitle') },
+              { icon: 'file-document-check-outline', title: t('more.give.keepTitle'), text: t('more.give.keepText', { place: t('profile.menu.donations.title') }) },
+            ]}
+          />
+        </>
       ) : null}
 
       {years.map(([year, items]) => (
@@ -142,8 +153,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: 12, marginTop: 28 },
   cause: { marginBottom: 16, gap: 8 },
   causeHead: { flexDirection: 'row', gap: 12 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
+  how: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   gift: { flexDirection: 'row', gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   receipt: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', paddingRight: 16 },
 });

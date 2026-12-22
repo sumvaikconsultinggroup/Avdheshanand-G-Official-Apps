@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BlankRows, DateMark, PhotoPage, photos, PhotoTile, Section } from '../../components/common';
+import { AppText, BlankRows, DateMark, LiveIcon, PhotoPage, photos, PhotoStory, PhotoTile, Section, Steps } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { ActionButton, useRecord } from '../explore/DetailScreen';
@@ -45,7 +44,7 @@ export function RegistrationCard({ item }: { item: Registration }) {
         <AppText variant="title">{purpose ? t(`schedule.purposeOptions.${purpose}`) : item.purpose || t('profile.menu.registrations.title')}</AppText>
         {[eventTime, eventLocation].filter(Boolean).map((line) => <AppText key={line} tone="muted">{line!}</AppText>)}
         <View style={styles.state}>
-          <Icon name={SIGN[state]} size={18} color={state === 'waiting' ? colors.ink.muted : colors.ink.accent} />
+          <LiveIcon name={SIGN[state]} size={18} color={state === 'waiting' ? colors.ink.muted : colors.ink.accent} />
           <AppText variant="label" tone={state === 'waiting' ? 'muted' : 'accent'}>{t(`profile.registrationStatus.${state}`)}</AppText>
         </View>
       </View>
@@ -99,6 +98,14 @@ export function MyRegistrationsScreen() {
       {past.length > 0 ? (
         <Section title={t('schedule.past')}><View style={styles.list}>{past.map((item) => <RegistrationCard key={item._id} item={item} />)}</View></Section>
       ) : null}
+      <PhotoStory photo={photos.seva} ratio={1.5} title={t('more.visit.title')} style={styles.how} />
+      <Steps
+        items={[
+          { icon: 'calendar-search', title: t('more.visit.pickTitle'), text: t('more.visit.pickText') },
+          { icon: 'send', title: t('more.visit.sendTitle'), text: t('more.visit.sendText') },
+          { icon: 'email-check-outline', title: t('more.visit.waitTitle'), text: t('more.visit.waitText', { place: t('profile.menu.registrations.title') }) },
+        ]}
+      />
     </PhotoPage>
   );
 }
@@ -108,6 +115,7 @@ const styles = StyleSheet.create({
   card: { flexDirection: 'row', gap: 14, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   state: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
   list: { paddingHorizontal: 20 },
+  how: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   tiles: { flexDirection: 'row', gap: 12, marginTop: 28 },
   message: { paddingHorizontal: 20, paddingTop: 26 },
 });

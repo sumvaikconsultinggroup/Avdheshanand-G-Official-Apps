@@ -1,6 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
+import { LiveIcon } from './motion';
+import { PressScale } from './PressScale';
 
 interface SectionProps {
   title: string;
@@ -11,14 +14,16 @@ interface SectionProps {
 
 /** A titled block of a screen, with an optional link on the right. */
 export function Section({ title, action, onAction, children }: SectionProps) {
+  const { colors } = useTheme();
   return (
     <View style={styles.section}>
       <View style={styles.head}>
         <AppText variant="heading" accessibilityRole="header" style={styles.title}>{title}</AppText>
         {action && onAction ? (
-          <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={`${title}, ${action}`} style={styles.action}>
-            <AppText variant="title" tone="accent">{action}</AppText>
-          </Pressable>
+          <PressScale onPress={onAction} accessibilityLabel={`${title}, ${action}`} innerStyle={styles.action}>
+            <AppText variant="title" tone="accent">{`${action} `}</AppText>
+            <LiveIcon name="arrow-right" size={18} color={colors.ink.accent} />
+          </PressScale>
         ) : null}
       </View>
       {children}
@@ -30,5 +35,5 @@ const styles = StyleSheet.create({
   section: { marginTop: 32 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 10, gap: 12, minHeight: 48 },
   title: { flex: 1 },
-  action: { minHeight: 48, justifyContent: 'center' },
+  action: { minHeight: 48, flexDirection: 'row', alignItems: 'center' },
 });

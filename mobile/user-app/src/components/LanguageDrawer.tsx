@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, FullPage, PressScale } from './common';
+import { AppText, FullPage, PressScale, LiveIcon } from './common';
 import { APP_LANGUAGES } from '../i18n/languages';
 import { useTheme } from '../context/ThemeContext';
 import { type ColorPalette } from '../theme';
@@ -56,7 +55,7 @@ export default function LanguageDrawer({ visible, onClose, onSelectLanguage }: L
                 <AppText color={chosen ? '#E8A79E' : colors.ink.accent} style={styles.letter} accessible={false}>{language.letter}</AppText>
                 <AppText variant="title" color={ink}>{`${language.native} `}</AppText>
                 <AppText variant="label" color={chosen ? '#FBEDE4' : colors.ink.muted}>{language.label}</AppText>
-                {chosen ? <View style={styles.tick}><Icon name="check-circle" size={24} color="#FFFFFF" /></View> : null}
+                {chosen ? <View style={styles.tick}><LiveIcon active name="check-circle" size={24} color="#FFFFFF" /></View> : null}
               </PressScale>
             );
           })}

@@ -1,9 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AppText, BlankRows, FormProblem, PhotoPage, photos, PhotoTile, PlainButton, Section } from '../../components/common';
+import { AppText, BlankRows, FormProblem, LiveIcon, PhotoPage, photos, PhotoStory, PhotoTile, PlainButton, Section, Steps } from '../../components/common';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../services/api';
@@ -48,7 +47,6 @@ export function ChaptersScreen() {
     }
   };
 
-  // The three moments of joining, joined by a thread because they happen in this order.
   const way = [
     { icon: 'hand-wave-outline', title: t('chapters.way.askTitle'), text: t('chapters.way.askText') },
     { icon: 'account-check-outline', title: t('chapters.way.waitTitle'), text: t('chapters.way.waitText') },
@@ -92,7 +90,7 @@ export function ChaptersScreen() {
                   ) : null}
                   {membership === 'pending' || membership === 'kicked' ? (
                     <View style={styles.state}>
-                      <Icon name={membership === 'pending' ? 'clock-outline' : 'minus-circle-outline'} size={20} color={colors.ink.accent} />
+                      <LiveIcon name={membership === 'pending' ? 'clock-outline' : 'minus-circle-outline'} size={20} color={colors.ink.accent} />
                       <AppText variant="title" tone="accent" style={styles.flex}>{t(membership === 'pending' ? 'chapters.pending' : 'chapters.removed')}</AppText>
                     </View>
                   ) : null}
@@ -103,20 +101,8 @@ export function ChaptersScreen() {
         </Section>
       )}
 
-      <Section title={t('chapters.wayTitle')}>
-        <View style={styles.way}>
-          <View style={[styles.thread, { backgroundColor: colors.surface.line }]} />
-          {way.map((item) => (
-            <View key={item.title} style={styles.step} accessible>
-              <View style={[styles.mark, { backgroundColor: colors.primary.brand }]}><Icon name={item.icon} size={24} color="#FFFFFF" /></View>
-              <View style={styles.flex}>
-                <AppText variant="title">{item.title}</AppText>
-                <AppText variant="reading" tone="muted">{item.text}</AppText>
-              </View>
-            </View>
-          ))}
-        </View>
-      </Section>
+      <PhotoStory photo={photos.diyaCircle} ratio={1.5} title={t('chapters.wayTitle')} style={styles.how} />
+      <Steps items={[...way]} />
 
       <View style={styles.tiles}>
         <PhotoTile style={styles.flex} ratio={0.88} photo={photos.harmonium} title={t('appDrawer.items.liveSatsang')} detail={t('live.upcomingStreams')} onPress={() => navigation.navigate('LiveStream')} />
@@ -132,9 +118,6 @@ const styles = StyleSheet.create({
   chapter: { paddingVertical: 18, gap: 6, borderBottomWidth: StyleSheet.hairlineWidth },
   request: { marginTop: 10 },
   state: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
-  way: { paddingHorizontal: 20, gap: 26 },
-  thread: { position: 'absolute', left: 43, top: 20, bottom: 40, width: 2 },
-  step: { flexDirection: 'row', gap: 16 },
-  mark: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  how: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   tiles: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginTop: 34 },
 });

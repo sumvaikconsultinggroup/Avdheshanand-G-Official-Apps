@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { AppText, FormField, FormProblem, isEmail, LinkRow, PhotoPage, photos, RoundActions, Section } from '../../components/common';
+import { AppText, feelDone, FormField, FormProblem, isEmail, LinkRow, PhotoPage, photos, PhotoStory, RoundActions, Section, Steps } from '../../components/common';
 import api from '../../services/api';
 import { ActionButton } from './DetailScreen';
 import { ASHRAM, openAddress } from './ashram';
@@ -44,6 +44,7 @@ export function ContactScreen() {
     setSending(true);
     try {
       await api.post('/connect', { fullName: form.name, email: form.email, subject: form.subject, message: form.message });
+      feelDone();
       Alert.alert(t('contact.successTitle'), t('contact.successMessage'), [{ text: t('common.ok'), onPress: () => setForm(empty) }]);
     } catch (error: any) {
       setProblem(error.response?.data?.message || t('contact.errors.submitFailed'));
@@ -79,6 +80,14 @@ export function ContactScreen() {
         </View>
       </Section>
 
+      <PhotoStory photo={photos.letter} ratio={1.5} title={t('more.after.title')} style={styles.after} />
+      <Steps
+        items={[
+          { icon: 'email-open-outline', title: t('more.after.officeTitle'), text: t('more.after.officeText') },
+          { icon: 'reply-outline', title: t('more.after.replyTitle'), text: t('more.after.replyText') },
+        ]}
+      />
+
       <Section title={t('schedule.ashram')}>
         <View style={styles.pad}>
           <LinkRow icon="map-marker-outline" title={ASHRAM.address} detail={t('schedule.directions')} onPress={openAddress} />
@@ -94,5 +103,6 @@ export function ContactScreen() {
 
 const styles = StyleSheet.create({
   pad: { paddingHorizontal: 20 },
+  after: { marginTop: 36, marginBottom: 16, paddingHorizontal: 20 },
   close: { textAlign: 'center', marginTop: 24 },
 });

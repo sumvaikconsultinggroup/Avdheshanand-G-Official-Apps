@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Animated, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View,
+  Animated, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View,
 } from 'react-native';
+import Reanimated, { useReducedMotion, type CSSAnimationKeyframes } from 'react-native-reanimated';
 import { Image, type ImageProps } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -12,8 +13,13 @@ import { useTranslation } from 'react-i18next';
 import { type ColorPalette } from '../../theme';
 import { useTheme } from '../../context/ThemeContext';
 import { AppText } from './AppText';
+import { EASE_OUT, LiveIcon, useWatch, WatchProvider } from './motion';
+import { PressScale } from './PressScale';
+import { RiseIn } from './RiseIn';
 
 type IconName = React.ComponentProps<typeof Icon>['name'];
+
+const SETTLE: CSSAnimationKeyframes = { from: { transform: [{ scale: 1.08 }] }, to: { transform: [{ scale: 1 }] } };
 
 export interface PhotoPageProps {
   title: string;
@@ -50,8 +56,8 @@ export function PhotoPage({
   const page = colors.surface.page;
   const photoHeight = Math.min(width * tall, height * 0.5);
 
-  const [still, setStill] = useState(false);
-  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then(setStill); }, []);
+  const still = useReducedMotion();
+  const watch = useWatch();
 
   // The photo drifts a little slower than the page; the bar takes the title over once it has gone.
   const scroll = useRef(new Animated.Value(0)).current;
@@ -74,9 +80,12 @@ export function PhotoPage({
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scroll } } }], {
           useNativeDriver: true,
-          listener: (e: { nativeEvent: { contentOffset: { y: number } } }) =>
-            setPassed(e.nativeEvent.contentOffset.y > titleBottom.current - insets.top - 64),
+          listener: (e: { nativeEvent: { contentOffset: { y: number } } }) => {
+            setPassed(e.nativeEvent.contentOffset.y > titleBottom.current - insets.top - 64);
+            watch.look();
+          },
         })}
+        onContentSizeChange={watch.look}
         refreshControl={onRefresh ? (
           <RefreshControl
             refreshing={!!refreshing}
@@ -90,7 +99,10 @@ export function PhotoPage({
       >
         <View style={[styles.photo, { height: photoHeight }]}>
           <Animated.View style={[StyleSheet.absoluteFill, still ? null : { transform: [{ translateY: drift }] }]}>
-            <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focus} transition={200} accessible={false} />
+            {/* The photo comes to rest as the page opens. */}
+            <Reanimated.View style={[StyleSheet.absoluteFill, still ? null : { animationName: SETTLE, animationDuration: 1100, animationTimingFunction: EASE_OUT }]}>
+              <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focus} transition={200} accessible={false} />
+            </Reanimated.View>
           </Animated.View>
           <LinearGradient colors={['rgba(20,6,4,0.55)', 'rgba(20,6,4,0)']} style={[styles.topShade, { height: insets.top + 72 }]} />
           <LinearGradient colors={[`${page}00`, `${page}B3`, page]} locations={[0, 0.6, 1]} style={styles.melt} />
@@ -100,10 +112,12 @@ export function PhotoPage({
           style={styles.title}
           onLayout={(e) => { titleBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}
         >
-          <AppText variant="display" accessibilityRole="header">{title}</AppText>
-          {lead ? <AppText variant="reading" tone="muted" style={styles.lead}>{lead}</AppText> : null}
+          <RiseIn>
+            <AppText variant="display" accessibilityRole="header">{title}</AppText>
+            {lead ? <AppText variant="reading" tone="muted" style={styles.lead}>{lead}</AppText> : null}
+          </RiseIn>
         </View>
-        {children}
+        <WatchProvider watch={watch}>{children}</WatchProvider>
       </Animated.ScrollView>
 
       <View pointerEvents="box-none" style={[styles.bar, { paddingTop: insets.top, height: insets.top + 56 }]}>
@@ -122,13 +136,11 @@ export function PhotoPage({
 export function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} style={round.hit}>
-      {({ pressed }) => (
-        <View style={[round.disc, { backgroundColor: pressed ? colors.surface.sunken : colors.surface.card }]}>
-          <Icon name={icon} size={22} color={colors.ink.accent} />
-        </View>
-      )}
-    </Pressable>
+    <PressScale onPress={onPress} accessibilityLabel={label} hitSlop={4} innerStyle={round.hit}>
+      <View style={[round.disc, { backgroundColor: colors.surface.card }]}>
+        <LiveIcon name={icon} size={22} color={colors.ink.accent} />
+      </View>
+    </PressScale>
   );
 }
 
