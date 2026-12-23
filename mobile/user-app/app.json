@@ -60,9 +60,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/avdheshanandg-mission-logo.png",
+          "image": "./assets/splash-blank.png",
           "resizeMode": "contain",
-          "backgroundColor": "#FFF8E7",
+          "backgroundColor": "#FFFFFF",
           "imageWidth": 200
         }
       ]
