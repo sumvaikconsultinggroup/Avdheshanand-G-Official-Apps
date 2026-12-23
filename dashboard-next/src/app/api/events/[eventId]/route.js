@@ -1,35 +1,18 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import { NextResponse } from 'next/server';
 import Event from '@/models/Event';
 import { connectDB } from '@/lib/mongodb';
-import fs from 'fs';
-import { unlink } from 'fs/promises';
-import path from 'path';
+import { isPicture, pictureProblem, uploadImage } from '@/lib/uploadImage';
+import getCloudinary from '@/utils/cloudinary';
 
-// Helper function to delete the old image file
-async function deleteOldImage(imagePath) {
+/** Removes a replaced event photo from Cloudinary. The event is already saved, so this never throws. */
+async function deleteOldImage(imageUrl) {
   try {
-    // Skip if the path is empty or default image
-    if (!imagePath || imagePath.startsWith('assets/')) {
-      return false;
-    }
-    
-    // Remove the leading slash if present
-    const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
-    
-    // Get absolute path
-    const fullPath = path.join(process.cwd(), 'public', cleanPath);
-    
-    // Check if file exists
-    if (fs.existsSync(fullPath)) {
-      await unlink(fullPath);
-      // console.log(`Successfully deleted old image: ${fullPath}`);
-      return true;
-    }
-    return false;
+    // Only photos uploaded for events; placeholders and links from elsewhere are left alone.
+    const match = imageUrl?.match(/^https:\/\/res\.cloudinary\.com\/.+\/(events\/[^/.]+)\.\w+$/);
+    if (!match) return;
+    await getCloudinary().uploader.destroy(match[1], { timeout: 5000 });
   } catch (error) {
-    console.error('Failed to delete old image:', error);
-    return false;
+    console.error('Failed to delete old event image:', error);
   }
 }
 
@@ -96,26 +79,13 @@ export async function PUT(req, { params }) {
       description,
     };
 
-    // Handle image upload and old image deletion
-    if (eventImage && eventImage.size > 0) {
-      const { writeFile, mkdir } = require('fs/promises');
-      const path = require('path');
-
-      const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'events');
-      const filename = `${eventId}-${Date.now()}-${eventImage.name}`;
-      const filepath = path.join(uploadDir, filename);
-
-      await mkdir(uploadDir, { recursive: true });
-      const bytes = await eventImage.arrayBuffer();
-      await writeFile(filepath, Buffer.from(bytes));
-
-      updateData.eventImage = `/uploads/events/${filename}`;
-      // console.log(`New image uploaded: ${updateData.eventImage}`);
-      
-      // Delete the old image after successfully uploading the new one
-      if (existingEvent.eventImage) {
-        await deleteOldImage(existingEvent.eventImage);
+    const newImage = isPicture(eventImage) ? eventImage : null;
+    if (newImage) {
+      const problem = pictureProblem(newImage);
+      if (problem) {
+        return NextResponse.json({ success: false, message: problem }, { status: 400 });
       }
+      updateData.eventImage = await uploadImage(newImage, 'events');
     }
 
     const updatedEvent = await Event.findByIdAndUpdate(eventId, updateData, {
@@ -132,6 +102,9 @@ export async function PUT(req, { params }) {
         { status: 404 }
       );
     }
+
+    // Only once the event points at the new photo is the old one safe to remove
+    if (newImage) await deleteOldImage(existingEvent.eventImage);
 
     return NextResponse.json(
       {
