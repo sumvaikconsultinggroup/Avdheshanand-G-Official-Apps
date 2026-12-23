@@ -1,273 +1,128 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  StyleSheet,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  TouchableOpacity,
-} from 'react-native';
-import { TextInput } from 'react-native-paper';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, borderRadius, shadows } from '../../theme';
-import { AppSpinner } from '../../components/common';
+import { Button, TextField } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { useI18n } from '../../i18n/I18nProvider';
+import { borderRadius, colors, spacing, tints, typography } from '../../theme';
+import { errorText } from '../../utils/format';
 
-const LOGO_SOURCE = require('../../../assets/images/avdheshanandg-mission-logo.png');
+const PORTRAIT = require('../../../assets/images/swamiji-onboarding.jpg');
 
 export function LoginScreen() {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
-  const { t } = useI18n();
-  const insets = useSafeAreaInsets();
+  const [missing, setMissing] = useState({ username: '', password: '' });
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const passwordBox = useRef<React.ComponentRef<typeof TextInput>>(null);
 
-  const handleLogin = async () => {
-    if (!username.trim() || !password.trim()) {
-      Alert.alert(t('common.error'), t('auth.fillAllFields'));
-      return;
-    }
-    setLoading(true);
+  const submit = async () => {
+    const next = { username: username.trim() ? '' : 'Enter your username.', password: password.trim() ? '' : 'Enter your password.' };
+    setMissing(next);
+    setProblem('');
+    if (next.username || next.password) return;
+    setBusy(true);
     try {
       await login(username.trim(), password);
     } catch (error: any) {
-      Alert.alert(t('auth.loginFailed'), error.response?.data?.message || t('auth.invalidCredentials'));
+      setProblem(error?.response ? errorText(error, 'That username or password is not right.') : 'Could not reach the server. Check your internet connection.');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
+  // The photo gives way on short phones so the button stays on screen.
+  const photo = Math.min(height * 0.46, 420);
   return (
-    <LinearGradient
-      colors={[colors.background.parchment, colors.background.cream, colors.background.sandstone]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.container}
-    >
-      {/* soft decorative glows */}
-      <View style={[styles.glow, styles.glowTop]} />
-      <View style={[styles.glow, styles.glowBottom]} />
-
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingTop: insets.top + spacing.xxl },
-          ]}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ── Brand header ── */}
-          <View style={styles.header}>
-            <View style={styles.logoHalo}>
-              <Image source={LOGO_SOURCE} resizeMode="contain" style={styles.logo} />
-            </View>
-            <Text style={styles.title}>{t('auth.title')}</Text>
-            <View style={styles.subtitleWrap}>
-              <View style={styles.subtitleRule} />
-              <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
-              <View style={styles.subtitleRule} />
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
+          <View style={{ height: photo }}>
+            <Image source={PORTRAIT} style={styles.photo} contentFit="cover" contentPosition="top" accessibilityLabel="Swami Avdheshanand G" />
+            <LinearGradient colors={['rgba(43,12,10,0)', 'rgba(43,12,10,0.8)']} style={styles.shade} />
+            <View style={styles.photoText}>
+              <Text style={styles.brand} accessibilityRole="header">
+                Swami Avdheshanand G
+              </Text>
+              <Text style={styles.role}>Admin app for the ashram team</Text>
             </View>
           </View>
 
-          {/* ── Sign-in card ── */}
-          <View style={styles.formCard}>
-            <Text style={styles.formHeading}>{t('auth.signIn')}</Text>
-
-            <TextInput
-              label={t('auth.username')}
+          <View style={[styles.form, { paddingBottom: insets.bottom + spacing.lg }]}>
+            <TextField
+              label="Username"
               value={username}
-              onChangeText={setUsername}
-              mode="outlined"
+              onChange={(v) => {
+                setUsername(v);
+                setMissing((m) => ({ ...m, username: '' }));
+              }}
+              error={missing.username}
               autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username"
               keyboardType="email-address"
-              left={<TextInput.Icon icon="account-outline" color={colors.gold.dark} />}
-              outlineColor={colors.border.gold as string}
-              activeOutlineColor={colors.primary.maroon}
-              style={styles.input}
+              returnKeyType="next"
+              submitBehavior="submit"
+              onSubmitEditing={() => passwordBox.current?.focus()}
             />
-            <TextInput
-              label={t('auth.password')}
+            <TextField
+              label="Password"
+              inputRef={passwordBox}
+              secure
               value={password}
-              onChangeText={setPassword}
-              mode="outlined"
-              secureTextEntry={!showPassword}
-              left={<TextInput.Icon icon="lock-outline" color={colors.gold.dark} />}
-              right={
-                <TextInput.Icon
-                  icon={showPassword ? 'eye-off' : 'eye'}
-                  color={colors.text.secondary}
-                  onPress={() => setShowPassword(!showPassword)}
-                />
-              }
-              outlineColor={colors.border.gold as string}
-              activeOutlineColor={colors.primary.maroon}
-              style={styles.input}
+              onChange={(v) => {
+                setPassword(v);
+                setMissing((m) => ({ ...m, password: '' }));
+              }}
+              error={missing.password}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
             />
-
-            {/* Gradient (maroon → deep red) Sign-In button */}
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={handleLogin}
-              disabled={loading}
-              style={styles.buttonWrap}
-            >
-              <LinearGradient
-                colors={[colors.primary.maroon, colors.primary.deepRed]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.button, loading && styles.buttonDisabled]}
-              >
-                {loading ? (
-                  <AppSpinner color={colors.text.white} />
-                ) : (
-                  <Text style={styles.buttonText}>{t('auth.signIn')}</Text>
-                )}
-              </LinearGradient>
-            </TouchableOpacity>
+            {problem ? (
+              <View style={styles.problem} accessibilityLiveRegion="polite">
+                <Icon name="alert-circle-outline" size={20} color={colors.status.error} />
+                <Text style={styles.problemText}>{problem}</Text>
+              </View>
+            ) : null}
+            <Button title="Sign in" onPress={submit} loading={busy} />
+            <Text style={styles.help}>Forgot your password? Ask the person who manages the team.</Text>
           </View>
-
-          <Text style={styles.footer}>ॐ  Swami Avdheshanand G  •  Admin</Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  flex: { flex: 1 },
-  scrollContent: {
+  screen: { flex: 1, backgroundColor: colors.background.parchment },
+  content: { flexGrow: 1 },
+  photo: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%' },
+  photoText: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg + 20 },
+  brand: { ...typography.hero, color: colors.text.white, letterSpacing: -0.4 },
+  role: { ...typography.body, color: '#F7E6DE' },
+  form: {
     flexGrow: 1,
-    justifyContent: 'center',
+    marginTop: -20,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+    borderTopLeftRadius: borderRadius.xl,
+    borderTopRightRadius: borderRadius.xl,
+    backgroundColor: colors.background.parchment,
   },
-
-  // decorative glows
-  glow: {
-    position: 'absolute',
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-  },
-  glowTop: {
-    top: -120,
-    right: -100,
-    backgroundColor: 'rgba(212,160,23,0.12)',
-  },
-  glowBottom: {
-    bottom: -140,
-    left: -110,
-    backgroundColor: 'rgba(128,0,32,0.08)',
-  },
-
-  // header
-  header: { alignItems: 'center', marginBottom: spacing.xl },
-  logoHalo: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: colors.border.gold as string,
-    marginBottom: spacing.md,
-    overflow: 'hidden',
-    ...shadows.raised,
-  },
-  logo: {
-    width: 112,
-    height: 112,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: colors.primary.maroon,
-    letterSpacing: 0.3,
-  },
-  subtitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.sm,
-    gap: spacing.sm,
-  },
-  subtitleRule: {
-    width: 24,
-    height: 1,
-    backgroundColor: colors.gold.main,
-    opacity: 0.6,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: colors.text.secondary,
-    fontWeight: '600',
-    letterSpacing: 0.2,
-  },
-
-  // language
-  languageSection: {
-    marginBottom: spacing.lg,
-    ...shadows.soft,
-    borderRadius: borderRadius.lg,
-  },
-
-  // form
-  formCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    ...shadows.raised,
-  },
-  formHeading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-    marginBottom: spacing.md,
-  },
-  input: {
-    marginBottom: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-  },
-  buttonWrap: {
-    marginTop: spacing.sm,
-    borderRadius: borderRadius.md,
-    overflow: 'hidden',
-    ...shadows.soft,
-    shadowColor: colors.primary.maroon,
-  },
-  button: {
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: borderRadius.md,
-  },
-  buttonDisabled: { opacity: 0.7 },
-  buttonText: {
-    color: colors.text.white,
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-
-  footer: {
-    textAlign: 'center',
-    marginTop: spacing.xl,
-    color: colors.text.secondary,
-    fontSize: 12,
-    letterSpacing: 0.3,
-  },
+  problem: { flexDirection: 'row', gap: spacing.sm, padding: spacing.smd, borderRadius: borderRadius.md, backgroundColor: tints.error },
+  problemText: { ...typography.label, flex: 1, color: colors.status.error },
+  help: { ...typography.bodySm, color: colors.text.secondary, textAlign: 'center' },
 });

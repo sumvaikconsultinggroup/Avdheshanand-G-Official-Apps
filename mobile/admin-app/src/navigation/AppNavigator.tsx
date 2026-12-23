@@ -2,16 +2,17 @@ import React from 'react';
 import { NavigationContainer, DefaultTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useAuth } from '../context/AuthContext';
-import { usePermissions } from '../context/PermissionContext';
-import { colors } from '../theme';
-import { useI18n } from '../i18n/I18nProvider';
+import { useInbox } from '../context/InboxContext';
+import { ModuleId, usePermissions } from '../context/PermissionContext';
+import { colors, shadows, TAB_PILL_HEIGHT } from '../theme';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
+import { InboxScreen } from '../screens/inbox/InboxScreen';
 import { MoreScreen } from '../screens/more/MoreScreen';
 import { UsersScreen } from '../screens/users/UsersScreen';
 import { EventsScreen } from '../screens/events/EventsScreen';
@@ -37,172 +38,90 @@ import { SmartNotesScreen } from '../screens/notes/SmartNotesScreen';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
+/** Every page that opens on top of the tabs. Route names double as deep-link and notification targets. */
+const PAGES: { name: string; path: string; title: string; component: React.ComponentType<any> }[] = [
+  { name: 'ScheduleStack', path: 'schedule', title: 'Schedule', component: ScheduleScreen },
+  { name: 'AppointmentInboxStack', path: 'appointments', title: 'Meeting requests', component: AppointmentInboxScreen },
+  { name: 'ArticlesStack', path: 'articles', title: 'Articles', component: ArticlesScreen },
+  { name: 'VideosStack', path: 'videos', title: 'Video series', component: VideosScreen },
+  { name: 'PodcastsStack', path: 'podcasts', title: 'Podcasts', component: PodcastsScreen },
+  { name: 'BooksStack', path: 'books', title: 'Books', component: BooksScreen },
+  { name: 'RoomsStack', path: 'rooms', title: 'Rooms', component: RoomBookingScreen },
+  { name: 'UsersStack', path: 'users', title: 'Devotees', component: UsersScreen },
+  { name: 'VolunteersStack', path: 'volunteers', title: 'Volunteers', component: VolunteersScreen },
+  { name: 'MessagesStack', path: 'messages', title: 'Prayers and messages', component: MessagesScreen },
+  { name: 'BroadcasterStack', path: 'broadcaster', title: 'Send a notification', component: NotificationBroadcasterScreen },
+  { name: 'MantraDikshaStack', path: 'mantra-diksha', title: 'Mantra Diksha', component: MantraDikshaScreen },
+  { name: 'OfflineDikshaStack', path: 'offline-diksha', title: 'Diksha register', component: OfflineDikshaScreen },
+  { name: 'ChaptersStack', path: 'chapters', title: 'Chapters', component: ChaptersScreen },
+  { name: 'SevaBoardStack', path: 'seva-board', title: 'Seva tasks', component: SevaBoardScreen },
+  { name: 'SmartNotesStack', path: 'smart-notes', title: 'Notes', component: SmartNotesScreen },
+  { name: 'TeamStack', path: 'team', title: 'Team', component: TeamManagementScreen },
+];
+
 const linking: LinkingOptions<any> = {
   prefixes: [Linking.createURL('/'), 'https://admin.avdheshanandg.org'],
   config: {
     screens: {
       AdminMain: {
-        screens: {
-          Dashboard: '',
-          Events: 'events',
-          Donations: 'donations',
-          SmartNotes: 'smart-notes',
-          More: 'more',
-        },
+        screens: { Dashboard: '', Inbox: 'inbox', Events: 'events', Donations: 'donations', More: 'more' },
       },
-      ScheduleStack: 'schedule',
-      AppointmentInboxStack: 'appointments',
-      ArticlesStack: 'articles',
-      VideosStack: 'videos',
-      PodcastsStack: 'podcasts',
-      BooksStack: 'books',
-      RoomsStack: 'rooms',
-      UsersStack: 'users',
-      VolunteersStack: 'volunteers',
-      MessagesStack: 'messages',
-      BroadcasterStack: 'broadcaster',
-      MantraDikshaStack: 'mantra-diksha',
-      OfflineDikshaStack: 'offline-diksha',
-      ChaptersStack: 'chapters',
-      SevaBoardStack: 'seva-board',
-      SmartNotesStack: 'smart-notes',
+      ...Object.fromEntries(PAGES.map((page) => [page.name, page.path])),
       AdminLogin: 'login',
     },
   },
 };
 
-// Plain icon — the active state is conveyed purely by colour (no highlight box),
-// and the size is constant so every icon sits on the same baseline in the pill.
-function TabIcon({ label, color }: { label: string; focused?: boolean; color: string }) {
-  const icons: Record<string, React.ComponentProps<typeof Icon>['name']> = {
-    Dashboard: 'view-dashboard',
-    Events: 'calendar-month',
-    Donations: 'hand-heart',
-    SmartNotes: 'note-text-outline',
-    More: 'apps',
-  };
-  return <Icon name={icons[label] || 'circle'} size={24} color={color} />;
-}
+type IconName = React.ComponentProps<typeof Icon>['name'];
 
-// Wrap each screen in its own stack for proper header
-function makeStack(name: string, Component: React.ComponentType<any>, titleKey: string) {
-  return function WrappedStack() {
-    const { t } = useI18n();
-    const insets = useSafeAreaInsets();
-    return (
-      <Stack.Navigator
-        screenOptions={{
-          headerStatusBarHeight: insets.top,
-          statusBarTranslucent: false,
-          statusBarStyle: 'dark',
-          statusBarColor: colors.background.warmWhite,
-          headerStyle: { backgroundColor: colors.background.warmWhite },
-          headerTintColor: colors.primary.maroon,
-          headerTitleStyle: { fontWeight: '600' },
-          headerShadowVisible: false,
-          headerTransparent: false,
-          contentStyle: { backgroundColor: colors.background.parchment },
-        }}
-      >
-        <Stack.Screen name={name} component={Component} options={{ title: t(titleKey) }} />
-      </Stack.Navigator>
-    );
-  };
-}
+const TABS: Record<string, { label: string; icon: IconName; on: IconName }> = {
+  Dashboard: { label: 'Home', icon: 'home-variant-outline', on: 'home-variant' },
+  Inbox: { label: 'Inbox', icon: 'inbox-outline', on: 'inbox' },
+  Events: { label: 'Events', icon: 'calendar-blank-outline', on: 'calendar' },
+  Donations: { label: 'Donations', icon: 'hand-heart-outline', on: 'hand-heart' },
+  More: { label: 'More', icon: 'dots-horizontal', on: 'dots-horizontal' },
+};
 
-const ScheduleStack = makeStack('Schedule', ScheduleScreen, 'tabs.schedule');
-const AppointmentInboxStack = makeStack('Appointments', AppointmentInboxScreen, 'admin.appointments');
-const ArticlesStack = makeStack('Articles', ArticlesScreen, 'admin.articles');
-const VideosStack = makeStack('Videos', VideosScreen, 'admin.videos');
-const PodcastsStack = makeStack('Podcasts', PodcastsScreen, 'admin.podcasts');
-const BooksStack = makeStack('Books', BooksScreen, 'admin.books');
-const RoomsStack = makeStack('Rooms', RoomBookingScreen, 'admin.rooms');
-const UsersStack = makeStack('Users', UsersScreen, 'admin.users');
-const VolunteersStack = makeStack('Volunteers', VolunteersScreen, 'admin.volunteers');
-const MessagesStack = makeStack('Messages', MessagesScreen, 'admin.prayerInbox');
-const BroadcasterStack = makeStack('Broadcaster', NotificationBroadcasterScreen, 'admin.broadcaster');
-const MantraDikshaStack = makeStack('MantraDiksha', MantraDikshaScreen, 'admin.mantraDiksha');
-const OfflineDikshaStack = makeStack('OfflineDiksha', OfflineDikshaScreen, 'admin.offlineDiksha');
-
-function ChaptersStack() {
-  const { t } = useI18n();
+/** Floating tab bar, matching the devotee app. Content scrolls behind it. */
+function FloatingPillTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStatusBarHeight: insets.top,
-        statusBarTranslucent: false,
-        statusBarStyle: 'dark',
-        statusBarColor: colors.background.warmWhite,
-        headerStyle: { backgroundColor: colors.background.warmWhite },
-        headerTintColor: colors.primary.maroon,
-        headerTitleStyle: { fontWeight: '600' },
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: colors.background.parchment },
-      }}
-    >
-      <Stack.Screen name="ChaptersHome" component={ChaptersScreen} options={{ title: t('admin.chapters') }} />
-      <Stack.Screen name="ChapterDesk" component={ChapterDeskScreen} options={{ title: t('admin.chapters') }} />
-    </Stack.Navigator>
-  );
-}
-const SevaBoardStack = makeStack('SevaBoard', SevaBoardScreen, 'admin.sevaBoard');
-const SmartNotesStack = makeStack('SmartNotes', SmartNotesScreen, 'admin.smartNotes');
-const TeamStack = makeStack('Team', TeamManagementScreen, 'admin.users');
-
-const PILL_HEIGHT = 66;
-
-/**
- * Fully custom bottom tab bar rendered as a floating "pill" (mirrors the user
- * app). Replaces React Navigation's default bar so there is NO opaque background
- * behind it — the pill floats over the content. Icons + labels centered inside.
- */
-function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
-  const pillBottom = Math.max(insets.bottom, 12);
+  const { total } = useInbox();
 
   return (
-    <View pointerEvents="box-none" style={pillStyles.wrap}>
-      <View style={[pillStyles.pill, { marginBottom: pillBottom }]}>
+    <View pointerEvents="box-none" style={styles.wrap}>
+      <View style={[styles.pill, { marginBottom: Math.max(insets.bottom, 12) }]}>
         {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const label =
-            typeof options.tabBarLabel === 'string'
-              ? options.tabBarLabel
-              : ((options.title ?? route.name) as string);
-          const isFocused = state.index === index;
-          const tint = isFocused ? colors.primary.saffron : colors.text.secondary;
-
-          const onPress = () => {
-            const event = navigation.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
-            }
-          };
-          const onLongPress = () => {
-            navigation.emit({ type: 'tabLongPress', target: route.key });
-          };
-
+          const tab = TABS[route.name];
+          const focused = state.index === index;
+          const tint = focused ? colors.primary.saffron : colors.text.secondary;
+          const badge = route.name === 'Inbox' && total > 0 ? total : 0;
           return (
-            <TouchableOpacity
+            <Pressable
               key={route.key}
-              accessibilityRole="button"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
-              onPress={onPress}
-              onLongPress={onLongPress}
-              activeOpacity={0.8}
-              style={pillStyles.item}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={badge ? `${tab.label}, ${badge} waiting` : tab.label}
+              onPress={() => {
+                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+              }}
+              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              style={styles.item}
             >
-              <TabIcon label={route.name} focused={isFocused} color={tint} />
-              <Text numberOfLines={1} style={[pillStyles.label, { color: tint }]}>
-                {label}
+              <View>
+                <Icon name={focused ? tab.on : tab.icon} size={26} color={tint} />
+                {badge ? (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText} allowFontScaling={false}>
+                      {badge > 99 ? '99+' : badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, { color: tint }]}>
+                {tab.label}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -210,134 +129,108 @@ function FloatingPillTabBar({ state, descriptors, navigation }: BottomTabBarProp
   );
 }
 
-const pillStyles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
+const styles = StyleSheet.create({
+  strip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background.parchment },
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 16,
-    height: PILL_HEIGHT,
-    borderRadius: PILL_HEIGHT / 2,
+    marginHorizontal: 12,
+    height: TAB_PILL_HEIGHT,
+    borderRadius: TAB_PILL_HEIGHT / 2,
     borderWidth: 1,
-    borderColor: colors.border.gold as string,
+    borderColor: colors.border.gold,
     backgroundColor: colors.background.warmWhite,
     paddingHorizontal: 6,
-    // Detached shadow so the pill floats above the content.
-    shadowColor: '#2F1505',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    elevation: 12,
+    ...shadows.raised,
   },
-  item: {
-    flex: 1,
+  item: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  badge: {
+    position: 'absolute',
+    top: -5,
+    left: 15,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 6,
+    backgroundColor: colors.primary.saffron,
+    borderWidth: 2,
+    borderColor: colors.background.warmWhite,
   },
-  label: {
-    fontSize: 10.5,
-    fontWeight: '700',
-  },
+  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: colors.text.white },
 });
 
+/** Keeps scrolling text from running behind the clock. Home has its own, because its photo goes up there. */
+function StatusStrip() {
+  const insets = useSafeAreaInsets();
+  return <View pointerEvents="none" style={[styles.strip, { height: insets.top }]} />;
+}
+
 function AdminTabs() {
-  const { t } = useI18n();
   const { canAccessModule } = usePermissions();
+  const { sections } = useInbox();
+  const allowed = (module: ModuleId) => canAccessModule(module);
 
   return (
     <Tab.Navigator
       tabBar={(props) => <FloatingPillTabBar {...props} />}
-      screenOptions={({ route }) => ({
-        // Transparent scene so the floating pill sits directly over the content.
-        sceneStyle: { backgroundColor: 'transparent' },
-        tabBarActiveTintColor: colors.primary.saffron,
-        tabBarInactiveTintColor: colors.text.secondary,
-        tabBarIcon: ({ focused, color }) => (
-          <TabIcon label={route.name} focused={focused} color={color} />
-        ),
-        headerStyle: {
-          backgroundColor: colors.background.warmWhite,
-          shadowColor: '#2F1505',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.06,
-          shadowRadius: 8,
-          elevation: 2,
-        },
-        headerTintColor: colors.primary.maroon,
-        headerTitleStyle: { fontWeight: '700' as const, fontSize: 18 },
-      })}
+      screenLayout={({ children, route }) => (
+        <>
+          {children}
+          {route.name === 'Dashboard' ? null : <StatusStrip />}
+        </>
+      )}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background.parchment } }}
     >
-      {/* Tabs are gated on the caller's permissions — a member never sees a tab
-          whose API would 403 them. `More` is always present (it self-filters) so
-          the navigator can never end up with zero screens. */}
-      {canAccessModule('dashboard') && (
-        <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: t('tabs.dashboard') }} />
-      )}
-      {canAccessModule('events') && (
-        <Tab.Screen name="Events" component={EventsScreen} options={{ title: t('tabs.events') }} />
-      )}
-      {canAccessModule('donations') && (
-        <Tab.Screen name="Donations" component={DonationsScreen} options={{ title: t('tabs.donations') }} />
-      )}
-      {canAccessModule('smartNotes') && (
-        <Tab.Screen name="SmartNotes" component={SmartNotesScreen} options={{ title: t('admin.smartNotes'), tabBarLabel: t('tabs.notes') }} />
-      )}
-      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('tabs.more'), headerShown: false }} />
+      {/* Tabs follow the person's permissions, so nobody opens a screen the server
+          would refuse. `More` is always there and filters itself. */}
+      {allowed('dashboard') && <Tab.Screen name="Dashboard" component={DashboardScreen} />}
+      {sections.length > 0 && <Tab.Screen name="Inbox" component={InboxScreen} />}
+      {allowed('events') && <Tab.Screen name="Events" component={EventsScreen} />}
+      {allowed('donations') && <Tab.Screen name="Donations" component={DonationsScreen} />}
+      <Tab.Screen name="More" component={MoreScreen} />
     </Tab.Navigator>
   );
 }
 
+const navTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary: colors.primary.saffron, background: colors.background.parchment, card: colors.background.parchment, text: colors.text.primary },
+};
+
 export function AppNavigator() {
   const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading: permissionsLoading } = usePermissions();
 
-  if (isLoading) {
+  // Waiting for permissions keeps the tabs from appearing one by one.
+  if (isLoading || (isAuthenticated && permissionsLoading)) {
     return <View style={{ flex: 1, backgroundColor: colors.background.parchment }} />;
   }
 
-  // Use the page background instead of RN's default white so no white shows
-  // behind scenes or the floating pill tab bar.
-  const navTheme = {
-    ...DefaultTheme,
-    colors: {
-      ...DefaultTheme.colors,
-      background: colors.background.parchment,
-      card: colors.background.parchment,
-    },
-  };
-
   return (
     <NavigationContainer linking={linking} theme={navTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background.parchment },
+          headerTintColor: colors.text.primary,
+          headerTitleStyle: { fontWeight: '700', fontSize: 20 },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background.parchment },
+        }}
+      >
         {isAuthenticated ? (
           <>
-            <Stack.Screen name="AdminMain" component={AdminTabs} />
-            <Stack.Screen name="ScheduleStack" component={ScheduleStack} />
-            <Stack.Screen name="AppointmentInboxStack" component={AppointmentInboxStack} />
-            <Stack.Screen name="ArticlesStack" component={ArticlesStack} />
-            <Stack.Screen name="VideosStack" component={VideosStack} />
-            <Stack.Screen name="PodcastsStack" component={PodcastsStack} />
-            <Stack.Screen name="BooksStack" component={BooksStack} />
-            <Stack.Screen name="RoomsStack" component={RoomsStack} />
-            <Stack.Screen name="UsersStack" component={UsersStack} />
-            <Stack.Screen name="VolunteersStack" component={VolunteersStack} />
-            <Stack.Screen name="MessagesStack" component={MessagesStack} />
-            <Stack.Screen name="BroadcasterStack" component={BroadcasterStack} />
-            <Stack.Screen name="MantraDikshaStack" component={MantraDikshaStack} />
-            <Stack.Screen name="OfflineDikshaStack" component={OfflineDikshaStack} />
-            <Stack.Screen name="ChaptersStack" component={ChaptersStack} />
-            <Stack.Screen name="SevaBoardStack" component={SevaBoardStack} />
-            <Stack.Screen name="SmartNotesStack" component={SmartNotesStack} />
-            <Stack.Screen name="TeamStack" component={TeamStack} />
+            <Stack.Screen name="AdminMain" component={AdminTabs} options={{ headerShown: false }} />
+            {PAGES.map((page) => (
+              <Stack.Screen key={page.name} name={page.name} component={page.component} options={{ title: page.title }} />
+            ))}
+            <Stack.Screen name="ChapterDesk" component={ChapterDeskScreen} options={({ route }: any) => ({ title: route.params?.title || 'Chapter' })} />
           </>
         ) : (
-          <Stack.Screen name="AdminLogin" component={LoginScreen} />
+          <Stack.Screen name="AdminLogin" component={LoginScreen} options={{ headerShown: false }} />
         )}
       </Stack.Navigator>
     </NavigationContainer>

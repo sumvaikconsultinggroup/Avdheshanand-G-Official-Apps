@@ -1,1367 +1,483 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect, useRoute } from '@react-navigation/native';
 import {
-  View,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  TouchableOpacity,
-  Alert,
-  Modal,
-  ScrollView,
-  TextInput,
-  Switch,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import {
-  FAB,
-  ProgressBar,
-  SegmentedButtons,
-} from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, TAB_BAR_CLEARANCE } from '../../theme';
-import { AdminEmptyState, AdminSurface, AppSpinner, Avatar, Badge, PagedFlatList, PagedPillRow } from '../../components/common';
+  Button,
+  CollectionScreen,
+  confirm,
+  DateField,
+  Empty,
+  emptyLanguages,
+  Facts,
+  filledLanguages,
+  FilterChips,
+  Group,
+  LanguageFields,
+  ListView,
+  mainText,
+  Row,
+  ScreenTitle,
+  Segmented,
+  Sheet,
+  Skeleton,
+  Status,
+  surface,
+  SwitchField,
+  TextField,
+  toast,
+  toLanguages,
+  useBottomSpace,
+  useList,
+} from '../../components/ui';
+import { usePermissions } from '../../context/PermissionContext';
 import api from '../../services/api';
+import { borderRadius, colors, spacing, Tone, typography } from '../../theme';
 import { DonationAnalytics, DonationCampaign, DonationRecord, LocalizedText } from '../../types';
+import { errorText, formatDate, formatDateTime, formatMoney, formatNumber, isUrl, plural, tooLong } from '../../utils/format';
 
-type TabKey = 'campaigns' | 'records';
-type AnalyticsRange = 'today' | '7d' | '30d' | 'custom';
+type View3 = 'overview' | 'campaigns' | 'payments';
+type Range = 'today' | '7d' | '30d' | 'custom';
 
-const CONTENT_LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'hi', label: 'Hindi' },
-  { code: 'bn', label: 'Bangla' },
-  { code: 'ta', label: 'Tamil' },
-  { code: 'te', label: 'Telugu' },
-  { code: 'mr', label: 'Marathi' },
-  { code: 'gu', label: 'Gujarati' },
-  { code: 'kn', label: 'Kannada' },
-  { code: 'ml', label: 'Malayalam' },
-  { code: 'pa', label: 'Punjabi' },
-  { code: 'or', label: 'Odia' },
-  { code: 'as', label: 'Assamese' },
-] as const;
+const RANGES: { id: Range; label: string }[] = [
+  { id: 'today', label: 'Today' },
+  { id: '7d', label: '7 days' },
+  { id: '30d', label: '30 days' },
+  { id: 'custom', label: 'Choose dates' },
+];
 
-const createEmptyLocalizedText = (): LocalizedText =>
-  CONTENT_LANGUAGES.reduce<LocalizedText>((acc, { code }) => {
-    acc[code] = '';
-    return acc;
-  }, {});
+export function DonationsScreen() {
+  const route = useRoute<any>();
+  const { canAccessModule } = usePermissions();
+  const [view, setView] = useState<View3>('overview');
+  useEffect(() => {
+    if (route.params?.create) setView('campaigns');
+  }, [route.params?.create]);
 
-const normalizeLocalizedText = (localized: LocalizedText): LocalizedText =>
-  CONTENT_LANGUAGES.reduce<LocalizedText>((acc, { code }) => {
-    const value = localized[code]?.trim();
-    if (value) acc[code] = value;
-    return acc;
-  }, {});
+  const switcher = (
+    <Segmented<View3>
+      label="Donations"
+      value={view}
+      onChange={setView}
+      options={[
+        { id: 'overview', label: 'Overview' },
+        { id: 'campaigns', label: 'Campaigns' },
+        ...(canAccessModule('donationsRecord') ? [{ id: 'payments' as const, label: 'Payments' }] : []),
+      ]}
+    />
+  );
 
-const getPrimaryLocalizedValue = (localized?: LocalizedText, fallback = '') =>
-  localized?.en?.trim() ||
-  localized?.hi?.trim() ||
-  Object.values(localized || {}).find((value) => value?.trim()) ||
-  fallback;
+  if (view === 'campaigns') return <Campaigns switcher={switcher} />;
+  if (view === 'payments') return <Payments switcher={switcher} />;
+  return <Overview switcher={switcher} />;
+}
 
-interface CampaignFormData {
-  titleTranslations: LocalizedText;
-  descriptionTranslations: LocalizedText;
-  additionalTextTranslations: LocalizedText;
+// ─── Overview ────────────────────────────────────────────────────────
+
+function Overview({ switcher }: { switcher: React.ReactNode }) {
+  const bottom = useBottomSpace();
+  const [range, setRange] = useState<Range>('7d');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [data, setData] = useState<DonationAnalytics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const latest = useRef(0);
+
+  const incomplete = range === 'custom' && (!from || !to);
+  const backwards = range === 'custom' && !!from && !!to && to < from;
+  const query = range === 'custom' ? `range=custom&startDate=${encodeURIComponent(from)}&endDate=${encodeURIComponent(to)}` : `range=${range}`;
+
+  const load = useCallback(async () => {
+    const turn = ++latest.current;
+    if (incomplete || backwards) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const response = await api.get(`/donations/analytics?${query}`);
+      if (turn !== latest.current) return;
+      setData(response.data || null);
+      setProblem(null);
+    } catch (error) {
+      if (turn === latest.current) setProblem(errorText(error, 'Check your internet connection, then try again.'));
+    } finally {
+      if (turn === latest.current) setLoading(false);
+    }
+  }, [backwards, incomplete, query]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+
+  const pick = (next: string) => {
+    setLoading(next !== 'custom' || (!!from && !!to));
+    setData(null);
+    setRange(next as Range);
+  };
+
+  const totals = data?.totals;
+  const campaigns = [...(data?.campaigns || [])].sort((a, b) => b.totalAmount - a.totalAmount);
+  const most = Math.max(1, ...campaigns.map((c) => c.totalAmount));
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom }}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={async () => {
+            setRefreshing(true);
+            await load();
+            setRefreshing(false);
+          }}
+          colors={[colors.primary.saffron]}
+          tintColor={colors.primary.saffron}
+        />
+      }
+    >
+      <View style={styles.head}>
+        <ScreenTitle title="Donations" />
+        {switcher}
+        <FilterChips options={RANGES} value={range} onChange={pick} />
+        {range === 'custom' ? (
+          <View style={styles.dates}>
+            <DateField label="From" value={from} onChange={setFrom} />
+            <DateField label="To" value={to} onChange={setTo} error={backwards && 'This is before the first date.'} />
+          </View>
+        ) : null}
+      </View>
+
+      {incomplete || backwards ? null : problem ? (
+        <Empty icon="wifi-off" title="Could not load donations" text={problem} action="Try again" onAction={load} />
+      ) : loading || !totals ? (
+        <Skeleton rows={3} />
+      ) : (
+        <View style={styles.sections}>
+          <View>
+            <Text style={styles.sum} adjustsFontSizeToFit numberOfLines={1}>
+              {formatMoney(totals.totalAmount)}
+            </Text>
+            <Text style={styles.sumText}>
+              received from {plural(totals.donationsCount, 'donation')} {range === 'today' ? 'today' : range === 'custom' ? `${formatDate(from)} to ${formatDate(to)}` : `in the last ${range === '7d' ? 7 : 30} days`}
+            </Text>
+          </View>
+
+          <Facts
+            items={[
+              { label: 'Donors', value: formatNumber(totals.uniqueDonors) },
+              { label: 'Gave again', value: formatNumber(totals.repeatDonors) },
+              { label: 'Average gift', value: formatMoney(totals.averageDonation) },
+              { label: 'Largest gift', value: formatMoney(totals.maxDonation) },
+              { label: 'One-time', value: formatMoney(totals.oneTimeAmount) },
+              { label: 'Monthly', value: formatMoney(totals.subscriptionAmount) },
+            ]}
+          />
+
+          {campaigns.length ? (
+            <Group title="Where it went">
+              <View style={[surface.card, styles.bars]}>
+                {campaigns.map((campaign) => (
+                  <View key={campaign.campaignId || campaign.campaignTitle} style={styles.barRow} accessible accessibilityLabel={`${campaign.campaignTitle}, ${formatMoney(campaign.totalAmount)}, ${plural(campaign.donationsCount, 'donation')}`}>
+                    <View style={styles.barText}>
+                      <Text style={styles.barName} numberOfLines={2}>
+                        {campaign.campaignTitle}
+                      </Text>
+                      <Text style={styles.barValue}>{formatMoney(campaign.totalAmount)}</Text>
+                    </View>
+                    <View style={styles.track}>
+                      <View style={[styles.fill, { width: `${Math.max(2, (campaign.totalAmount / most) * 100)}%` }]} />
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </Group>
+          ) : null}
+
+          {data?.topDonor ? (
+            <Group title="Most generous donor">
+              <Facts
+                items={[
+                  { label: 'Name', value: data.topDonor.name },
+                  { label: 'Given', value: `${formatMoney(data.topDonor.totalAmount)} in ${plural(data.topDonor.donationCount, 'donation')}` },
+                  { label: 'Phone', value: data.topDonor.phone, link: data.topDonor.phone ? `tel:${data.topDonor.phone}` : null },
+                  { label: 'Email', value: data.topDonor.email, link: data.topDonor.email ? `mailto:${data.topDonor.email}` : null },
+                ]}
+              />
+            </Group>
+          ) : null}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+// ─── Campaigns ───────────────────────────────────────────────────────
+
+interface CampaignForm {
+  title: LocalizedText;
+  description: LocalizedText;
+  additional: LocalizedText;
   goal: string;
   totalDays: string;
-  backgroundImage: string;
+  photoLink: string;
   isActive: boolean;
 }
 
-const EMPTY_FORM: CampaignFormData = {
-  titleTranslations: createEmptyLocalizedText(),
-  descriptionTranslations: createEmptyLocalizedText(),
-  additionalTextTranslations: createEmptyLocalizedText(),
-  goal: '',
-  totalDays: '',
-  backgroundImage: '',
-  isActive: true,
-};
-
-export function DonationsScreen() {
-  const [campaigns, setCampaigns] = useState<DonationCampaign[]>([]);
-  const [records, setRecords] = useState<DonationRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [recordsLoading, setRecordsLoading] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>('campaigns');
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingCampaign, setEditingCampaign] = useState<DonationCampaign | null>(null);
-  const [formData, setFormData] = useState<CampaignFormData>(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
-  const [analytics, setAnalytics] = useState<DonationAnalytics | null>(null);
-  const [analyticsLoading, setAnalyticsLoading] = useState(false);
-  const [analyticsRange, setAnalyticsRange] = useState<AnalyticsRange>('7d');
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
-  const [resendingReceiptId, setResendingReceiptId] = useState<string | null>(null);
-
-  // ── Fetch campaigns ──
-  const fetchCampaigns = useCallback(async () => {
-    try {
-      setError(null);
-      const response = await api.get('/donate?all=1');
-      const data = Array.isArray(response.data) ? response.data : [];
-      setCampaigns(data.filter((c: DonationCampaign) => !c.isDeleted));
-    } catch (err) {
-      setError('Failed to load donation campaigns');
-      console.error('Error fetching campaigns:', err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  // ── Fetch donation records ──
-  const fetchRecords = useCallback(async () => {
-    try {
-      setRecordsLoading(true);
-      const response = await api.get('/donationsRecord');
-      // The interceptor already unwraps allPayments
-      const data = Array.isArray(response.data) ? response.data : [];
-      setRecords(data);
-    } catch (err) {
-      console.error('Error fetching donation records:', err);
-    } finally {
-      setRecordsLoading(false);
-    }
-  }, []);
-
-  const fetchAnalytics = useCallback(async () => {
-    try {
-      setAnalyticsLoading(true);
-      const params =
-        analyticsRange === 'custom' && customStartDate && customEndDate
-          ? `range=custom&startDate=${encodeURIComponent(customStartDate)}&endDate=${encodeURIComponent(customEndDate)}`
-          : `range=${analyticsRange}`;
-      const response = await api.get(`/donations/analytics?${params}`);
-      setAnalytics(response.data || null);
-    } catch (err) {
-      console.error('Error fetching donation analytics:', err);
-    } finally {
-      setAnalyticsLoading(false);
-    }
-  }, [analyticsRange, customEndDate, customStartDate]);
-
-  useEffect(() => {
-    fetchCampaigns();
-  }, [fetchCampaigns]);
-
-  useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
-
-  useEffect(() => {
-    if (activeTab === 'records' && records.length === 0) {
-      fetchRecords();
-    }
-  }, [activeTab, records.length, fetchRecords]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    if (activeTab === 'campaigns') {
-      fetchCampaigns();
-    } else {
-      fetchRecords().finally(() => setRefreshing(false));
-    }
-    fetchAnalytics();
-  }, [activeTab, fetchAnalytics, fetchCampaigns, fetchRecords]);
-
-  // ── CRUD helpers ──
-  const openCreateModal = () => {
-    setEditingCampaign(null);
-    setFormData(EMPTY_FORM);
-    setModalVisible(true);
-  };
-
-  const openEditModal = (campaign: DonationCampaign) => {
-    setEditingCampaign(campaign);
-    setFormData({
-      titleTranslations: {
-        ...createEmptyLocalizedText(),
-        ...(campaign.titleTranslations || {}),
-        en: campaign.titleTranslations?.en || campaign.title || '',
-      },
-      descriptionTranslations: {
-        ...createEmptyLocalizedText(),
-        ...(campaign.descriptionTranslations || {}),
-        en: campaign.descriptionTranslations?.en || campaign.description || '',
-      },
-      additionalTextTranslations: {
-        ...createEmptyLocalizedText(),
-        ...(campaign.additionalTextTranslations || {}),
-        en: campaign.additionalTextTranslations?.en || campaign.additionalText || '',
-      },
-      goal: String(campaign.goal),
-      totalDays: String(campaign.totalDays),
-      backgroundImage: campaign.backgroundImage ?? '',
-      isActive: campaign.isActive,
-    });
-    setModalVisible(true);
-  };
-
-  const handleSave = async () => {
-    if (!getPrimaryLocalizedValue(formData.titleTranslations).trim()) {
-      Alert.alert('Validation', 'Title is required.');
-      return;
-    }
-    if (!formData.goal || isNaN(Number(formData.goal)) || Number(formData.goal) <= 0) {
-      Alert.alert('Validation', 'Please enter a valid goal amount.');
-      return;
-    }
-
-    const body = {
-      title: getPrimaryLocalizedValue(formData.titleTranslations).trim(),
-      description: getPrimaryLocalizedValue(formData.descriptionTranslations).trim(),
-      titleTranslations: normalizeLocalizedText(formData.titleTranslations),
-      descriptionTranslations: normalizeLocalizedText(formData.descriptionTranslations),
-      additionalText:
-        getPrimaryLocalizedValue(formData.additionalTextTranslations).trim() || undefined,
-      additionalTextTranslations: normalizeLocalizedText(formData.additionalTextTranslations),
-      goal: Number(formData.goal),
-      totalDays: Number(formData.totalDays) || 30,
-      backgroundImage: formData.backgroundImage.trim() || undefined,
-      isActive: formData.isActive,
-    };
-
-    try {
-      setSaving(true);
-      if (editingCampaign) {
-        await api.put(`/donate/${editingCampaign._id}`, body);
-      } else {
-        await api.post('/donate', body);
-      }
-      setModalVisible(false);
-      fetchCampaigns();
-    } catch (err) {
-      console.error('Error saving campaign:', err);
-      Alert.alert('Error', 'Failed to save campaign. Please try again.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = (campaign: DonationCampaign) => {
-    Alert.alert(
-      'Delete Campaign',
-      `Are you sure you want to delete "${campaign.title}"?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.delete(`/donate/${campaign._id}`);
-              fetchCampaigns();
-            } catch (err) {
-              console.error('Error deleting campaign:', err);
-              Alert.alert('Error', 'Failed to delete campaign.');
-            }
-          },
-        },
-      ],
-    );
-  };
-
-  const handleResendReceipt = async (record: DonationRecord) => {
-    try {
-      setResendingReceiptId(record.id);
-      const response = await api.post('/donations/resend-receipt', {
-        paymentId: record.id,
-      });
-      const responseData = response.data;
-
-      if (responseData?.success === false) {
-        throw new Error(responseData?.message || 'Failed to resend donation receipt');
-      }
-
-      Alert.alert('Success', 'Donation receipt resend has been triggered.');
-      fetchRecords();
-    } catch (err: any) {
-      console.error('Error resending donation receipt:', err);
-      Alert.alert(
-        'Receipt resend failed',
-        err?.response?.data?.message || err?.message || 'Please try again.'
-      );
-    } finally {
-      setResendingReceiptId(null);
-    }
-  };
-
-  // ── Formatting helpers ──
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const getProgressColor = (percentage: number) => {
-    if (percentage >= 100) return colors.status.success;
-    if (percentage >= 75) return colors.gold.main;
-    if (percentage >= 50) return colors.primary.saffron;
-    return colors.status.warning;
-  };
-
-  const formatUnixDate = (unix: number) => {
-    const d = new Date(unix * 1000);
-    return d.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status?.toLowerCase()) {
-      case 'captured':
-      case 'paid':
-        return colors.status.success;
-      case 'failed':
-        return colors.status.error;
-      case 'refunded':
-        return colors.status.warning;
-      default:
-        return colors.text.secondary;
-    }
-  };
-
-  // ── Summary header ──
-  const renderHeader = () => {
-    const totalCampaigns = campaigns.length;
-    const activeCampaigns = campaigns.filter((c) => c.isActive).length;
-    const totalRaised = campaigns.reduce((sum, c) => sum + (c.achieved || 0), 0);
-
-    return (
-      <View style={styles.summaryCard}>
-        <Text style={styles.summaryEyebrow}>Donations</Text>
-        <Text style={styles.summaryTitle}>Campaign summary</Text>
-
-        <View style={styles.rangeBlock}>
-          <PagedPillRow>
-            {(['today', '7d', '30d', 'custom'] as AnalyticsRange[]).map((value) => (
-              <TouchableOpacity
-                key={value}
-                style={[
-                  styles.rangeChip,
-                  analyticsRange === value && styles.rangeChipActive,
-                ]}
-                onPress={() => setAnalyticsRange(value)}
-                activeOpacity={0.85}
-              >
-                <Text
-                  style={[
-                    styles.rangeChipText,
-                    analyticsRange === value && styles.rangeChipTextActive,
-                  ]}
-                >
-                  {value === 'today' ? 'Today' : value === '7d' ? '7 Days' : value === '30d' ? '30 Days' : 'Custom'}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </PagedPillRow>
-        </View>
-
-        {analyticsRange === 'custom' ? (
-          <View style={styles.customDateRow}>
-            <TextInput
-              style={[styles.textInput, styles.customDateInput]}
-              value={customStartDate}
-              onChangeText={setCustomStartDate}
-              placeholder="Start YYYY-MM-DD"
-              placeholderTextColor={colors.text.secondary}
-            />
-            <TextInput
-              style={[styles.textInput, styles.customDateInput]}
-              value={customEndDate}
-              onChangeText={setCustomEndDate}
-              placeholder="End YYYY-MM-DD"
-              placeholderTextColor={colors.text.secondary}
-            />
-          </View>
-        ) : null}
-
-        {analyticsLoading ? (
-          <View style={styles.analyticsLoader}>
-            <AppSpinner size="small" color={colors.gold.light} />
-          </View>
-        ) : analytics ? (
-          <View style={styles.analyticsCard}>
-            <Text style={styles.analyticsValue}>
-              {formatCurrency(analytics.totals.totalAmount)}
-            </Text>
-            <Text style={styles.analyticsLabel}>Collected in this range</Text>
-            <View style={styles.analyticsStatsGrid}>
-              <View style={styles.analyticsStatCell}>
-                <Text style={styles.analyticsStatValue}>{analytics.totals.donationsCount}</Text>
-                <Text style={styles.analyticsStatText}>Donations</Text>
-              </View>
-              <View style={styles.analyticsStatCell}>
-                <Text style={styles.analyticsStatValue}>{analytics.totals.uniqueDonors}</Text>
-                <Text style={styles.analyticsStatText}>Unique donors</Text>
-              </View>
-              <View style={styles.analyticsStatCell}>
-                <Text style={styles.analyticsStatValue}>{analytics.totals.repeatDonors}</Text>
-                <Text style={styles.analyticsStatText}>Repeat donors</Text>
-              </View>
-              <View style={styles.analyticsStatCell}>
-                <Text style={styles.analyticsStatValue}>{formatCurrency(analytics.totals.averageDonation)}</Text>
-                <Text style={styles.analyticsStatText}>Average gift</Text>
-              </View>
-            </View>
-            {analytics.topDonor ? (
-              <View style={styles.topDonorCard}>
-                <Text style={styles.topDonorTitle}>Top donor</Text>
-                <Text style={styles.topDonorName}>{analytics.topDonor.name}</Text>
-                <Text style={styles.topDonorMeta}>
-                  {formatCurrency(analytics.topDonor.totalAmount)} across {analytics.topDonor.donationCount} donations
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-        <View style={styles.summaryRow}>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryValue}>{totalCampaigns}</Text>
-            <Text style={styles.summaryLabel}>Total</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryValue}>{activeCampaigns}</Text>
-            <Text style={styles.summaryLabel}>Active</Text>
-          </View>
-          <View style={styles.summaryItem}>
-            <Text style={styles.summaryValue}>{formatCurrency(totalRaised)}</Text>
-            <Text style={styles.summaryLabel}>Raised</Text>
-          </View>
-        </View>
-      </View>
-    );
-  };
-
-  // ── Campaign card ──
-  const renderCampaignCard = ({ item }: { item: DonationCampaign }) => {
-    const progress = item.goal > 0 ? Math.min(item.achieved / item.goal, 1) : 0;
-    const percentage = Math.round(progress * 100);
-
-    return (
-      <AdminSurface style={styles.card}>
-        <View style={styles.cardHeader}>
-          <Avatar
-            name={getPrimaryLocalizedValue(item.titleTranslations, item.title)}
-            size={44}
-          />
-          <Text style={styles.campaignTitle} numberOfLines={2}>
-            {getPrimaryLocalizedValue(item.titleTranslations, item.title)}
-          </Text>
-          <Badge
-            label={item.isActive ? 'Active' : 'Closed'}
-            tone={item.isActive ? colors.status.success : colors.text.secondary}
-            variant="soft"
-            dot
-          />
-        </View>
-
-        {(item.description || item.descriptionTranslations) ? (
-          <Text style={styles.description} numberOfLines={2}>
-            {getPrimaryLocalizedValue(item.descriptionTranslations, item.description)}
-          </Text>
-        ) : null}
-
-        <View style={styles.progressSection}>
-          <View style={styles.amountRow}>
-            <Text style={styles.achievedAmount}>{formatCurrency(item.achieved)}</Text>
-            <Text style={styles.goalAmount}>of {formatCurrency(item.goal)}</Text>
-          </View>
-
-          <View style={styles.progressBarContainer}>
-            <ProgressBar
-              progress={progress}
-              color={getProgressColor(percentage)}
-              style={styles.progressBar}
-            />
-          </View>
-
-          <View style={styles.statsRow}>
-            <Text style={[styles.percentage, { color: getProgressColor(percentage) }]}>
-              {percentage}% Complete
-            </Text>
-            <View style={styles.donorsRow}>
-              <MaterialCommunityIcons
-                name="account-heart-outline"
-                size={14}
-                color={colors.primary.maroon}
-              />
-              <Text style={styles.donorsText}>{item.donors || 0} donors</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.cardActionRow}>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => openEditModal(item)}
-            activeOpacity={0.85}
-          >
-            <MaterialCommunityIcons name="pencil-outline" size={18} color={colors.primary.maroon} />
-            <Text style={styles.actionButtonText}>Edit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.actionButton}
-            onPress={() => handleDelete(item)}
-            activeOpacity={0.85}
-          >
-            <MaterialCommunityIcons name="delete-outline" size={18} color={colors.status.error} />
-            <Text style={[styles.actionButtonText, styles.actionButtonTextDanger]}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      </AdminSurface>
-    );
-  };
-
-  // ── Donation record card ──
-  const renderRecordCard = ({ item }: { item: DonationRecord }) => (
-    <AdminSurface style={styles.recordCard}>
-      <View style={styles.recordTop}>
-        <Text style={styles.recordAmount}>
-          {item.currency === 'INR' ? '\u20B9' : item.currency}{' '}
-          {item.amount.toLocaleString('en-IN')}
-        </Text>
-        <Badge
-          label={item.status}
-          tone={getStatusColor(item.status)}
-          variant="soft"
-          dot
-        />
-      </View>
-      <Text style={styles.recordDate}>{formatUnixDate(item.created)}</Text>
-      <View style={styles.recordMetaRow}>
-        <MaterialCommunityIcons name="credit-card-outline" size={14} color={colors.primary.maroon} />
-        <Text style={styles.recordMethod}>{item.method || 'N/A'}</Text>
-      </View>
-      {item.email ? (
-        <View style={styles.recordMetaRow}>
-          <MaterialCommunityIcons name="email-outline" size={14} color={colors.text.secondary} />
-          <Text style={styles.recordContact} numberOfLines={1}>{item.email}</Text>
-        </View>
-      ) : null}
-      {item.contact ? (
-        <View style={styles.recordMetaRow}>
-          <MaterialCommunityIcons name="phone-outline" size={14} color={colors.text.secondary} />
-          <Text style={styles.recordContact}>{item.contact}</Text>
-        </View>
-      ) : null}
-      {item.description ? (
-        <Text style={styles.recordDesc} numberOfLines={1}>{item.description}</Text>
-      ) : null}
-      <View style={styles.receiptMetaBlock}>
-        <View style={styles.recordMetaRow}>
-          <MaterialCommunityIcons name="receipt" size={14} color={colors.primary.maroon} />
-          <Text style={styles.receiptMetaTitle}>{item.receiptNumber || 'Receipt pending'}</Text>
-        </View>
-        <Text style={styles.receiptMetaText}>
-          Email: {item.receiptEmailSentAt ? new Date(item.receiptEmailSentAt).toLocaleDateString('en-IN') : 'Pending'}
-        </Text>
-        <Text style={styles.receiptMetaText}>
-          WhatsApp: {item.receiptWhatsappSentAt ? new Date(item.receiptWhatsappSentAt).toLocaleDateString('en-IN') : 'Pending'}
-        </Text>
-      </View>
-      <TouchableOpacity
-        style={[styles.resendButton, resendingReceiptId === item.id && styles.resendButtonDisabled]}
-        onPress={() => handleResendReceipt(item)}
-        disabled={resendingReceiptId === item.id}
-        activeOpacity={0.85}
-      >
-        {resendingReceiptId === item.id ? (
-          <AppSpinner size="small" color={colors.text.white} />
-        ) : (
-          <Text style={styles.resendButtonText}>Resend Receipt</Text>
-        )}
-      </TouchableOpacity>
-    </AdminSurface>
-  );
-
-  // ── Tab bar ──
-  const renderTabBar = () => (
-    <View style={styles.tabContainer}>
-      <View style={styles.segmentedWrap}>
-        <SegmentedButtons
-          value={activeTab}
-          onValueChange={(value) => setActiveTab(value as TabKey)}
-          buttons={[
-            { value: 'campaigns', label: 'Campaigns' },
-            { value: 'records', label: 'Records' },
-          ]}
-          style={styles.segmentedButtons}
-        />
-      </View>
-    </View>
-  );
-
-  // ── Empty states ──
-  const renderEmptyCampaigns = () => (
-    <AdminEmptyState
-      icon="hand-heart-outline"
-      title="No donation campaigns"
-      message="Tap the add button to create the first campaign."
-    />
-  );
-
-  const renderEmptyRecords = () => (
-    <AdminEmptyState
-      icon="receipt"
-      title="No payment records"
-      message="Donation payments will appear here once they are received."
-    />
-  );
-
-  // ── Create / Edit modal ──
-  const renderFormModal = () => (
-    <Modal
-      visible={modalVisible}
-      animationType="slide"
-      transparent
-      onRequestClose={() => setModalVisible(false)}
-    >
-      <KeyboardAvoidingView
-        style={styles.modalOverlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.modalContent}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>
-              {editingCampaign ? 'Edit Campaign' : 'Create Campaign'}
-            </Text>
-            <TouchableOpacity
-              style={styles.modalClose}
-              onPress={() => setModalVisible(false)}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <MaterialCommunityIcons name="close" size={22} color={colors.text.primary} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            style={styles.modalBody}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <Text style={styles.translationSectionTitle}>Localized Titles</Text>
-            {CONTENT_LANGUAGES.map(({ code, label }) => (
-              <TextInput
-                key={`campaign-title-${code}`}
-                style={styles.textInput}
-                value={formData.titleTranslations[code] || ''}
-                onChangeText={(t) =>
-                  setFormData((p) => ({
-                    ...p,
-                    titleTranslations: { ...p.titleTranslations, [code]: t },
-                  }))
-                }
-                placeholder={`Title (${label})${code === 'en' ? ' *' : ''}`}
-                placeholderTextColor={colors.text.secondary}
-              />
-            ))}
-
-            <Text style={styles.translationSectionTitle}>Localized Descriptions</Text>
-            {CONTENT_LANGUAGES.map(({ code, label }) => (
-              <TextInput
-                key={`campaign-description-${code}`}
-                style={[styles.textInput, styles.textArea]}
-                value={formData.descriptionTranslations[code] || ''}
-                onChangeText={(t) =>
-                  setFormData((p) => ({
-                    ...p,
-                    descriptionTranslations: { ...p.descriptionTranslations, [code]: t },
-                  }))
-                }
-                placeholder={`Description (${label})${code === 'en' ? ' *' : ''}`}
-                placeholderTextColor={colors.text.secondary}
-                multiline
-                numberOfLines={3}
-              />
-            ))}
-
-            <Text style={styles.translationSectionTitle}>Localized Additional Text</Text>
-            {CONTENT_LANGUAGES.map(({ code, label }) => (
-              <TextInput
-                key={`campaign-additional-${code}`}
-                style={styles.textInput}
-                value={formData.additionalTextTranslations[code] || ''}
-                onChangeText={(t) =>
-                  setFormData((p) => ({
-                    ...p,
-                    additionalTextTranslations: {
-                      ...p.additionalTextTranslations,
-                      [code]: t,
-                    },
-                  }))
-                }
-                placeholder={`Additional text (${label})`}
-                placeholderTextColor={colors.text.secondary}
-              />
-            ))}
-
-            <Text style={styles.inputLabel}>Goal Amount (INR) *</Text>
-            <TextInput
-              style={styles.textInput}
-              value={formData.goal}
-              onChangeText={(t) => setFormData((p) => ({ ...p, goal: t }))}
-              placeholder="e.g. 100000"
-              placeholderTextColor={colors.text.secondary}
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.inputLabel}>Total Days</Text>
-            <TextInput
-              style={styles.textInput}
-              value={formData.totalDays}
-              onChangeText={(t) => setFormData((p) => ({ ...p, totalDays: t }))}
-              placeholder="e.g. 30"
-              placeholderTextColor={colors.text.secondary}
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.inputLabel}>Background Image URL</Text>
-            <TextInput
-              style={styles.textInput}
-              value={formData.backgroundImage}
-              onChangeText={(t) => setFormData((p) => ({ ...p, backgroundImage: t }))}
-              placeholder="https://example.com/image.jpg"
-              placeholderTextColor={colors.text.secondary}
-              autoCapitalize="none"
-              keyboardType="url"
-            />
-
-            <View style={styles.switchRow}>
-              <Text style={styles.inputLabel}>Active</Text>
-              <Switch
-                value={formData.isActive}
-                onValueChange={(v) => setFormData((p) => ({ ...p, isActive: v }))}
-                trackColor={{
-                  false: colors.text.secondary,
-                  true: colors.status.success,
-                }}
-                thumbColor={colors.text.white}
-              />
-            </View>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelButton}
-                onPress={() => setModalVisible(false)}
-              >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.saveButton, saving && styles.disabledButton]}
-                onPress={handleSave}
-                disabled={saving}
-              >
-                {saving ? (
-                  <AppSpinner size="small" color={colors.text.white} />
-                ) : (
-                  <Text style={styles.saveButtonText}>
-                    {editingCampaign ? 'Update' : 'Create'}
-                  </Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
-  );
-
-  // ── Loading / error states ──
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <AppSpinner size="large" color={colors.primary.maroon} />
-        <Text style={styles.loadingText}>Loading campaigns...</Text>
-      </View>
-    );
-  }
-
-  if (error && campaigns.length === 0) {
-    return (
-      <View style={styles.centered}>
-        <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={fetchCampaigns}>
-          <Text style={styles.retryButtonText}>Retry</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  // ── Main render ──
+function Campaigns({ switcher }: { switcher: React.ReactNode }) {
   return (
-    <View style={styles.container}>
-      {renderTabBar()}
-
-      {activeTab === 'campaigns' ? (
-        <PagedFlatList
-          items={campaigns}
-          resetKey="campaigns"
-          keyExtractor={(item) => item._id}
-          renderItem={renderCampaignCard}
-          contentContainerStyle={[styles.listContent, styles.listContentWithFab]}
-          ListHeaderComponent={campaigns.length > 0 ? renderHeader : null}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[colors.primary.maroon]}
-              tintColor={colors.primary.maroon}
+    <CollectionScreen<DonationCampaign, CampaignForm>
+      title="Donations"
+      top={() => switcher}
+      module="donations"
+      endpoint="/donate"
+      listPath="/donate?all=1"
+      one="campaign"
+      many="campaigns"
+      icon="hand-heart-outline"
+      nameOf={(campaign) => campaign.title}
+      searchOf={(campaign) => `${campaign.title} ${campaign.description || ''} ${Object.values(campaign.titleTranslations || {}).join(' ')}`}
+      filters={[
+        { id: 'open', label: 'Open', test: (c) => c.isActive },
+        { id: 'closed', label: 'Closed', test: (c) => !c.isActive },
+      ]}
+      rowOf={(campaign) => {
+        const done = campaign.goal > 0 ? Math.min(100, Math.round(((campaign.achieved || 0) / campaign.goal) * 100)) : 0;
+        return {
+          title: campaign.title,
+          image: campaign.backgroundImage,
+          lines: [`${formatMoney(campaign.achieved)} of ${formatMoney(campaign.goal)}`],
+          extra: (
+            <View style={styles.progress}>
+              <View style={[styles.track, styles.grow]}>
+                <View style={[styles.fill, { width: `${done}%` }, done >= 100 && styles.fillDone]} />
+              </View>
+              <Text style={[styles.percent, done >= 100 && styles.percentDone]}>{done}%</Text>
+            </View>
+          ),
+        };
+      }}
+      blank={() => ({ title: emptyLanguages(), description: emptyLanguages(), additional: emptyLanguages(), goal: '', totalDays: '', photoLink: '', isActive: true })}
+      toForm={(campaign) => ({
+        title: toLanguages(campaign.titleTranslations, campaign.title),
+        description: toLanguages(campaign.descriptionTranslations, campaign.description),
+        additional: toLanguages(campaign.additionalTextTranslations, campaign.additionalText),
+        goal: String(campaign.goal ?? ''),
+        totalDays: String(campaign.totalDays ?? ''),
+        photoLink: campaign.backgroundImage ?? '',
+        isActive: campaign.isActive,
+      })}
+      rules={(form) => ({
+        title: !mainText(form.title) ? 'Write a title in at least one language.' : tooLong(mainText(form.title), 50),
+        description: !mainText(form.description) ? 'Say what the money is for.' : tooLong(mainText(form.description), 200),
+        additional: tooLong(mainText(form.additional), 200),
+        goal: !(Number(form.goal) > 0) && 'Enter the amount to raise, such as 500000.',
+        totalDays: !!form.totalDays && !(Number(form.totalDays) > 0) && 'Use a number of days, such as 30.',
+        photoLink: !!form.photoLink.trim() && !isUrl(form.photoLink) && 'Links start with https://',
+      })}
+      toBody={(form) => ({
+        title: mainText(form.title),
+        description: mainText(form.description),
+        titleTranslations: filledLanguages(form.title),
+        descriptionTranslations: filledLanguages(form.description),
+        additionalText: mainText(form.additional) || undefined,
+        additionalTextTranslations: filledLanguages(form.additional),
+        goal: Number(form.goal),
+        totalDays: Number(form.totalDays) || 30,
+        backgroundImage: form.photoLink.trim() || undefined,
+        isActive: form.isActive,
+      })}
+      note="Appears in the app and on the website as soon as you save."
+      createdText="Campaign published"
+      deleteText="Devotees will no longer be able to give to it. Payments already made are kept."
+      fields={(form, campaign, locked) => (
+        <>
+          <SwitchField label="Open for donations" text={form.values.isActive ? 'Devotees can see it and give.' : 'Hidden from devotees.'} value={form.values.isActive} onChange={(v) => form.set('isActive', v)} locked={locked} />
+          {campaign ? (
+            <Facts
+              items={[
+                { label: 'Received', value: formatMoney(campaign.achieved) },
+                { label: 'Donors', value: formatNumber(campaign.donors) },
+              ]}
             />
-          }
-          ListEmptyComponent={renderEmptyCampaigns}
-          showsVerticalScrollIndicator={false}
-        />
-      ) : recordsLoading ? (
-        <View style={styles.centered}>
-          <AppSpinner size="large" color={colors.primary.maroon} />
-          <Text style={styles.loadingText}>Loading payment records...</Text>
-        </View>
-      ) : (
-        <PagedFlatList
-          items={records}
-          resetKey="records"
-          keyExtractor={(item) => item.id}
-          renderItem={renderRecordCard}
-          contentContainerStyle={styles.listContent}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[colors.primary.maroon]}
-              tintColor={colors.primary.maroon}
+          ) : null}
+          <LanguageFields
+            form={form}
+            locked={locked}
+            inputs={[
+              { key: 'title', label: 'Title', required: true },
+              { key: 'description', label: 'Description', required: true, multiline: true },
+              { key: 'additional', label: 'Extra text', multiline: true },
+            ]}
+          />
+          <Group title="Goal">
+            <TextField label="Amount to raise, in rupees" required value={form.values.goal} onChange={(v) => form.set('goal', v)} error={form.errors.goal} hint={Number(form.values.goal) > 0 ? formatMoney(Number(form.values.goal)) : undefined} keyboardType="number-pad" locked={locked} />
+            <TextField label="Number of days" value={form.values.totalDays} onChange={(v) => form.set('totalDays', v)} error={form.errors.totalDays} hint="Leave empty for 30 days." keyboardType="number-pad" locked={locked} />
+          </Group>
+          <Group title="Photo">
+            {isUrl(form.values.photoLink) ? <Image source={{ uri: form.values.photoLink.trim() }} style={styles.photo} accessibilityLabel="Campaign photo preview" /> : null}
+            <TextField label="Link to a photo" value={form.values.photoLink} onChange={(v) => form.set('photoLink', v)} error={form.errors.photoLink} placeholder="https://" keyboardType="url" autoCapitalize="none" autoCorrect={false} locked={locked} />
+          </Group>
+        </>
+      )}
+    />
+  );
+}
+
+// ─── Payments ────────────────────────────────────────────────────────
+
+type Payment = DonationRecord & { _id: string };
+
+const paid = (payment: DonationRecord) => ['captured', 'paid'].includes((payment.status || '').toLowerCase());
+
+const receiptSent = (payment: DonationRecord) => !!(payment.receiptEmailSentAt || payment.receiptWhatsappSentAt);
+
+const PAYMENT: Record<string, { label: string; tone: Tone }> = {
+  captured: { label: 'Received', tone: 'success' },
+  paid: { label: 'Received', tone: 'success' },
+  authorized: { label: 'Being processed', tone: 'warning' },
+  created: { label: 'Not finished', tone: 'neutral' },
+  failed: { label: 'Failed', tone: 'error' },
+  refunded: { label: 'Refunded', tone: 'warning' },
+};
+const paymentState = (payment: DonationRecord) => PAYMENT[(payment.status || '').toLowerCase()] || { label: payment.status || 'Unknown', tone: 'neutral' as Tone };
+const whenPaid = (payment: DonationRecord) => formatDateTime(payment.created * 1000);
+const METHODS: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Net banking', wallet: 'Wallet', emi: 'EMI' };
+
+function Payments({ switcher }: { switcher: React.ReactNode }) {
+  const { can } = usePermissions();
+  const list = useList<Payment>('/donationsRecord?count=50', 'payments', (data) => (Array.isArray(data) ? data.map((row: DonationRecord) => ({ ...row, _id: row.id })) : []));
+  const [item, setItem] = useState<Payment | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const resend = async () => {
+    if (!item) return;
+    const reach = [item.email, item.contact].filter(Boolean).join(' and ');
+    const yes = await confirm({ title: receiptSent(item) ? 'Send the receipt again?' : 'Send the receipt?', message: `It goes to ${reach || 'the contact details on the payment'} straight away.`, confirmLabel: 'Send receipt' });
+    if (!yes) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data } = await api.post('/donations/resend-receipt', { paymentId: item.id });
+      if (data?.success === false) throw new Error(data.message);
+      setOpen(false);
+      toast('Receipt is on its way');
+      list.reload();
+    } catch (error) {
+      setProblem(errorText(error, (error as Error)?.message || 'The receipt was not sent. Try again.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <ListView
+        list={list}
+        what="payments"
+        title={<ScreenTitle title="Donations" />}
+        top={
+          <>
+            {switcher}
+            {list.items.length >= 50 ? <Text style={styles.latest}>The latest 50 payments.</Text> : null}
+          </>
+        }
+        filters={[
+          { id: 'paid', label: 'Received', test: paid },
+          { id: 'other', label: 'Not received', test: (p) => !paid(p) },
+        ]}
+        searchOf={(p) => `${p.email || ''} ${p.contact || ''} ${p.amount} ${p.description || ''} ${p.receiptNumber || ''}`}
+        searchHint="Search by email, phone or amount"
+        renderRow={(p) => (
+          <Row
+            title={formatMoney(p.amount, p.currency)}
+            lines={[p.email || p.contact || 'No contact details', [whenPaid(p), p.description].filter(Boolean).join(' · ')]}
+            status={
+              paid(p) ? (
+                receiptSent(p) ? undefined : <Status label="Receipt not sent" tone="warning" />
+              ) : (
+                <Status {...paymentState(p)} />
+              )
+            }
+            onPress={() => {
+              setItem(p);
+              setProblem(null);
+              setOpen(true);
+            }}
+          />
+        )}
+        empty={{ icon: 'hand-heart-outline', title: 'No payments yet', text: 'Donations made in the app and on the website appear here.' }}
+      />
+      <Sheet
+        visible={open}
+        title="Payment"
+        onClose={() => setOpen(false)}
+        busy={busy}
+        error={problem}
+        footer={item && paid(item) && can('donations', 'create') ? <Button title={receiptSent(item) ? 'Send receipt again' : 'Send receipt'} icon="receipt-text-send-outline" onPress={resend} loading={busy} grow /> : undefined}
+      >
+        {item ? (
+          <>
+            <View>
+              <Text style={styles.sum}>{formatMoney(item.amount, item.currency)}</Text>
+              <View style={styles.state}>
+                <Status {...paymentState(item)} />
+              </View>
+            </View>
+            <Facts
+              items={[
+                { label: 'Paid', value: whenPaid(item) },
+                { label: 'For', value: item.description },
+                { label: 'Paid by', value: METHODS[item.method] || item.method },
+                { label: 'Email', value: item.email, link: item.email ? `mailto:${item.email}` : null },
+                { label: 'Phone', value: item.contact, link: item.contact ? `tel:${item.contact}` : null },
+                { label: 'Payment ID', value: item.id },
+              ]}
             />
-          }
-          ListEmptyComponent={renderEmptyRecords}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
-
-      {activeTab === 'campaigns' && (
-        <FAB
-          icon="plus"
-          style={styles.fab}
-          onPress={openCreateModal}
-          color={colors.text.white}
-          customSize={56}
-        />
-      )}
-
-      {renderFormModal()}
-    </View>
+            {paid(item) ? (
+              <Group title="Receipt">
+                <Facts
+                  items={[
+                    { label: 'Number', value: item.receiptNumber || 'Not made yet' },
+                    { label: 'Email', value: item.receiptEmailSentAt ? `Sent ${formatDate(item.receiptEmailSentAt)}` : 'Not sent' },
+                    { label: 'WhatsApp', value: item.receiptWhatsappSentAt ? `Sent ${formatDate(item.receiptWhatsappSentAt)}` : 'Not sent' },
+                  ]}
+                />
+              </Group>
+            ) : null}
+          </>
+        ) : null}
+      </Sheet>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background.parchment,
-  },
-  loadingText: {
-    marginTop: spacing.md,
-    color: colors.text.secondary,
-    fontSize: 16,
-  },
-  errorText: {
-    color: colors.status.error,
-    fontSize: 16,
-    marginBottom: spacing.md,
-  },
-  retryButton: {
-    backgroundColor: colors.primary.saffron,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-  },
-  retryButtonText: {
-    color: colors.text.white,
-    fontWeight: '600',
-  },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.sm,
-    paddingBottom: TAB_BAR_CLEARANCE,
-  },
-  listContentWithFab: {
-    paddingBottom: TAB_BAR_CLEARANCE + 72,
-  },
-
-  // ── Tab bar ──
-  tabContainer: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.background.parchment,
-  },
-  segmentedWrap: {
-    borderRadius: borderRadius.lg,
-    overflow: 'hidden',
-  },
-  segmentedButtons: {
-    backgroundColor: colors.background.sandstone,
-  },
-
-  // ── Summary ──
-  summaryCard: {
-    backgroundColor: colors.primary.maroon,
-    borderRadius: borderRadius.lg,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    overflow: 'hidden',
-  },
-  summaryEyebrow: {
-    color: colors.gold.light,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
-  summaryTitle: {
-    color: colors.text.white,
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-  },
-  rangeBlock: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  rangeChip: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
-    borderRadius: borderRadius.full,
-    paddingHorizontal: spacing.md,
-    minHeight: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rangeChipActive: {
-    backgroundColor: colors.gold.main,
-    borderColor: colors.gold.main,
-  },
-  rangeChipText: {
-    color: colors.text.white,
-    fontSize: 12,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  rangeChipTextActive: {
-    color: colors.primary.maroon,
-  },
-  customDateRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  customDateInput: {
-    flex: 1,
-    backgroundColor: colors.background.warmWhite,
-  },
-  analyticsLoader: {
-    paddingVertical: spacing.md,
-    alignItems: 'center',
-  },
-  analyticsCard: {
-    marginBottom: spacing.md,
-  },
-  analyticsValue: {
-    color: colors.text.white,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
-  },
-  analyticsLabel: {
-    color: colors.gold.light,
-    fontSize: 13,
-    marginTop: spacing.xs,
-  },
-  analyticsStatsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  analyticsStatCell: {
-    flexGrow: 1,
-    flexBasis: '46%',
-    backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  analyticsStatValue: {
-    color: colors.text.white,
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: '700',
-  },
-  analyticsStatText: {
-    color: colors.gold.light,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: 2,
-  },
-  topDonorCard: {
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.2)',
-  },
-  topDonorTitle: {
-    color: colors.gold.light,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  topDonorName: {
-    color: colors.text.white,
-    fontSize: 16,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-  },
-  topDonorMeta: {
-    color: colors.text.white,
-    fontSize: 12,
-    marginTop: spacing.xs,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.2)',
-  },
-  summaryItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  summaryValue: {
-    color: colors.text.white,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  summaryLabel: {
-    color: colors.gold.light,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: spacing.xs,
-    textAlign: 'center',
-  },
-
-  // ── Campaign card ──
-  card: {
-    marginBottom: spacing.md,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  campaignTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: colors.text.primary,
-    flex: 1,
-  },
-  description: {
-    fontSize: 13,
-    color: colors.text.secondary,
-    marginBottom: spacing.md,
-    lineHeight: 18,
-  },
-  progressSection: {
-    backgroundColor: colors.background.sandstone,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    overflow: 'hidden',
-  },
-  amountRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginBottom: spacing.sm,
-  },
-  achievedAmount: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.gold.dark,
-  },
-  goalAmount: {
-    fontSize: 14,
-    color: colors.text.secondary,
-    marginLeft: spacing.sm,
-  },
-  progressBarContainer: {
-    marginVertical: spacing.sm,
-    borderRadius: borderRadius.full,
-    overflow: 'hidden',
-  },
-  progressBar: {
-    height: 8,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.border.gold,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.xs,
-  },
-  percentage: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  donorsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  donorsText: {
-    fontSize: 12,
-    color: colors.primary.maroon,
-    fontWeight: '500',
-  },
-  cardActionRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.background.parchment,
-  },
-  actionButtonText: {
-    fontSize: 14,
-    color: colors.primary.maroon,
-    fontWeight: '600',
-  },
-  actionButtonTextDanger: {
-    color: colors.status.error,
-  },
-
-  // ── Record card ──
-  recordCard: {
-    marginBottom: spacing.md,
-  },
-  recordTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  recordMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  recordAmount: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: colors.text.primary,
-    marginBottom: 2,
-  },
-  recordMethod: {
-    fontSize: 13,
-    color: colors.text.secondary,
-    textTransform: 'capitalize',
-    marginBottom: 2,
-  },
-  recordContact: {
-    fontSize: 12,
-    color: colors.text.secondary,
-  },
-  recordDesc: {
-    fontSize: 12,
-    color: colors.text.secondary,
-    fontStyle: 'italic',
-    marginTop: 2,
-  },
-  receiptMetaBlock: {
-    marginTop: spacing.sm,
-  },
-  receiptMetaTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-    marginBottom: 2,
-  },
-  receiptMetaText: {
-    fontSize: 11,
-    color: colors.text.secondary,
-  },
-  recordDate: {
-    fontSize: 12,
-    color: colors.text.secondary,
-    marginTop: spacing.xs,
-  },
-  resendButton: {
-    marginTop: spacing.md,
-    backgroundColor: colors.primary.maroon,
-    paddingHorizontal: spacing.md,
-    minHeight: 44,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resendButtonDisabled: {
-    opacity: 0.7,
-  },
-  resendButtonText: {
-    color: colors.text.white,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-
-  // ── FAB ──
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    bottom: TAB_BAR_CLEARANCE - 8,
-    backgroundColor: colors.primary.maroon,
-    borderRadius: 28,
-  },
-
-  // ── Modal ──
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    backgroundColor: colors.background.warmWhite,
-    borderTopLeftRadius: borderRadius.xl,
-    borderTopRightRadius: borderRadius.xl,
-    padding: spacing.lg,
-    maxHeight: '90%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border.gold,
-    paddingBottom: spacing.sm,
-  },
-  modalClose: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: colors.primary.maroon,
-  },
-  modalBody: {
-    paddingBottom: spacing.xl,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: colors.text.primary,
-    marginBottom: spacing.xs,
-    marginTop: spacing.md,
-  },
-  translationSectionTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  textInput: {
-    backgroundColor: colors.background.parchment,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    borderRadius: borderRadius.md,
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: 15,
-    color: colors.text.primary,
-  },
-  textArea: {
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: spacing.lg,
-    gap: spacing.md,
-  },
-  cancelButton: {
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButtonText: {
-    color: colors.text.secondary,
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  saveButton: {
-    backgroundColor: colors.primary.maroon,
-    paddingHorizontal: spacing.xl,
-    borderRadius: borderRadius.md,
-    minWidth: 100,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveButtonText: {
-    color: colors.text.white,
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  disabledButton: {
-    opacity: 0.6,
-  },
+  screen: { flex: 1, backgroundColor: colors.background.parchment },
+  head: { gap: spacing.smd, paddingBottom: spacing.lg },
+  dates: { gap: spacing.md, paddingTop: spacing.xs },
+  sections: { gap: spacing.lg },
+  grow: { flex: 1 },
+  sum: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -1, color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
+  sumText: { ...typography.body, color: colors.text.secondary },
+  state: { marginTop: spacing.xs },
+  bars: { padding: spacing.md, gap: spacing.md },
+  barRow: { gap: 6 },
+  barText: { flexDirection: 'row', gap: spacing.md },
+  barName: { ...typography.titleSm, flex: 1, color: colors.text.primary },
+  barValue: { ...typography.titleSm, color: colors.text.primary, fontVariant: ['tabular-nums'] },
+  track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.background.sandstone },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary.saffron },
+  fillDone: { backgroundColor: colors.status.success },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 6 },
+  percent: { ...typography.micro, minWidth: 34, textAlign: 'right', color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
+  percentDone: { color: colors.status.success },
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: borderRadius.lg, backgroundColor: colors.background.sandstone },
+  latest: { ...typography.bodySm, color: colors.text.secondary },
 });

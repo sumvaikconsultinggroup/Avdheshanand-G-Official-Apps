@@ -1,554 +1,177 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { Button } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { colors, spacing, borderRadius, shadows } from '../../theme';
-import { AdminSurface, AppSpinner, Badge, Avatar, PagedFlatList } from '../../components/common';
-import api from '../../services/api';
-import { ScheduleRegistration } from '../../types';
+import React, { useState } from 'react';
+import { Button, confirm, DateField, DateLeaf, Facts, Group, ListView, PersonHeader, Row, Sheet, Status, TextField, toast, useForm, useList } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useInbox } from '../../context/InboxContext';
+import { usePermissions } from '../../context/PermissionContext';
+import api from '../../services/api';
+import type { Tone } from '../../theme';
+import { ScheduleRegistration } from '../../types';
+import { errorText, formatDate, formatDayDate, parseDate, relativeDayInline, toYmd } from '../../utils/format';
 
-const statusTone = (status?: string) =>
-  status === 'Approved'
-    ? colors.status.success
-    : status === 'Rejected'
-      ? colors.status.error
-      : colors.gold.dark;
+type State = ScheduleRegistration['status'];
 
-type StatusFilter = 'Pending' | 'Approved' | 'Rejected';
+const STATE: Record<State, { label: string; tone: Tone }> = {
+  Pending: { label: 'Waiting', tone: 'warning' },
+  Approved: { label: 'Approved', tone: 'success' },
+  Rejected: { label: 'Declined', tone: 'error' },
+};
 
+const text = (value: unknown) => (typeof value === 'string' || typeof value === 'number' ? String(value) : '');
+const dateOf = (item: ScheduleRegistration) => (item.reschedule && item.rescheduleDate) || item.requestedSchedule?.eventDate;
+const blank = { time: '', place: '', notes: '', newDate: '' };
+
+/** Requests to meet Swami ji. Every decision here is sent to the devotee straight away. */
 export function AppointmentInboxScreen() {
-  const { height } = useWindowDimensions();
   const { admin } = useAuth();
-  const [registrations, setRegistrations] = useState<ScheduleRegistration[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('Pending');
-  const [detailRegistration, setDetailRegistration] = useState<ScheduleRegistration | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
-  const [approvedTime, setApprovedTime] = useState('');
-  const [approvedLocation, setApprovedLocation] = useState('');
-  const [internalNotes, setInternalNotes] = useState('');
-  const [rescheduleDate, setRescheduleDate] = useState('');
+  const { canAny } = usePermissions();
+  const { refresh: refreshInbox } = useInbox();
+  const list = useList<ScheduleRegistration>('/scheduleRegistration', 'meeting requests');
+  const [item, setItem] = useState<ScheduleRegistration | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const form = useForm(blank);
+  const mayDecide = canAny('schedule', ['edit', 'approve']);
 
-  const fetchRegistrations = useCallback(async () => {
+  const show = (next: ScheduleRegistration) => {
+    setItem(next);
+    setProblem(null);
+    form.start({
+      time: text(next.requestedSchedule?.eventTime) || text(next.preferedTime),
+      place: text(next.requestedSchedule?.eventLocation),
+      notes: next.internalNotes || '',
+      newDate: '',
+    });
+    setOpen(true);
+  };
+
+  const name = text(item?.name) || 'This person';
+  const reach = [item?.email && `email (${item.email})`, item?.phone && `WhatsApp (${item.phone})`].filter(Boolean).join(' and ') || 'the contact details they gave';
+  const { time, place, notes, newDate } = form.values;
+  const owner = admin?.username || admin?.name || 'PA Team';
+
+  const send = async (key: string, body: object, done: string) => {
+    if (!item) return;
+    setBusy(key);
+    setProblem(null);
     try {
-      const response = await api.get(`/scheduleRegistration?status=${statusFilter}`);
-      const data = Array.isArray(response.data) ? response.data : [];
-      setRegistrations(data);
+      await api.put(`/scheduleRegistration/${item._id}`, body);
+      setOpen(false);
+      toast(done);
+      list.reload();
+      refreshInbox();
     } catch (error) {
-      console.error('Failed to load registrations', error);
-      Alert.alert('Error', 'Failed to load appointment requests.');
+      setProblem(errorText(error, 'Nothing was saved or sent. Check your connection and try again.'));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, [statusFilter]);
-
-  useEffect(() => {
-    fetchRegistrations();
-  }, [fetchRegistrations]);
-
-  const onRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchRegistrations();
-  }, [fetchRegistrations]);
-
-  const summary = useMemo(() => {
-    const pending = registrations.filter((item) => item?.status === 'Pending').length;
-    const approved = registrations.filter((item) => item?.status === 'Approved').length;
-    const rejected = registrations.filter((item) => item?.status === 'Rejected').length;
-    return { pending, approved, rejected };
-  }, [registrations]);
-
-  const openDetail = (registration: ScheduleRegistration) => {
-    setDetailRegistration(registration);
-    setApprovedTime(registration.requestedSchedule?.eventTime || registration.preferedTime || '');
-    setApprovedLocation(registration.requestedSchedule?.eventLocation || '');
-    setInternalNotes(registration.internalNotes || '');
-    const eventDate = registration.requestedSchedule?.eventDate;
-    const parsedDate = eventDate ? new Date(eventDate) : null;
-    setRescheduleDate(parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString().split('T')[0] : '');
-  };
-
-  const updateRegistration = async (payload: Record<string, unknown>) => {
-    if (!detailRegistration) return;
-
-    setActionLoading(true);
-    try {
-      await api.put(`/scheduleRegistration/${detailRegistration._id}`, payload);
-      setDetailRegistration(null);
-      fetchRegistrations();
-    } catch (error: any) {
-      console.error('Failed to update registration', error);
-      Alert.alert('Error', error.response?.data?.message || 'Failed to update appointment request.');
-    } finally {
-      setActionLoading(false);
+      setBusy(null);
     }
   };
 
-  const handleApprove = async () => {
-    await updateRegistration({
-      status: 'Approved',
-      assignedTo: admin?.username || admin?.name || 'PA Team',
-      internalNotes,
-      requestedSchedule: {
-        eventTime: approvedTime,
-        eventLocation: approvedLocation,
-      },
+  const approve = async () => {
+    const again = item?.status === 'Approved';
+    const yes = await confirm({
+      title: again ? `Send ${name} the new details?` : `Approve ${name}’s meeting?`,
+      message: `${[formatDayDate(item && dateOf(item)), time || 'No time set', place || 'No place set'].filter(Boolean).join('\n')}\n\nThey will be told straight away by ${reach}.`,
+      confirmLabel: again ? 'Send details' : 'Approve and tell them',
     });
-  };
-
-  const handleReject = async () => {
-    await updateRegistration({
-      status: 'Rejected',
-      assignedTo: admin?.username || admin?.name || 'PA Team',
-      internalNotes,
-    });
-  };
-
-  const handleReschedule = async () => {
-    if (!rescheduleDate) {
-      Alert.alert('Missing date', 'Please enter a new date in YYYY-MM-DD format.');
-      return;
+    if (yes) {
+      send('approve', { status: 'Approved', assignedTo: owner, internalNotes: notes, requestedSchedule: { eventTime: time, eventLocation: place } }, `Approved. ${name} is being told.`);
     }
+  };
 
-    await updateRegistration({
-      reschedule: true,
-      rescheduleDate: new Date(rescheduleDate).toISOString(),
-      requestedSchedule: {
-        eventDate: new Date(rescheduleDate).toISOString(),
-        eventTime: approvedTime,
-        eventLocation: approvedLocation,
-      },
-      internalNotes,
-      assignedTo: admin?.username || admin?.name || 'PA Team',
+  const decline = async () => {
+    const yes = await confirm({
+      title: `Decline ${name}’s request?`,
+      message: `They will be told straight away by ${reach}. Your team note is not shared with them.`,
+      confirmLabel: 'Decline and tell them',
+      destructive: true,
     });
+    if (yes) send('decline', { status: 'Rejected', assignedTo: owner, internalNotes: notes }, `Declined. ${name} is being told.`);
   };
 
-  const textOf = (value: unknown, fallback = '') => {
-    if (value == null) return fallback;
-    if (typeof value === 'string' || typeof value === 'number') return String(value);
-    return fallback;
+  const move = async () => {
+    const date = parseDate(newDate);
+    if (!date) return;
+    const yes = await confirm({
+      title: `Move the meeting to ${formatDate(newDate)}?`,
+      message: `${name} will be told about the new date straight away by ${reach}.`,
+      confirmLabel: 'Move and tell them',
+    });
+    if (!yes) return;
+    // The server stores the day itself, so it is sent as midnight UTC of the chosen day.
+    const iso = new Date(newDate).toISOString();
+    send('move', { reschedule: true, rescheduleDate: iso, requestedSchedule: { eventDate: iso, eventTime: time, eventLocation: place }, internalNotes: notes, assignedTo: owner }, `Moved to ${formatDate(newDate)}. ${name} is being told.`);
   };
 
-  const renderRegistration = ({ item }: { item: ScheduleRegistration }) => (
-    <TouchableOpacity activeOpacity={0.8} onPress={() => openDetail(item)}>
-      <AdminSurface style={styles.card}>
-          <View style={styles.cardHeader}>
-            <Avatar name={textOf(item?.name, 'Guest')} size={44} />
-            <View style={styles.cardHeaderText}>
-              <Text style={styles.name} numberOfLines={1}>{textOf(item?.name, 'Guest')}</Text>
-              <Text style={styles.metaText} numberOfLines={1}>{textOf(item?.purpose, 'Appointment')}</Text>
-              <Text style={styles.metaText} numberOfLines={1}>
-                {textOf(item?.requestedSchedule?.baseLocation, 'Ashram')} •{' '}
-                {textOf(item?.requestedSchedule?.eventLocation, 'Location pending')}
-              </Text>
-            </View>
-            <Badge
-              label={textOf(item?.status, 'Pending')}
-              tone={statusTone(item?.status)}
-              variant="soft"
-              dot
-            />
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.infoLabelWrap}>
-              <MaterialCommunityIcons name="calendar" size={16} color={colors.primary.maroon} />
-              <Text style={styles.infoLabel}>Date</Text>
-            </View>
-            <Text style={styles.infoValue} numberOfLines={1}>
-              {item.requestedSchedule?.eventDate
-                ? new Date(item.requestedSchedule.eventDate).toLocaleDateString('en-IN', {
-                    weekday: 'short',
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })
-                : 'Pending'}
-            </Text>
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.infoLabelWrap}>
-              <MaterialCommunityIcons name="clock-outline" size={16} color={colors.primary.maroon} />
-              <Text style={styles.infoLabel}>Preferred</Text>
-            </View>
-            <Text style={styles.infoValue} numberOfLines={1}>{textOf(item?.preferedTime, 'Not provided')}</Text>
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.infoLabelWrap}>
-              <MaterialCommunityIcons name="phone-outline" size={16} color={colors.primary.maroon} />
-              <Text style={styles.infoLabel}>Phone</Text>
-            </View>
-            <Text style={styles.infoValue} numberOfLines={1}>{textOf(item?.phone, 'Not provided')}</Text>
-          </View>
-      </AdminSurface>
-    </TouchableOpacity>
-  );
-
-  const renderHeader = () => (
-    <View style={styles.headerWrap}>
-      <Text style={styles.screenTitle}>Appointment Inbox</Text>
-      <Text style={styles.screenSubtitle}>
-        PA team can approve, reject, or reschedule Swami Ji meeting requests from one place.
-      </Text>
-
-      <View style={styles.summaryCard}>
-        <View style={styles.summaryItem}>
-          <Text style={styles.summaryValue}>{summary.pending}</Text>
-          <Text style={styles.summaryLabel}>Pending</Text>
-        </View>
-        <View style={styles.summaryItem}>
-          <Text style={[styles.summaryValue, { color: colors.status.success }]}>{summary.approved}</Text>
-          <Text style={styles.summaryLabel}>Approved</Text>
-        </View>
-        <View style={styles.summaryItem}>
-          <Text style={[styles.summaryValue, { color: colors.status.error }]}>{summary.rejected}</Text>
-          <Text style={styles.summaryLabel}>Rejected</Text>
-        </View>
-      </View>
-
-      <View style={styles.filterRow}>
-        {(['Pending', 'Approved', 'Rejected'] as StatusFilter[]).map((status) => (
-          <TouchableOpacity
-            key={status}
-            style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
-            onPress={() => setStatusFilter(status)}
-            activeOpacity={0.85}
-          >
-            <Text
-              style={[
-                styles.filterChipText,
-                statusFilter === status && styles.filterChipTextActive,
-              ]}
-            >
-              {status}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-    </View>
-  );
-
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <AppSpinner size="large" color={colors.primary.maroon} />
-      </View>
-    );
-  }
+  const detailsChanged = !!item && (time !== (text(item.requestedSchedule?.eventTime) || text(item.preferedTime)) || place !== text(item.requestedSchedule?.eventLocation));
+  const noteChanged = !!item && notes !== (item.internalNotes || '');
 
   return (
-    <View style={styles.container}>
-      <PagedFlatList
-        items={registrations}
-        resetKey={statusFilter}
-        keyExtractor={(item, index) => textOf(item?._id, String(index))}
-        renderItem={renderRegistration}
-        ListHeaderComponent={renderHeader}
-        contentContainerStyle={styles.listContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            colors={[colors.primary.maroon]}
-            tintColor={colors.primary.maroon}
+    <>
+      <ListView
+        list={list}
+        what="meeting requests"
+        filters={(['Pending', 'Approved', 'Rejected'] as State[]).map((id) => ({ id, label: STATE[id].label, test: (r: ScheduleRegistration) => r.status === id }))}
+        searchOf={(r) => [r.name, r.phone, r.email, r.purpose, r.requestedSchedule?.eventLocation, r.requestedSchedule?.baseLocation].map(text).join(' ')}
+        searchHint="Search by name, phone or purpose"
+        sort={(a, b) => (parseDate(dateOf(a))?.getTime() || Infinity) - (parseDate(dateOf(b))?.getTime() || Infinity)}
+        renderRow={(r) => (
+          <Row
+            lead={<DateLeaf value={dateOf(r)} muted={r.status !== 'Pending'} />}
+            title={text(r.name) || 'Guest'}
+            lines={[text(r.purpose), [text(r.requestedSchedule?.eventTime) || text(r.preferedTime), text(r.requestedSchedule?.eventLocation)].filter(Boolean).join(', ')]}
+            status={r.reschedule ? <Status label="Moved" tone="info" /> : undefined}
+            onPress={() => show(r)}
           />
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="calendar-check-outline" size={48} color={colors.gold.dark} />
-            <Text style={styles.emptyTitle}>No requests in this queue</Text>
-            <Text style={styles.emptySubtitle}>New devotee appointment requests will appear here.</Text>
-          </View>
-        }
+        )}
+        empty={{ icon: 'calendar-check-outline', title: 'No meeting requests yet', text: 'When a devotee asks to meet Swami ji, it appears here.' }}
       />
-
-      <Modal
-        visible={Boolean(detailRegistration)}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setDetailRegistration(null)}
+      <Sheet
+        visible={open}
+        title="Meeting request"
+        onClose={() => setOpen(false)}
+        dirty={form.dirty}
+        busy={!!busy}
+        error={problem}
+        footer={
+          item && mayDecide ? (
+            <>
+              {item.status !== 'Rejected' ? <Button title="Decline" variant="danger" onPress={decline} loading={busy === 'decline'} disabled={!!busy && busy !== 'decline'} grow={item.status === 'Pending'} /> : null}
+              <Button title={item.status === 'Approved' ? 'Send new details' : 'Approve'} icon="check" onPress={approve} loading={busy === 'approve'} disabled={(!!busy && busy !== 'approve') || (item.status === 'Approved' && !detailsChanged)} grow />
+            </>
+          ) : undefined
+        }
       >
-        <View style={styles.modalBackdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDetailRegistration(null)} />
-          {detailRegistration ? (
-            <View style={[styles.modalCard, { maxHeight: height * 0.86 }]}>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScrollContent} keyboardShouldPersistTaps="handled">
-              <Text style={styles.modalTitle}>{textOf(detailRegistration.name, 'Appointment')}</Text>
-              <Text style={styles.modalMeta}>{detailRegistration.email}</Text>
-              <Text style={styles.modalMeta}>{detailRegistration.phone}</Text>
-              <Text style={styles.modalMeta}>{detailRegistration.purpose}</Text>
-
-              <Text style={styles.inputLabel}>Confirmed Time</Text>
-              <TextInput
-                style={styles.input}
-                value={approvedTime}
-                onChangeText={setApprovedTime}
-                placeholder="Morning / 11:00 AM"
-              />
-
-              <Text style={styles.inputLabel}>Confirmed Location</Text>
-              <TextInput
-                style={styles.input}
-                value={approvedLocation}
-                onChangeText={setApprovedLocation}
-                placeholder="Delhi Ashram / Haridwar Ashram"
-              />
-
-              <Text style={styles.inputLabel}>Internal Notes</Text>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={internalNotes}
-                onChangeText={setInternalNotes}
-                placeholder="PA notes, coordination notes, gate instructions"
-                multiline
-                numberOfLines={4}
-              />
-
-              <Text style={styles.inputLabel}>Reschedule Date</Text>
-              <TextInput
-                style={styles.input}
-                value={rescheduleDate}
-                onChangeText={setRescheduleDate}
-                placeholder="YYYY-MM-DD"
-              />
-
-              <View style={styles.buttonGrid}>
-                <Button
-                  mode="contained"
-                  onPress={handleApprove}
-                  loading={actionLoading}
-                  buttonColor={colors.status.success}
-                >
-                  Approve
-                </Button>
-                <Button
-                  mode="contained"
-                  onPress={handleReject}
-                  loading={actionLoading}
-                  buttonColor={colors.status.error}
-                >
-                  Reject
-                </Button>
-                <Button
-                  mode="outlined"
-                  onPress={handleReschedule}
-                  loading={actionLoading}
-                  textColor={colors.primary.maroon}
-                >
-                  Reschedule
-                </Button>
-              </View>
-            </ScrollView>
-            </View>
-          ) : null}
-        </View>
-      </Modal>
-    </View>
+        {item ? (
+          <>
+            <PersonHeader name={text(item.name) || 'Guest'} line={`Asked ${relativeDayInline(item.createdAt) || 'recently'}`} phone={item.phone} email={item.email} status={<Status {...STATE[item.status]} />} />
+            <Facts
+              items={[
+                { label: 'Purpose', value: text(item.purpose) },
+                { label: 'Date', value: formatDayDate(dateOf(item)) },
+                { label: 'Preferred time', value: text(item.preferedTime) },
+                { label: 'Ashram', value: text(item.requestedSchedule?.baseLocation) },
+                { label: 'Language', value: text(item.language) },
+                { label: 'What they wrote', value: text(item.additionalInfo), long: true },
+              ]}
+            />
+            <Group title="Meeting details" text="These go to the devotee when you approve.">
+              <TextField label="Time" value={time} onChange={(v) => form.set('time', v)} placeholder="11:00 AM" locked={!mayDecide} />
+              <TextField label="Place" value={place} onChange={(v) => form.set('place', v)} placeholder="Haridwar Ashram" locked={!mayDecide} />
+            </Group>
+            <Group title="For the team">
+              <TextField label="Team note" value={notes} onChange={(v) => form.set('notes', v)} multiline hint="Only the team can read this." locked={!mayDecide} />
+              {mayDecide && noteChanged ? <Button title="Save the note only" variant="secondary" loading={busy === 'note'} onPress={() => send('note', { assignedTo: owner, internalNotes: notes }, 'Note saved')} /> : null}
+            </Group>
+            {mayDecide ? (
+              <Group title="Offer another date">
+                <DateField label="New date" value={newDate} onChange={(v) => form.set('newDate', v)} min={new Date()} clearable />
+                {newDate && newDate !== toYmd(dateOf(item)) ? <Button title={`Move to ${formatDate(newDate)}`} icon="calendar-arrow-right" variant="secondary" loading={busy === 'move'} onPress={move} /> : null}
+              </Group>
+            ) : null}
+          </>
+        ) : null}
+      </Sheet>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  headerWrap: {
-    marginBottom: spacing.lg,
-  },
-  screenTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-  },
-  screenSubtitle: {
-    marginTop: spacing.xs,
-    color: colors.text.secondary,
-    lineHeight: 20,
-  },
-  summaryCard: {
-    marginTop: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    padding: spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    ...shadows.soft,
-  },
-  summaryItem: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  summaryValue: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-  },
-  summaryLabel: {
-    marginTop: 4,
-    color: colors.text.secondary,
-  },
-  filterRow: {
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  filterChip: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.full,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.warmWhite,
-    alignItems: 'center',
-  },
-  filterChipActive: {
-    backgroundColor: colors.primary.saffron,
-    borderColor: colors.primary.saffron,
-  },
-  filterChipText: {
-    color: colors.text.primary,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  filterChipTextActive: {
-    color: colors.text.white,
-  },
-  card: {
-    marginBottom: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    ...shadows.soft,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  cardHeaderText: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text.primary,
-  },
-  metaText: {
-    marginTop: 2,
-    color: colors.text.secondary,
-  },
-  row: {
-    marginTop: spacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  infoLabelWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  infoLabel: {
-    color: colors.text.secondary,
-    fontWeight: '600',
-  },
-  infoValue: {
-    color: colors.text.primary,
-    flex: 1,
-    textAlign: 'right',
-    marginLeft: spacing.md,
-  },
-  emptyState: {
-    marginTop: spacing.xxl,
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text.primary,
-  },
-  emptySubtitle: {
-    marginTop: spacing.xs,
-    color: colors.text.secondary,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(47, 21, 5, 0.46)',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-  },
-  modalCard: {
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    overflow: 'hidden',
-  },
-  modalScrollContent: {
-    padding: spacing.lg,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.primary.maroon,
-  },
-  modalMeta: {
-    marginTop: 4,
-    color: colors.text.secondary,
-  },
-  inputLabel: {
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
-    fontWeight: '700',
-    color: colors.text.primary,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.parchment,
-    borderRadius: borderRadius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    color: colors.text.primary,
-  },
-  textArea: {
-    minHeight: 90,
-    textAlignVertical: 'top',
-  },
-  buttonGrid: {
-    marginTop: spacing.lg,
-    gap: spacing.md,
-  },
-});

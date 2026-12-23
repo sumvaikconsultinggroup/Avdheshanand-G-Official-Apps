@@ -4,6 +4,8 @@ import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
 import { PermissionProvider } from './src/context/PermissionContext';
+import { InboxProvider } from './src/context/InboxContext';
+import { ConfirmHost, ToastHost } from './src/components/ui';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { colors } from './src/theme';
@@ -19,6 +21,10 @@ const theme = {
     tertiary: colors.gold.main,
     surface: colors.background.warmWhite,
     background: colors.background.parchment,
+    outline: colors.border.field,
+    onSurface: colors.text.primary,
+    onSurfaceVariant: colors.text.secondary,
+    error: colors.status.error,
   },
 };
 
@@ -37,7 +43,11 @@ export default function App() {
             <PermissionProvider>
               <StatusBar style="dark" />
               <AdminNotificationBootstrap />
-              <AppNavigator />
+              <InboxProvider>
+                <AppNavigator />
+                <ToastHost />
+                <ConfirmHost />
+              </InboxProvider>
             </PermissionProvider>
           </AuthProvider>
         </I18nProvider>

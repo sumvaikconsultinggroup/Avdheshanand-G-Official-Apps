@@ -1,171 +1,150 @@
-import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePermissions } from '../../context/PermissionContext';
-import type { ModuleId } from '../../context/PermissionContext';
-import { useI18n } from '../../i18n/I18nProvider';
-import { AdminHero, AdminSectionHeader, AdminSurface } from '../../components/common';
-import { borderRadius, colors, spacing, typography, TAB_BAR_CLEARANCE } from '../../theme';
+import { Button, confirm, Empty, IconName, Initials, ScreenTitle, SearchBar, surface, useBottomSpace } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
+import { ModuleId, ROLE_LABELS, usePermissions } from '../../context/PermissionContext';
+import { colors, spacing, tints, typography } from '../../theme';
 
-const MODULE_ICONS: Record<string, React.ComponentProps<typeof Icon>['name']> = {
-  ScheduleStack: 'calendar-clock',
-  AppointmentInboxStack: 'clipboard-list-outline',
-  ArticlesStack: 'newspaper-variant-outline',
-  VideosStack: 'video-outline',
-  PodcastsStack: 'microphone-outline',
-  BooksStack: 'book-open-page-variant-outline',
-  RoomsStack: 'door-open',
-  UsersStack: 'account-group-outline',
-  VolunteersStack: 'hand-heart-outline',
-  MessagesStack: 'message-text-outline',
-  BroadcasterStack: 'bullhorn-outline',
-  MantraDikshaStack: 'meditation',
-  OfflineDikshaStack: 'book-account-outline',
-  ChaptersStack: 'account-group-outline',
-  SevaBoardStack: 'clipboard-check-outline',
-  TeamStack: 'shield-account-outline',
-};
+interface Entry {
+  label: string;
+  /** Other words people might search for. */
+  also: string;
+  icon: IconName;
+  route: string;
+  params?: object;
+  module: ModuleId;
+  /** Lives on another tab, so it is only listed when searched for. */
+  elsewhere?: boolean;
+}
 
-const SCREEN_TO_MODULE: Record<string, ModuleId> = {
-  ScheduleStack: 'schedule',
-  AppointmentInboxStack: 'schedule',
-  ArticlesStack: 'articles',
-  VideosStack: 'videos',
-  PodcastsStack: 'podcasts',
-  BooksStack: 'books',
-  RoomsStack: 'rooms',
-  UsersStack: 'users',
-  VolunteersStack: 'volunteers',
-  MessagesStack: 'messages',
-  BroadcasterStack: 'notifications',
-  MantraDikshaStack: 'mantraDiksha',
-  OfflineDikshaStack: 'offlineDiksha',
-  ChaptersStack: 'chapters',
-  SevaBoardStack: 'sevaBoard',
-  SmartNotesStack: 'smartNotes',
-  TeamStack: 'users',
-};
+const GROUPS: { title: string; items: Entry[] }[] = [
+  {
+    title: 'Work',
+    items: [
+      { label: 'Schedule', also: 'dates travel programme calendar', icon: 'calendar-clock-outline', route: 'ScheduleStack', module: 'schedule' },
+      { label: 'Send a notification', also: 'broadcast push whatsapp message everyone', icon: 'bell-ring-outline', route: 'BroadcasterStack', module: 'notifications' },
+      { label: 'Seva tasks', also: 'board duty work assign', icon: 'clipboard-check-outline', route: 'SevaBoardStack', module: 'sevaBoard' },
+      { label: 'Notes', also: 'smart notes reminder', icon: 'note-text-outline', route: 'SmartNotesStack', module: 'smartNotes' },
+      { label: 'Meeting requests', also: 'appointments inbox visits', icon: 'calendar-account-outline', route: 'Inbox', params: { section: 'appointments' }, module: 'schedule', elsewhere: true },
+      { label: 'Prayers and messages', also: 'inbox contact connect', icon: 'hands-pray', route: 'Inbox', params: { section: 'prayers' }, module: 'messages', elsewhere: true },
+      { label: 'Mantra Diksha applications', also: 'inbox initiation', icon: 'meditation', route: 'Inbox', params: { section: 'diksha' }, module: 'mantraDiksha', elsewhere: true },
+      { label: 'Events', also: 'programme katha satsang', icon: 'calendar-blank-outline', route: 'Events', module: 'events', elsewhere: true },
+      { label: 'Donations and campaigns', also: 'money payments receipts', icon: 'hand-heart-outline', route: 'Donations', module: 'donations', elsewhere: true },
+    ],
+  },
+  {
+    title: 'App and website',
+    items: [
+      { label: 'Articles', also: 'blog writing news', icon: 'newspaper-variant-outline', route: 'ArticlesStack', module: 'articles' },
+      { label: 'Video series', also: 'youtube videos', icon: 'movie-open-outline', route: 'VideosStack', module: 'videos' },
+      { label: 'Podcasts', also: 'audio episodes', icon: 'microphone-outline', route: 'PodcastsStack', module: 'podcasts' },
+      { label: 'Books', also: 'shop stock price', icon: 'book-open-page-variant-outline', route: 'BooksStack', module: 'books' },
+      { label: 'Rooms', also: 'booking stay ashram', icon: 'bed-outline', route: 'RoomsStack', module: 'rooms' },
+    ],
+  },
+  {
+    title: 'People',
+    items: [
+      { label: 'Devotees', also: 'users accounts', icon: 'account-multiple-outline', route: 'UsersStack', module: 'users' },
+      { label: 'Volunteers', also: 'sevak', icon: 'account-heart-outline', route: 'VolunteersStack', module: 'volunteers' },
+      { label: 'Chapters', also: 'groups chat rooms', icon: 'forum-outline', route: 'ChaptersStack', module: 'chapters' },
+      { label: 'Diksha register', also: 'offline records', icon: 'book-account-outline', route: 'OfflineDikshaStack', module: 'offlineDiksha' },
+      { label: 'Team', also: 'staff roles permissions access', icon: 'shield-account-outline', route: 'TeamStack', module: 'users' },
+    ],
+  },
+];
 
 export function MoreScreen({ navigation }: any) {
-  const { t } = useI18n();
+  const bottom = useBottomSpace();
+  const { admin, logout } = useAuth();
   const { role, canAccessModule } = usePermissions();
-  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
+  const [leaving, setLeaving] = useState(false);
 
-  const allItems = [
-    { label: t('tabs.schedule'), screen: 'ScheduleStack', group: 'Operations' },
-    { label: t('admin.appointments'), screen: 'AppointmentInboxStack', group: 'Operations' },
-    { label: t('admin.prayerInbox'), screen: 'MessagesStack', group: 'Operations' },
-    { label: t('admin.broadcaster'), screen: 'BroadcasterStack', group: 'Operations' },
-    { label: t('admin.sevaBoard'), screen: 'SevaBoardStack', group: 'Operations' },
-    { label: t('admin.mantraDiksha'), screen: 'MantraDikshaStack', group: 'Operations' },
-    { label: t('admin.offlineDiksha'), screen: 'OfflineDikshaStack', group: 'Operations' },
-    { label: t('admin.chapters'), screen: 'ChaptersStack', group: 'Operations' },
-    { label: t('admin.articles'), screen: 'ArticlesStack', group: 'Content' },
-    { label: t('admin.videos'), screen: 'VideosStack', group: 'Content' },
-    { label: t('admin.podcasts'), screen: 'PodcastsStack', group: 'Content' },
-    { label: t('admin.books'), screen: 'BooksStack', group: 'Content' },
-    { label: t('admin.rooms'), screen: 'RoomsStack', group: 'Community' },
-    { label: t('admin.users'), screen: 'UsersStack', group: 'Community' },
-    { label: t('admin.volunteers'), screen: 'VolunteersStack', group: 'Community' },
-    { label: 'Team', screen: 'TeamStack', group: 'Community' },
-  ];
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const groups = GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      if (!canAccessModule(item.module)) return false;
+      if (!words.length) return !item.elsewhere;
+      const text = `${item.label} ${item.also}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    }),
+  })).filter((group) => group.items.length);
 
-  const items = allItems.filter((item) => {
-    const moduleId = SCREEN_TO_MODULE[item.screen];
-    return moduleId ? canAccessModule(moduleId) : true;
-  });
+  const signOut = async () => {
+    const yes = await confirm({ title: 'Sign out?', message: 'You will need your username and password to come back in.', confirmLabel: 'Sign out', cancelLabel: 'Stay' });
+    if (!yes) return;
+    setLeaving(true);
+    await logout();
+  };
 
-  const grouped = items.reduce<Record<string, typeof items>>((acc, item) => {
-    if (!acc[item.group]) acc[item.group] = [];
-    acc[item.group].push(item);
-    return acc;
-  }, {});
-
+  const name = admin?.name || admin?.username || 'Admin';
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + spacing.md }]}
-      showsVerticalScrollIndicator={false}
-    >
-      <AdminHero
-        eyebrow="All sections"
-        title={t('admin.allSections')}
-        subtitle="The rest of the admin workspace is grouped here so daily work stays easier to scan."
-        badge={role.toUpperCase()}
-      />
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <View style={styles.head}>
+        <ScreenTitle title="More" />
+        <SearchBar value={query} onChange={setQuery} placeholder="Find a section" />
+      </View>
 
-      {Object.entries(grouped).map(([group, groupItems]) => (
-        <View key={group} style={styles.groupBlock}>
-          <AdminSectionHeader
-            title={group}
-            subtitle={
-              group === 'Operations'
-                ? 'Approvals, responses, reminders, and on-the-go coordination.'
-                : group === 'Content'
-                  ? 'Library, teachings, and media updates.'
-                  : 'People, rooms, and internal administration.'
-            }
-          />
-          <View style={styles.grid}>
-            {groupItems.map((item) => (
-              <TouchableOpacity
-                key={item.label}
-                style={styles.gridItem}
-                onPress={() => navigation.navigate(item.screen)}
-                activeOpacity={0.85}
-              >
-                <AdminSurface style={styles.card}>
-                  <View style={styles.iconWrap}>
-                    <Icon name={MODULE_ICONS[item.screen] || 'circle-outline'} size={24} color={colors.primary.saffron} />
+      <View style={styles.groups}>
+        {groups.map((group) => (
+          <View key={group.title} style={styles.group}>
+            <Text style={styles.heading} accessibilityRole="header">
+              {group.title}
+            </Text>
+            <View style={surface.card}>
+              {group.items.map((item, index) => (
+                <Pressable
+                  key={item.label}
+                  onPress={() => navigation.navigate(item.route, item.params)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
+                >
+                  <View style={styles.icon}>
+                    <Icon name={item.icon} size={22} color={colors.primary.saffron} />
                   </View>
-                  <Text style={styles.cardLabel}>{item.label}</Text>
-                </AdminSurface>
-              </TouchableOpacity>
-            ))}
+                  <Text style={styles.label}>{item.label}</Text>
+                  <Icon name="chevron-right" size={22} color={colors.border.field} />
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
-      ))}
+        ))}
+        {!groups.length ? <Empty icon="magnify-close" title={`Nothing found for “${query.trim()}”`} action="Clear search" onAction={() => setQuery('')} /> : null}
+
+        {words.length ? null : (
+          <View style={[surface.card, styles.account]}>
+            <View style={styles.person}>
+              <Initials name={name} />
+              <View style={styles.personText}>
+                <Text style={styles.name}>{name}</Text>
+                <Text style={styles.role}>{ROLE_LABELS[role]}</Text>
+              </View>
+            </View>
+            <Button title="Sign out" icon="logout" variant="secondary" onPress={signOut} loading={leaving} />
+          </View>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background.parchment,
-  },
-  content: {
-    padding: spacing.md,
-    paddingBottom: TAB_BAR_CLEARANCE,
-  },
-  groupBlock: {
-    marginTop: spacing.lg,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  gridItem: {
-    width: '48%',
-    marginBottom: spacing.md,
-  },
-  card: {
-    minHeight: 132,
-    justifyContent: 'space-between',
-  },
-  iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: `${colors.primary.saffron}16`,
-  },
-  cardLabel: {
-    ...typography.titleSm,
-    color: colors.text.primary,
-    marginTop: spacing.lg,
-  },
+  screen: { flex: 1, backgroundColor: colors.background.parchment },
+  head: { gap: spacing.smd },
+  groups: { gap: spacing.lg, paddingTop: spacing.lg },
+  group: { gap: spacing.sm },
+  heading: { ...typography.title, color: colors.text.primary },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingHorizontal: spacing.smd, paddingVertical: spacing.sm },
+  divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
+  pressed: { backgroundColor: colors.background.cream },
+  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
+  label: { ...typography.titleSm, flex: 1, color: colors.text.primary },
+  account: { padding: spacing.md, gap: spacing.md },
+  person: { flexDirection: 'row', alignItems: 'center', gap: spacing.smd },
+  personText: { flex: 1 },
+  name: { ...typography.titleSm, color: colors.text.primary },
+  role: { ...typography.bodySm, color: colors.text.secondary },
 });

@@ -44,7 +44,15 @@
     },
     "plugins": [
       "expo-notifications",
-      "@react-native-community/datetimepicker",
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": { "colorAccent": { "light": "#9D1F1C" }, "colorControlActivated": { "light": "#9D1F1C" } },
+            "timePicker": { "headerBackground": { "light": "#9D1F1C" }, "numbersSelectorColor": { "light": "#9D1F1C" } }
+          }
+        }
+      ],
       "expo-image",
       "expo-secure-store",
       [
@@ -52,7 +60,7 @@
         {
           "image": "./assets/images/avdheshanandg-mission-logo.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#FFF8F5",
           "imageWidth": 200
         }
       ],

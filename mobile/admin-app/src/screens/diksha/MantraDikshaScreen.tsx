@@ -1,249 +1,144 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Button, Modal, Portal } from 'react-native-paper';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Button, confirm, DateField, Facts, Group, Initials, ListView, PersonHeader, Row, Sheet, Status, TextField, toast, useForm, useList } from '../../components/ui';
+import { useInbox } from '../../context/InboxContext';
+import { usePermissions } from '../../context/PermissionContext';
 import api from '../../services/api';
+import type { Tone } from '../../theme';
 import { MantraDikshaRegistration } from '../../types';
-import { borderRadius, colors, shadows, spacing } from '../../theme';
-import { AdminPill, AppSpinner, Avatar, Badge, PagedFlatList, PagedPillRow } from '../../components/common';
+import { errorText, formatDate, formatDateTime, parseDate } from '../../utils/format';
 
-type ReviewFilter = 'all' | 'pending' | 'under_review' | 'approved' | 'rejected';
+type State = NonNullable<MantraDikshaRegistration['status']>;
 
-const STATUS_COLORS: Record<Exclude<ReviewFilter, 'all'>, string> = {
-  pending: colors.primary.saffron,
-  under_review: colors.gold.dark,
-  approved: colors.status.success,
-  rejected: colors.status.error,
+const STATE: Record<State, { label: string; tone: Tone }> = {
+  pending: { label: 'Waiting', tone: 'warning' },
+  under_review: { label: 'Being reviewed', tone: 'info' },
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Declined', tone: 'error' },
 };
 
-const STATUS_ICONS: Record<Exclude<ReviewFilter, 'all'>, React.ComponentProps<typeof MaterialCommunityIcons>['name']> = {
-  pending: 'clock-outline',
-  under_review: 'eye-outline',
-  approved: 'check-decagram',
-  rejected: 'close-circle-outline',
-};
+const stateOf = (r: MantraDikshaRegistration): State => r.status || 'pending';
 
 export function MantraDikshaScreen() {
-  const [registrations, setRegistrations] = useState<MantraDikshaRegistration[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [filter, setFilter] = useState<ReviewFilter>('all');
-  const [selected, setSelected] = useState<MantraDikshaRegistration | null>(null);
-  const [notes, setNotes] = useState('');
-  const [assignedToName, setAssignedToName] = useState('');
-  const [ceremonyDate, setCeremonyDate] = useState('');
-  const [saving, setSaving] = useState(false);
+  const { canAny } = usePermissions();
+  const { refresh: refreshInbox } = useInbox();
+  const list = useList<MantraDikshaRegistration>('/mantra-diksha', 'Diksha applications');
+  const [item, setItem] = useState<MantraDikshaRegistration | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const form = useForm({ ceremony: '', notes: '', owner: '' });
+  const mayDecide = canAny('mantraDiksha', ['edit', 'approve']);
 
-  const fetchRegistrations = useCallback(async () => {
+  const show = (next: MantraDikshaRegistration) => {
+    setItem(next);
+    setProblem(null);
+    form.start({ ceremony: next.ceremonyDate || '', notes: next.internalNotes || '', owner: next.assignedToName || '' });
+    setOpen(true);
+  };
+
+  const save = async (key: string, status: State, done: string) => {
+    if (!item) return;
+    setBusy(key);
+    setProblem(null);
     try {
-      const response = await api.get('/mantra-diksha');
-      const data = Array.isArray(response.data) ? response.data : [];
-      setRegistrations(data.filter((item: MantraDikshaRegistration) => !item.isDeleted));
-    } catch (error) {
-      console.error('Error fetching mantra diksha registrations:', error);
-      Alert.alert('Error', 'Failed to load mantra diksha registrations.');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchRegistrations();
-  }, [fetchRegistrations]);
-
-  useEffect(() => {
-    if (selected) {
-      setNotes(selected.internalNotes || '');
-      setAssignedToName(selected.assignedToName || '');
-      setCeremonyDate(selected.ceremonyDate ? new Date(selected.ceremonyDate).toISOString().slice(0, 16) : '');
-    }
-  }, [selected]);
-
-  const filtered = useMemo(() => {
-    if (filter === 'all') return registrations;
-    return registrations.filter((item) => (item.status || 'pending') === filter);
-  }, [filter, registrations]);
-
-  const persist = async (status?: MantraDikshaRegistration['status']) => {
-    if (!selected) return;
-    try {
-      setSaving(true);
-      const response = await api.put(`/mantra-diksha/${selected._id}`, {
-        status: status || selected.status || 'pending',
-        internalNotes: notes,
-        assignedToName,
-        ceremonyDate: ceremonyDate || undefined,
-        notifyApplicant: status === 'approved' || status === 'rejected',
+      await api.put(`/mantra-diksha/${item._id}`, {
+        status,
+        internalNotes: form.values.notes,
+        assignedToName: form.values.owner,
+        ceremonyDate: form.values.ceremony || undefined,
+        notifyApplicant: key === 'approved' || key === 'rejected',
       });
-      const updated = response.data as MantraDikshaRegistration;
-      setRegistrations((current) => current.map((item) => (item._id === updated._id ? updated : item)));
-      setSelected(updated);
-      Alert.alert('Updated', 'Registration workflow updated successfully.');
+      setOpen(false);
+      toast(done);
+      list.reload();
+      refreshInbox();
     } catch (error) {
-      console.error('Error updating mantra diksha registration:', error);
-      Alert.alert('Error', 'Failed to update registration.');
+      setProblem(errorText(error, 'Nothing was saved or sent. Check your connection and try again.'));
     } finally {
-      setSaving(false);
+      setBusy(null);
     }
   };
 
-  const renderItem = ({ item }: { item: MantraDikshaRegistration }) => {
-    const status = (item.status || 'pending') as Exclude<ReviewFilter, 'all'>;
-    return (
-      <TouchableOpacity activeOpacity={0.85} onPress={() => setSelected(item)}>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <Avatar name={item.fullName} size={48} />
-            <View style={styles.identity}>
-              <Text style={styles.name} numberOfLines={1}>{item.fullName}</Text>
-              <View style={styles.metaRow}>
-                <MaterialCommunityIcons name="phone-outline" size={13} color={colors.text.secondary} />
-                <Text style={styles.meta} numberOfLines={1}>{item.mobileNumber}</Text>
-              </View>
-              <View style={styles.metaRow}>
-                <MaterialCommunityIcons name="earth" size={13} color={colors.text.secondary} />
-                <Text style={styles.meta} numberOfLines={1}>{item.nationality}</Text>
-              </View>
-            </View>
-            <Badge
-              label={status.replace('_', ' ')}
-              tone={STATUS_COLORS[status]}
-              variant="soft"
-              icon={STATUS_ICONS[status]}
-            />
-          </View>
-          <Text style={styles.intent} numberOfLines={2}>{item.spiritualIntent || 'Awaiting review notes from the team.'}</Text>
-        </View>
-      </TouchableOpacity>
-    );
+  const decide = async (approve: boolean) => {
+    if (!item) return;
+    const told = item.email ? `An email goes to ${item.email} straight away.` : `They gave no email address, so please call them on ${item.mobileNumber}.`;
+    const ceremony = approve ? `${form.values.ceremony ? `Ceremony: ${formatDateTime(form.values.ceremony)}` : 'No ceremony date is set yet.'}\n\n` : '';
+    const yes = await confirm({
+      title: approve ? `Approve ${item.fullName} for Mantra Diksha?` : `Decline ${item.fullName}’s application?`,
+      message: `${ceremony}${told}`,
+      confirmLabel: approve ? 'Approve' : 'Decline',
+      destructive: !approve,
+    });
+    if (yes) save(approve ? 'approved' : 'rejected', approve ? 'approved' : 'rejected', approve ? `${item.fullName} is approved` : 'Application declined');
   };
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <AppSpinner size="large" color={colors.primary.maroon} />
-      </View>
-    );
-  }
-
+  const state = item ? stateOf(item) : 'pending';
   return (
-    <View style={styles.container}>
-      <PagedFlatList
-        items={filtered}
-        resetKey={filter}
-        keyExtractor={(item) => item._id}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchRegistrations(); }} tintColor={colors.primary.maroon} colors={[colors.primary.maroon]} />}
-        contentContainerStyle={styles.content}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.title}>Mantra Diksha</Text>
-            <Text style={styles.subtitle}>Review, assign, and approve registrations from mobile.</Text>
-            <PagedPillRow>
-              {(['all', 'pending', 'under_review', 'approved', 'rejected'] as ReviewFilter[]).map((item) => (
-                <AdminPill
-                  key={item}
-                  label={item === 'all' ? 'All' : item.replace('_', ' ')}
-                  selected={filter === item}
-                  onPress={() => setFilter(item)}
-                />
-              ))}
-            </PagedPillRow>
-          </View>
-        }
-        renderItem={renderItem}
+    <>
+      <ListView
+        list={list}
+        what="Diksha applications"
+        filters={(Object.keys(STATE) as State[]).map((id) => ({ id, label: STATE[id].label, test: (r: MantraDikshaRegistration) => stateOf(r) === id }))}
+        searchOf={(r) => `${r.fullName} ${r.mobileNumber} ${r.email || ''} ${r.nationality || ''}`}
+        searchHint="Search by name or phone"
+        sort={(a, b) => (parseDate(a.registrationDate || a.createdAt)?.getTime() || 0) - (parseDate(b.registrationDate || b.createdAt)?.getTime() || 0)}
+        renderRow={(r) => (
+          <Row
+            lead={<Initials name={r.fullName} />}
+            title={r.fullName}
+            lines={[r.mobileNumber, `Applied ${formatDate(r.registrationDate || r.createdAt)}`]}
+            status={r.ceremonyDate ? <Status label={`Ceremony ${formatDate(r.ceremonyDate)}`} tone="brand" /> : undefined}
+            onPress={() => show(r)}
+          />
+        )}
+        empty={{ icon: 'meditation', title: 'No Diksha applications yet', text: 'Applications from the app and website appear here.' }}
       />
-
-      <Portal>
-        <Modal visible={!!selected} onDismiss={() => setSelected(null)} contentContainerStyle={styles.modalContainer}>
-          {selected && (
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={styles.modalHeader}>
-                <Avatar name={selected.fullName} size={56} />
-                <View style={styles.modalHeaderText}>
-                  <Text style={styles.modalTitle} numberOfLines={2}>{selected.fullName}</Text>
-                  <Badge
-                    label={((selected.status || 'pending') as Exclude<ReviewFilter, 'all'>).replace('_', ' ')}
-                    tone={STATUS_COLORS[(selected.status || 'pending') as Exclude<ReviewFilter, 'all'>]}
-                    variant="soft"
-                    icon={STATUS_ICONS[(selected.status || 'pending') as Exclude<ReviewFilter, 'all'>]}
-                  />
-                </View>
-              </View>
-              <View style={styles.metaRow}>
-                <MaterialCommunityIcons name="email-outline" size={14} color={colors.text.secondary} />
-                <Text style={styles.meta} numberOfLines={1}>{selected.email || 'No email provided'}</Text>
-              </View>
-              <View style={styles.metaRow}>
-                <MaterialCommunityIcons name="phone-outline" size={14} color={colors.text.secondary} />
-                <Text style={styles.meta} numberOfLines={1}>{selected.mobileNumber}</Text>
-              </View>
-              <View style={styles.metaRow}>
-                <MaterialCommunityIcons name="earth" size={14} color={colors.text.secondary} />
-                <Text style={styles.meta} numberOfLines={1}>{selected.nationality}</Text>
-              </View>
-
-              <View style={styles.section}>
-                <Text style={styles.label}>Spiritual Intent</Text>
-                <Text style={styles.value}>{selected.spiritualIntent || 'Not shared'}</Text>
-              </View>
-              <View style={styles.section}>
-                <Text style={styles.label}>Assigned To</Text>
-                <TextInput value={assignedToName} onChangeText={setAssignedToName} placeholder="Reviewer / sevak name" placeholderTextColor={colors.text.secondary} style={styles.input} />
-              </View>
-              <View style={styles.section}>
-                <Text style={styles.label}>Ceremony Date</Text>
-                <TextInput value={ceremonyDate} onChangeText={setCeremonyDate} placeholder="YYYY-MM-DDTHH:mm" placeholderTextColor={colors.text.secondary} style={styles.input} />
-              </View>
-              <View style={styles.section}>
-                <Text style={styles.label}>Internal Notes</Text>
-                <TextInput value={notes} onChangeText={setNotes} placeholder="Team notes and guidance" placeholderTextColor={colors.text.secondary} style={[styles.input, styles.multilineInput]} multiline />
-              </View>
-              <View style={styles.actionsWrap}>
-                <Button mode="outlined" onPress={() => persist('under_review')} disabled={saving}>Mark In Review</Button>
-                <Button mode="contained" onPress={() => persist('approved')} loading={saving}>Approve</Button>
-                <Button mode="contained-tonal" onPress={() => persist('rejected')} loading={saving}>Reject</Button>
-              </View>
-              <Button mode="text" onPress={() => setSelected(null)} textColor={colors.text.secondary}>Close</Button>
-            </ScrollView>
-          )}
-        </Modal>
-      </Portal>
-    </View>
+      <Sheet
+        visible={open}
+        title="Diksha application"
+        onClose={() => setOpen(false)}
+        dirty={form.dirty}
+        busy={!!busy}
+        error={problem}
+        footer={
+          item && mayDecide ? (
+            state === 'approved' || state === 'rejected' ? (
+              <>
+                <Button title={state === 'approved' ? 'Decline' : 'Approve'} variant={state === 'approved' ? 'danger' : 'secondary'} onPress={() => decide(state !== 'approved')} loading={busy === 'approved' || busy === 'rejected'} disabled={busy === 'save'} />
+                <Button title="Save changes" onPress={() => save('save', state, 'Changes saved')} loading={busy === 'save'} disabled={!form.dirty} grow />
+              </>
+            ) : (
+              <>
+                <Button title="Decline" variant="danger" onPress={() => decide(false)} loading={busy === 'rejected'} disabled={!!busy && busy !== 'rejected'} grow />
+                <Button title="Approve" icon="check" onPress={() => decide(true)} loading={busy === 'approved'} disabled={!!busy && busy !== 'approved'} grow />
+              </>
+            )
+          ) : undefined
+        }
+      >
+        {item ? (
+          <>
+            <PersonHeader name={item.fullName} line={`Applied ${formatDate(item.registrationDate || item.createdAt)}`} phone={item.mobileNumber} whatsapp={item.whatsappNumber} email={item.email} status={<Status {...STATE[state]} />} />
+            <Facts
+              items={[
+                { label: 'Born', value: formatDate(item.dateOfBirth) },
+                { label: 'Gender', value: item.gender },
+                { label: 'Nationality', value: item.nationality },
+                { label: 'Earlier Diksha', value: item.previousDiksha },
+                { label: 'Path', value: item.spiritualPath, long: true },
+                { label: 'Why they are asking', value: item.spiritualIntent, long: true },
+              ]}
+            />
+            <Group title="For the team">
+              <DateField label="Ceremony date and time" withTime value={form.values.ceremony} onChange={(v) => form.set('ceremony', v)} hint="Included in the approval email." locked={!mayDecide} />
+              <TextField label="Looked after by" value={form.values.owner} onChange={(v) => form.set('owner', v)} locked={!mayDecide} />
+              <TextField label="Team note" value={form.values.notes} onChange={(v) => form.set('notes', v)} multiline hint="Only the team can read this." locked={!mayDecide} />
+              {mayDecide && state === 'pending' ? <Button title="Mark as being reviewed" icon="eye-outline" variant="secondary" onPress={() => save('review', 'under_review', 'Marked as being reviewed')} loading={busy === 'review'} /> : null}
+              {mayDecide && state === 'under_review' && form.dirty ? <Button title="Save without deciding" variant="secondary" onPress={() => save('save', state, 'Changes saved')} loading={busy === 'save'} /> : null}
+            </Group>
+          </>
+        ) : null}
+      </Sheet>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background.parchment },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  content: { padding: spacing.md, paddingBottom: spacing.xl },
-  header: { marginBottom: spacing.md },
-  title: { fontSize: 24, fontWeight: '700', color: colors.primary.maroon },
-  subtitle: { color: colors.text.secondary, marginTop: spacing.xs },
-  filterRow: { gap: spacing.sm, paddingTop: spacing.md, alignItems: 'center' },
-  card: {
-    marginBottom: spacing.md,
-    backgroundColor: colors.background.warmWhite,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    padding: spacing.md,
-    ...shadows.soft,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  identity: { flex: 1 },
-  name: { fontSize: 16, fontWeight: '700', color: colors.text.primary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 3 },
-  meta: { flex: 1, color: colors.text.secondary },
-  intent: { marginTop: spacing.sm, color: colors.text.primary, lineHeight: 22 },
-  modalContainer: { backgroundColor: colors.background.warmWhite, margin: spacing.md, padding: spacing.lg, borderRadius: borderRadius.xl, borderWidth: 1, borderColor: colors.border.gold as string, maxHeight: '88%', ...shadows.raised },
-  modalHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginBottom: spacing.md },
-  modalHeaderText: { flex: 1, gap: spacing.xs },
-  modalTitle: { fontSize: 22, fontWeight: '700', color: colors.primary.maroon },
-  section: { marginTop: spacing.lg },
-  label: { fontSize: 12, color: colors.text.secondary, textTransform: 'uppercase', marginBottom: spacing.xs },
-  value: { color: colors.text.primary, lineHeight: 22 },
-  input: { backgroundColor: colors.background.parchment, borderRadius: borderRadius.md, borderWidth: 1, borderColor: colors.border.gold as string, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, color: colors.text.primary },
-  multilineInput: { minHeight: 100, textAlignVertical: 'top' },
-  actionsWrap: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap', marginTop: spacing.xl, marginBottom: spacing.md },
-});

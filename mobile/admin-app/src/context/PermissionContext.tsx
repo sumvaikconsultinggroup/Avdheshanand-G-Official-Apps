@@ -89,7 +89,7 @@ const ALL_MODULES: ModuleId[] = [
 
 const CONTENT_MODULES: ModuleId[] = [
   'events', 'books', 'articles', 'videos', 'podcasts',
-  'glimpse', 'printMedia', 'dailyVichar', 'tvSchedule', 'dailySchedule',
+  'glimpse', 'printMedia', 'dailyVichar', 'tvSchedule', 'dailySchedule', 'imagelibrary',
 ];
 
 export const ROLE_TEMPLATES: Record<RoleName, PermissionMap> = {
@@ -109,7 +109,7 @@ export const ROLE_TEMPLATES: Record<RoleName, PermissionMap> = {
 
   moderator: Object.fromEntries(
     ALL_MODULES.map(m => {
-      if (['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha', 'chapters'].includes(m)) return [m, { ...MODERATE }];
+      if (['volunteers', 'messages', 'rooms', 'sevaBoard', 'mantraDiksha', 'offlineDiksha', 'chapters', 'schedule'].includes(m)) return [m, { ...MODERATE }];
       if (m === 'dashboard') return [m, { ...VIEW_ONLY }];
       return [m, { ...VIEW_ONLY }];
     })
@@ -128,32 +128,32 @@ export const ROLE_TEMPLATES: Record<RoleName, PermissionMap> = {
 export const ALL_MODULE_IDS: ModuleId[] = ALL_MODULES;
 
 export const MODULE_LABELS: Record<ModuleId, string> = {
-  dashboard: 'Dashboard',
+  dashboard: 'Home',
   events: 'Events',
   donations: 'Donations',
-  donationsRecord: 'Donation Records',
+  donationsRecord: 'Payments',
   schedule: 'Schedule',
-  users: 'Team & Users',
+  users: 'Team and devotees',
   books: 'Books',
   articles: 'Articles',
-  videos: 'Videos',
+  videos: 'Video series',
   podcasts: 'Podcasts',
-  rooms: 'Room Booking',
+  rooms: 'Rooms',
   volunteers: 'Volunteers',
-  messages: 'Prayer Inbox',
+  messages: 'Prayers and messages',
   glimpse: 'Glimpses',
-  imagelibrary: 'Image Library',
-  printMedia: 'Print Media',
+  imagelibrary: 'Photos',
+  printMedia: 'Print media',
   mantraDiksha: 'Mantra Diksha',
-  dailySchedule: 'Daily Schedule',
+  dailySchedule: 'Daily schedule',
   livestream: 'Livestream',
-  tvSchedule: 'TV Schedule',
+  tvSchedule: 'TV schedule',
   dailyVichar: 'Daily Vichar',
   chatbot: 'Chatbot',
   notifications: 'Notifications',
-  sevaBoard: 'Seva Board',
-  smartNotes: 'Smart Notes',
-  offlineDiksha: 'Offline Diksha',
+  sevaBoard: 'Seva tasks',
+  smartNotes: 'Notes',
+  offlineDiksha: 'Diksha register',
   chapters: 'Chapters',
   website: 'Website',
   services: 'Services',
@@ -181,11 +181,11 @@ export const ROLE_LABELS: Record<RoleName, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<RoleName, string> = {
-  superadmin: 'Full access to every module, plus team and permission management.',
-  admin: 'Manage all modules. Cannot manage the team or permissions.',
-  editor: 'Create and edit content. Cannot delete, export or approve.',
-  moderator: 'Review, approve and export incoming requests. Edits nothing.',
-  viewer: 'Read-only access. Can look, but cannot change anything.',
+  superadmin: 'Reaches everything, and manages the team.',
+  admin: 'Manages everything except the team.',
+  editor: 'Adds and edits. Cannot delete, export or approve.',
+  moderator: 'Answers and approves requests. Does not edit content.',
+  viewer: 'Can look, but cannot change anything.',
 };
 
 /**

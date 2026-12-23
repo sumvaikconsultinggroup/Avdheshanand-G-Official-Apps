@@ -59,11 +59,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   }, [opacity]);
 
   return (
-    <View style={styles.container} accessibilityLabel="Swami Avdheshanand admin. Hari Om Tat Sat">
+    <View style={styles.container} accessibilityLabel="Swami Avdheshanand G, admin. Hari Om Tat Sat">
       <StatusBar style="dark" />
       <Animated.View style={{ opacity }}>
         <Image source={LOGO_SOURCE} resizeMode="contain" style={styles.logo} accessibilityIgnoresInvertColors />
-        <Text style={styles.title}>Swami Avdheshanand</Text>
+        <Text style={styles.title}>Swami Avdheshanand G</Text>
         <Text style={styles.role}>Admin</Text>
         <Text style={styles.greeting}>Hari Om Tat Sat</Text>
       </Animated.View>
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.background.parchment,
     paddingHorizontal: spacing.lg,
   },
   logo: {

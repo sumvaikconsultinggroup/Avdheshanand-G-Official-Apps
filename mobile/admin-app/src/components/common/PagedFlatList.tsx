@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, FlatListProps, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { borderRadius, colors, spacing, typography } from '../../theme';
+import { FlatList, FlatListProps, Pressable, StyleSheet, Text, View } from 'react-native';
+import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
+import { colors, spacing, typography } from '../../theme';
 
 const PAGE_SIZE = 8;
 
@@ -52,7 +53,7 @@ export function PagedFlatList<T>({
       ListFooterComponent={
         totalPages > 1 ? (
           <ListPagination page={safePage} totalPages={totalPages} total={items.length} pageSize={pageSize} onPageChange={setPage} />
-        ) : null
+        ) : undefined
       }
     />
   );
@@ -74,75 +75,55 @@ function ListPagination({
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(total, page * pageSize);
 
+  const step = (to: number, title: string, icon: 'chevron-left' | 'chevron-right', off: boolean) => (
+    <Pressable
+      style={({ pressed }) => [styles.button, pressed && styles.pressed, off && styles.off]}
+      onPress={() => onPageChange(to)}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: off }}
+    >
+      <Icon name={icon} size={26} color={off ? colors.border.maroon : colors.primary.saffron} />
+    </Pressable>
+  );
+
   return (
     <View style={styles.bar}>
-      <Text style={styles.count}>{start}–{end} of {total}</Text>
-      <View style={styles.controls}>
-        <TouchableOpacity
-          style={[styles.button, page <= 1 && styles.buttonDisabled]}
-          onPress={() => onPageChange(page - 1)}
-          disabled={page <= 1}
-          activeOpacity={0.85}
-        >
-          <Text style={[styles.buttonText, page <= 1 && styles.buttonTextDisabled]}>Previous</Text>
-        </TouchableOpacity>
-        <Text style={styles.pageLabel}>{page} / {totalPages}</Text>
-        <TouchableOpacity
-          style={[styles.button, page >= totalPages && styles.buttonDisabled]}
-          onPress={() => onPageChange(page + 1)}
-          disabled={page >= totalPages}
-          activeOpacity={0.85}
-        >
-          <Text style={[styles.buttonText, page >= totalPages && styles.buttonTextDisabled]}>Next</Text>
-        </TouchableOpacity>
-      </View>
+      {step(page - 1, 'Previous page', 'chevron-left', page <= 1)}
+      <Text style={styles.count} accessibilityLabel={`Page ${page} of ${totalPages}`}>
+        {start}–{end} of {total}
+      </Text>
+      {step(page + 1, 'Next page', 'chevron-right', page >= totalPages)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.gold as string,
-    backgroundColor: colors.background.warmWhite,
-    gap: spacing.sm,
-  },
-  count: {
-    ...typography.bodySm,
-    color: colors.text.secondary,
-    textAlign: 'center',
-  },
-  controls: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+    justifyContent: 'center',
+    gap: spacing.md,
+    marginTop: spacing.lg,
+  },
+  count: {
+    ...typography.label,
+    minWidth: 104,
+    textAlign: 'center',
+    color: colors.text.primary,
+    fontVariant: ['tabular-nums'],
   },
   button: {
-    minHeight: 44,
-    minWidth: 96,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    backgroundColor: colors.primary.maroon,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: colors.border.maroon,
+    backgroundColor: colors.background.warmWhite,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonDisabled: {
-    backgroundColor: colors.background.sandstone,
-  },
-  buttonText: {
-    ...typography.label,
-    color: colors.text.white,
-  },
-  buttonTextDisabled: {
-    color: colors.text.secondary,
-  },
-  pageLabel: {
-    ...typography.titleSm,
-    color: colors.primary.maroon,
-  },
+  pressed: { backgroundColor: colors.background.cream },
+  off: { borderColor: colors.border.gold, backgroundColor: 'transparent' },
 });
