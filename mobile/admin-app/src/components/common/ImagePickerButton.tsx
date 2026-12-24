@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   imageContainer: { width: '100%', height: '100%' },
   image: { width: '100%', height: '100%', resizeMode: 'cover' },
   uploadOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',

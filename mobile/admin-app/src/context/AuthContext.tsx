@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import api from '../services/api';
 import { deactivateAdminPushNotifications } from '../services/notifications';
@@ -38,6 +38,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const checking = useRef(false);
+
   useEffect(() => {
     checkAuth();
   }, []);
@@ -48,6 +50,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async (error) => {
         const requestUrl = String(error?.config?.url || '');
         const isAuthVerificationRequest = requestUrl.includes('/auth/verify');
+
+        // A sign-in lasts a day. When it runs out mid-use, checking it sends the person to the
+        // sign-in page instead of leaving every screen failing.
+        if (error?.response?.status === 401 && !requestUrl.includes('/auth/') && !checking.current) {
+          checking.current = true;
+          api
+            .get('/auth/verify')
+            .catch(() => {})
+            .finally(() => {
+              checking.current = false;
+            });
+        }
 
         if ((error?.response?.status === 401 || error?.response?.status === 403) && isAuthVerificationRequest) {
           await clearStoredAuth();

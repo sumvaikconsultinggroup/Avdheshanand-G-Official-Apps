@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRoute } from '@react-navigation/native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Button, ChoiceField, confirm, DateField, Empty, Group, IconButton, ImageField, Segmented, Sheet, Status, surface, TextField, toast, useBottomSpace, useForm, useList } from '../../components/ui';
+import { Button, ChoiceField, confirm, DateField, Empty, FIX_FIELDS, Group, IconButton, ImageField, Segmented, Sheet, Status, surface, TextField, toast, useBottomSpace, useForm, useList } from '../../components/ui';
 import { usePermissions } from '../../context/PermissionContext';
 import api from '../../services/api';
 import { borderRadius, colors, spacing, Tone, typography } from '../../theme';
@@ -85,7 +85,7 @@ export function NotificationBroadcasterScreen() {
       sendAt: values.later === 'later' && (!sendAt ? 'Choose when it should go out.' : sendAt.getTime() <= Date.now() && 'Choose a time that has not passed yet.'),
     });
     if (!ok) {
-      setProblem('Please fix the fields marked in red.');
+      setProblem(FIX_FIELDS);
       return;
     }
     const yes = await confirm({
@@ -156,7 +156,7 @@ export function NotificationBroadcasterScreen() {
             <View style={surface.card}>
               {list.items.map((item, index) => (
                 <View key={item._id} style={[styles.row, index > 0 && styles.divided]}>
-                  <Icon name={item.mode === 'push' ? 'bell-outline' : 'whatsapp'} size={24} color={colors.primary.saffron} />
+                  <Icon name={item.mode === 'push' ? 'bell-outline' : 'whatsapp'} size={24} color={colors.primary.maroon} />
                   <View style={styles.grow}>
                     <Text style={styles.rowTitle}>{item.title}</Text>
                     <Text style={styles.rowText}>{formatDateTime(item.scheduledAt)}</Text>
@@ -180,7 +180,7 @@ export function NotificationBroadcasterScreen() {
         onClose={() => setOpen(false)}
         dirty={form.dirty}
         busy={busy}
-        error={problem}
+        error={form.banner(problem)}
         attempt={form.attempt}
         note={push || city ? `Goes to ${push && values.audience === 'city_followers' && !city ? 'app users in one city' : audience}.` : undefined}
         footer={<Button title={values.later === 'later' ? 'Schedule' : 'Send now'} icon={values.later === 'later' ? 'clock-outline' : 'send'} onPress={send} loading={busy} grow />}
@@ -243,9 +243,9 @@ export function NotificationBroadcasterScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
-  content: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.lg },
+  content: { paddingHorizontal: spacing.page, paddingTop: spacing.sm, gap: spacing.lg },
   about: { ...typography.body, color: colors.text.secondary },
-  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: spacing.smd },
+  row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: spacing.smd },
   divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   grow: { flex: 1, gap: 2, alignItems: 'flex-start' },
   rowTitle: { ...typography.titleSm, color: colors.text.primary },

@@ -123,12 +123,8 @@ export function MessagesScreen() {
             unread={stateOf(m) === 'new'}
             title={m.fullName}
             lines={[m.subject || 'Message', m.message]}
-            status={
-              <>
-                {stateOf(m) === 'new' ? null : <Status {...STATE[stateOf(m)]} />}
-                <Text style={styles.when}>{relativeDay(m.createdAt)}</Text>
-              </>
-            }
+            meta={relativeDay(m.createdAt)}
+            status={stateOf(m) === 'new' ? undefined : <Status {...STATE[stateOf(m)]} />}
             onPress={() => show(m)}
           />
         )}
@@ -183,6 +179,5 @@ export function MessagesScreen() {
 
 const styles = StyleSheet.create({
   message: { padding: spacing.md },
-  messageText: { ...typography.body, color: colors.text.primary, lineHeight: 26 },
-  when: { ...typography.micro, color: colors.text.secondary, paddingVertical: 4 },
+  messageText: { ...typography.body, color: colors.text.primary },
 });

@@ -78,7 +78,7 @@ export function PagedPillRow({ children, style }: PagedPillRowProps) {
           {pages.map((page, pageIndex) => (
             <View key={pageIndex} style={[styles.page, { width: rowWidth }]}>
               {page.map((itemIndex) => {
-                const child = items[itemIndex];
+                const child = items[itemIndex] as React.ReactElement<{ style?: StyleProp<ViewStyle> }>;
                 return (
                   <View key={String(child.key ?? itemIndex)} style={styles.slot}>
                     {React.cloneElement(child, {

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../../theme';
+import { borderRadius, colors, spacing, typography } from '../../theme';
 import { whatsappNumber } from '../../utils/format';
 import { IconName, Press } from './buttons';
 import { toast } from './feedback';
@@ -40,7 +40,7 @@ export function PersonHeader({
   return (
     <View style={styles.wrap}>
       <View style={styles.top}>
-        <Initials name={name} size={64} />
+        <Initials name={name} size={60} />
         <View style={styles.text}>
           <Text style={styles.name}>{name}</Text>
           {line ? <Text style={styles.line}>{line}</Text> : null}
@@ -92,8 +92,42 @@ export function Facts({ items }: { items: Fact[] }) {
   );
 }
 
+/** A few numbers side by side, two to a line. Reads faster than a list of them. */
+export function Stats({ items }: { items: { label: string; value: string; onPress?: () => void }[] }) {
+  return (
+    <View style={[surface.card, styles.stats]}>
+      {items.map((item, index) => (
+        <Pressable
+          key={item.label}
+          onPress={item.onPress}
+          disabled={!item.onPress}
+          accessible
+          accessibilityRole={item.onPress ? 'button' : undefined}
+          accessibilityLabel={`${item.label}, ${item.value}`}
+          style={({ pressed }) => [styles.stat, items.length === 3 ? styles.third : styles.half, index % (items.length === 3 ? 3 : 2) > 0 && styles.statSide, index > 1 && items.length !== 3 && styles.divided, pressed && styles.pressed]}
+        >
+          <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {item.value}
+          </Text>
+          <Text style={styles.statLabel} numberOfLines={2}>
+            {item.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
+  stats: { flexDirection: 'row', flexWrap: 'wrap' },
+  stat: { paddingHorizontal: spacing.md, paddingVertical: 14 },
+  half: { width: '50%' },
+  third: { width: '33.33%' },
+  statSide: { borderLeftWidth: 1, borderLeftColor: colors.border.gold },
+  statValue: { ...typography.titleLg, color: colors.text.primary },
+  statLabel: { ...typography.bodySm, color: colors.text.secondary },
+  pressed: { backgroundColor: colors.background.cream },
+  wrap: { gap: 20 },
   top: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   text: { flex: 1, gap: 2 },
   name: { ...typography.titleLg, color: colors.text.primary },
@@ -106,17 +140,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    borderRadius: 16,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: colors.border.maroon,
+    borderColor: colors.border.gold,
     backgroundColor: colors.background.warmWhite,
   },
   wayText: { ...typography.label, color: colors.text.primary },
-  fact: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.smd },
-  factLong: { flexDirection: 'column', gap: 2 },
+  fact: { flexDirection: 'row', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: 14 },
+  factLong: { flexDirection: 'column', gap: spacing.xs },
   divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   factLabel: { ...typography.bodySm, color: colors.text.secondary },
-  factLabelSide: { width: 112, paddingTop: 1 },
+  factLabelSide: { width: 116, paddingTop: 2 },
   factValue: { ...typography.body, color: colors.text.primary },
   factValueSide: { flex: 1 },
   link: { color: colors.primary.saffron, textDecorationLine: 'underline' },

@@ -6,12 +6,12 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Button, DateLeaf, IconName, Press, surface, toast, useBottomSpace } from '../../components/ui';
+import { Button, DateLeaf, IconName, Press, Stats, surface, toast, useBottomSpace } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { InboxSection, useInbox } from '../../context/InboxContext';
 import { ModuleId, usePermissions } from '../../context/PermissionContext';
 import api from '../../services/api';
-import { borderRadius, colors, shadows, spacing, tints, typography } from '../../theme';
+import { borderRadius, colors, fonts, shadows, spacing, typography } from '../../theme';
 import { Event } from '../../types';
 import { isAssignedToAdmin } from '../../utils/assignedToMe';
 import { daysFromToday, formatNumber, relativeDayInline } from '../../utils/format';
@@ -34,7 +34,7 @@ interface Shortcut {
 
 const SHORTCUTS: Shortcut[] = [
   { title: 'New event', icon: 'calendar-plus', module: 'events', route: 'Events' },
-  { title: 'Notify devotees', icon: 'bell-ring-outline', module: 'notifications', route: 'BroadcasterStack' },
+  { title: 'Notify', icon: 'bell-ring-outline', module: 'notifications', route: 'BroadcasterStack' },
   { title: 'New article', icon: 'pencil-plus-outline', module: 'articles', route: 'ArticlesStack' },
   { title: 'New task', icon: 'clipboard-plus-outline', module: 'sevaBoard', route: 'SevaBoardStack' },
 ];
@@ -141,11 +141,11 @@ export function DashboardScreen({ navigation }: any) {
         contentContainerStyle={{ paddingBottom: bottom }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}
-        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > 200)}
+        onScroll={(e) => setPastPhoto(e.nativeEvent.contentOffset.y > 130)}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} progressViewOffset={insets.top} colors={[colors.primary.saffron]} tintColor={colors.text.white} />}
       >
-        <View style={[styles.hero, { height: insets.top + 260 }]}>
-          <Image source={PHOTO} style={styles.photo} contentFit="cover" contentPosition={{ top: '45%', left: '34%' }} accessibilityLabel="Har Ki Pauri, Haridwar" />
+        <View style={[styles.hero, { height: insets.top + 176 }]}>
+          <Image source={PHOTO} style={styles.photo} contentFit="cover" contentPosition={{ top: '42%', left: '34%' }} accessibilityLabel="Har Ki Pauri, Haridwar" />
           <LinearGradient colors={['rgba(43,12,10,0.42)', 'rgba(43,12,10,0)', 'rgba(43,12,10,0.66)', 'rgba(43,12,10,0.88)']} locations={[0, 0.3, 0.62, 1]} style={StyleSheet.absoluteFill} />
           <View style={styles.heroText}>
             <Text style={styles.greeting} numberOfLines={2} accessibilityRole="header">
@@ -158,22 +158,32 @@ export function DashboardScreen({ navigation }: any) {
         <View style={styles.body}>
           {sections.length ? (
             <View style={[surface.card, styles.lift]}>
-              <Text style={styles.cardTitle} accessibilityRole="header">
-                {total > 0 ? 'Waiting for you' : known ? 'All caught up' : failed ? 'Could not check the inbox' : 'Checking the inbox…'}
-              </Text>
+              <View style={styles.cardTop}>
+                <Text style={styles.cardTitle} accessibilityRole="header">
+                  {total > 0 ? 'Waiting for you' : known ? 'All caught up' : failed ? 'Could not check the inbox' : 'Checking the inbox…'}
+                </Text>
+                {total > 0 ? <Text style={styles.cardTotal}>{formatNumber(total)}</Text> : null}
+              </View>
               {waiting.map((id, index) => {
                 const count = counts[id] || 0;
                 return (
                   <Pressable key={id} onPress={() => navigation.navigate('Inbox', { section: id })} accessibilityRole="button" style={row(index + 1)}>
-                    <View style={styles.badgeIcon}>
-                      <Icon name={WAITING[id].icon} size={24} color={colors.primary.saffron} />
-                    </View>
+                    <Icon name={WAITING[id].icon} size={24} color={colors.primary.maroon} />
                     <Text style={[styles.rowTitle, styles.grow]}>{count === 1 ? WAITING[id].one[0].toUpperCase() + WAITING[id].one.slice(1) : WAITING[id].many[0].toUpperCase() + WAITING[id].many.slice(1)}</Text>
                     <Text style={styles.count}>{formatNumber(count)}</Text>
                     <Icon name="chevron-right" size={22} color={colors.border.field} />
                   </Pressable>
                 );
               })}
+              {total === 0 && !known && !failed
+                ? sections.map((id) => (
+                    // Holds the room the rows will take, so nothing jumps when they arrive.
+                    <View key={id} style={[styles.row, styles.divided]} accessible={false}>
+                      <Icon name={WAITING[id].icon} size={24} color={colors.border.maroon} />
+                      <View style={styles.bone} />
+                    </View>
+                  ))
+                : null}
               {total === 0 && known ? <Text style={styles.calm}>No requests need an answer right now.</Text> : null}
               {total === 0 && !known && failed ? (
                 <>
@@ -188,8 +198,12 @@ export function DashboardScreen({ navigation }: any) {
             <View style={styles.shortcuts}>
               {shortcuts.map((shortcut) => (
                 <Press key={shortcut.title} onPress={() => navigation.navigate(shortcut.route, { create: true })} label={shortcut.title} wrapStyle={styles.shortcutWrap} style={styles.shortcut}>
-                  <Icon name={shortcut.icon} size={26} color={colors.primary.saffron} />
-                  <Text style={styles.shortcutText}>{shortcut.title}</Text>
+                  <View style={styles.shortcutIcon}>
+                    <Icon name={shortcut.icon} size={24} color={colors.primary.saffron} />
+                  </View>
+                  <Text style={styles.shortcutText} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+                    {shortcut.title}
+                  </Text>
                 </Press>
               ))}
             </View>
@@ -243,15 +257,11 @@ export function DashboardScreen({ navigation }: any) {
           ) : null}
 
           {totals.length ? (
-            <View style={styles.totals}>
-              {totals.map((entry) => (
-                <Pressable key={entry.label} onPress={() => navigation.navigate(entry.route)} accessibilityRole="button" accessibilityLabel={`${entry.value} ${entry.label}`} style={({ pressed }) => [styles.total, pressed && styles.pressed]}>
-                  <Text style={styles.totalValue} adjustsFontSizeToFit numberOfLines={1}>
-                    {formatNumber(entry.value)}
-                  </Text>
-                  <Text style={styles.rowDetail}>{entry.label}</Text>
-                </Pressable>
-              ))}
+            <View style={styles.section}>
+              <Text style={styles.heading} accessibilityRole="header">
+                At a glance
+              </Text>
+              <Stats items={totals.map((entry) => ({ label: entry.label, value: formatNumber(entry.value), onPress: () => navigation.navigate(entry.route) }))} />
             </View>
           ) : null}
         </View>
@@ -266,39 +276,31 @@ const styles = StyleSheet.create({
   hero: { justifyContent: 'flex-end', overflow: 'hidden', backgroundColor: colors.primary.deepRed },
   photo: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   statusStrip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background.parchment },
-  heroText: { paddingHorizontal: spacing.md, paddingBottom: 60 },
-  greeting: { ...typography.hero, color: colors.text.white, letterSpacing: -0.4 },
+  heroText: { paddingHorizontal: spacing.page, paddingBottom: 48 },
+  greeting: { ...typography.hero, fontSize: 26, lineHeight: 38, color: colors.text.white },
   today: { ...typography.body, color: '#F7E6DE' },
-  body: { paddingHorizontal: spacing.md, gap: spacing.lg },
-  lift: { marginTop: -40, ...shadows.soft },
-  cardTitle: { ...typography.title, color: colors.text.primary, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.smd },
+  body: { paddingHorizontal: spacing.page, gap: 28 },
+  lift: { marginTop: -32, ...shadows.soft },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.smd },
+  cardTitle: { ...typography.title, flex: 1, color: colors.text.primary },
+  cardTotal: { ...typography.label, fontFamily: fonts.semibold, minWidth: 28, textAlign: 'center', paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: 14, overflow: 'hidden', color: colors.text.white, backgroundColor: colors.primary.saffron },
   retry: { alignSelf: 'flex-start', marginHorizontal: spacing.md, marginBottom: spacing.md },
   calm: { ...typography.body, color: colors.text.secondary, paddingHorizontal: spacing.md, paddingBottom: spacing.md, marginTop: -spacing.sm },
-  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingHorizontal: spacing.md, paddingVertical: spacing.smd },
+  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: spacing.md, paddingVertical: spacing.smd },
   divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   pressed: { backgroundColor: colors.background.cream },
+  bone: { height: 14, width: '55%', borderRadius: 7, backgroundColor: colors.background.sandstone },
   grow: { flex: 1 },
-  badgeIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
   rowTitle: { ...typography.titleSm, color: colors.text.primary },
   rowDetail: { ...typography.bodySm, color: colors.text.secondary },
-  late: { color: colors.status.error, fontWeight: '600' },
-  count: { fontSize: 24, lineHeight: 30, fontWeight: '700', color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.smd },
-  shortcutWrap: { flexGrow: 1, flexBasis: '45%' },
-  shortcut: {
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    borderRadius: borderRadius.lg,
-    backgroundColor: tints.brand,
-  },
-  shortcutText: { ...typography.label, flex: 1, color: colors.primary.maroon },
-  section: { gap: spacing.sm },
+  late: { color: colors.status.error, fontFamily: fonts.medium },
+  count: { ...typography.title, color: colors.text.primary },
+  shortcuts: { flexDirection: 'row', gap: spacing.sm },
+  shortcutWrap: { flex: 1, maxWidth: 110 },
+  shortcut: { alignItems: 'center', gap: spacing.sm, minHeight: 88 },
+  shortcutIcon: { width: 56, height: 56, borderRadius: borderRadius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border.gold, backgroundColor: colors.background.warmWhite },
+  shortcutText: { ...typography.micro, textAlign: 'center', color: colors.text.primary },
+  section: { gap: spacing.smd },
   heading: { ...typography.title, color: colors.text.primary },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -spacing.md, minHeight: 48 },
-  totals: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border.gold, paddingTop: spacing.sm },
-  total: { flex: 1, minHeight: 64, justifyContent: 'center', borderRadius: borderRadius.md, paddingHorizontal: spacing.xs },
-  totalValue: { ...typography.titleLg, color: colors.text.primary, fontVariant: ['tabular-nums'] },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -20, marginVertical: -10, minHeight: 48 },
 });

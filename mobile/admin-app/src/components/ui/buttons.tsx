@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, Easing, Pressable, StyleProp, StyleSheet, 
 import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { borderRadius, colors, shadows, spacing, TAB_PILL_HEIGHT, tints, TOUCH, typography } from '../../theme';
+import { borderRadius, colors, shadows, spacing, tints, TOUCH, typography } from '../../theme';
 import { useReducedMotion } from './feedback';
 
 export type IconName = React.ComponentProps<typeof Icon>['name'];
@@ -12,7 +12,8 @@ export type IconName = React.ComponentProps<typeof Icon>['name'];
 export function useBottomSpace() {
   const insets = useSafeAreaInsets();
   const inTabs = useContext(BottomTabBarHeightContext) !== undefined;
-  return inTabs ? Math.max(insets.bottom, 12) + TAB_PILL_HEIGHT + spacing.md : insets.bottom + spacing.md;
+  // The tab bar sits below the page and covers the phone's own bar itself.
+  return inTabs ? spacing.lg : insets.bottom + spacing.lg;
 }
 
 interface PressProps {
@@ -121,7 +122,7 @@ export function IconButton({
 
 /** The one main action of a list screen, always in the same corner. */
 export function Fab({ title, icon = 'plus', onPress }: { title: string; icon?: IconName; onPress: () => void }) {
-  const bottom = useBottomSpace();
+  const bottom = useBottomSpace() - spacing.sm;
   return (
     <Press onPress={onPress} label={title} wrapStyle={[styles.fabWrap, { bottom }]} style={styles.fab}>
       <Icon name={icon} size={24} color={colors.text.white} />
@@ -150,6 +151,7 @@ export function Segmented<K extends string>({
           <Pressable
             key={option.id}
             onPress={() => onChange(option.id)}
+            hitSlop={{ top: 4, bottom: 4 }}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={[styles.segment, on && styles.segmentOn]}
@@ -172,9 +174,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 20,
     paddingVertical: spacing.sm,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
   },
   primary: { backgroundColor: colors.primary.saffron },
   secondary: { backgroundColor: colors.background.warmWhite, borderWidth: 1, borderColor: colors.border.maroon },
@@ -184,7 +186,7 @@ const styles = StyleSheet.create({
   buttonText: { ...typography.titleSm, textAlign: 'center', flexShrink: 1 },
   icon: { width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, alignItems: 'center', justifyContent: 'center' },
   iconFilled: { backgroundColor: colors.background.sandstone },
-  fabWrap: { position: 'absolute', right: spacing.md },
+  fabWrap: { position: 'absolute', right: spacing.page },
   fab: {
     minHeight: 56,
     flexDirection: 'row',
@@ -192,13 +194,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingLeft: spacing.md,
     paddingRight: 20,
-    borderRadius: 28,
+    borderRadius: borderRadius.lg,
     backgroundColor: colors.primary.saffron,
     ...shadows.maroonGlow,
   },
   fabText: { ...typography.titleSm, color: colors.text.white },
-  segments: { flexDirection: 'row', padding: 4, borderRadius: borderRadius.lg, backgroundColor: colors.background.sandstone },
-  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: borderRadius.md, paddingHorizontal: spacing.xs },
+  segments: { flexDirection: 'row', padding: 4, borderRadius: borderRadius.md, backgroundColor: colors.background.sandstone },
+  segment: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9, paddingHorizontal: spacing.xs },
   segmentOn: { backgroundColor: colors.background.warmWhite, ...shadows.soft },
   segmentText: { ...typography.label, color: colors.text.secondary },
   segmentTextOn: { color: colors.primary.saffron },

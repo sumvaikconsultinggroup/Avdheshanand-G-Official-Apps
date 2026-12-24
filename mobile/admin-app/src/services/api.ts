@@ -99,7 +99,8 @@ function isHtmlPayload(data: unknown): boolean {
 async function probeBaseUrl(baseUrl: string): Promise<boolean> {
   try {
     const response = await axios.get(`${baseUrl}/api/health`, {
-      timeout: 1800,
+      // A real server may be waking up or on a weak signal; a laptop on the Wi-Fi answers at once.
+      timeout: baseUrl.startsWith('https://') ? 12000 : 1800,
       headers: { Accept: 'application/json' },
     });
 
@@ -111,14 +112,23 @@ async function probeBaseUrl(baseUrl: string): Promise<boolean> {
     cachedWorkingBaseUrl = baseUrl;
     return true;
   } catch {
-    invalidBaseUrls.add(baseUrl);
+    // One missed answer is not proof the server is gone, so the next request asks again.
     return false;
   }
 }
 
-export async function resolveAdminApiBaseUrl(): Promise<string> {
-  if (cachedWorkingBaseUrl) return cachedWorkingBaseUrl;
+let searching: Promise<string> | null = null;
 
+/** Screens ask for several things at once; they all wait for the same search. */
+export function resolveAdminApiBaseUrl(): Promise<string> {
+  if (cachedWorkingBaseUrl) return Promise.resolve(cachedWorkingBaseUrl);
+  searching ??= findBaseUrl().finally(() => {
+    searching = null;
+  });
+  return searching;
+}
+
+async function findBaseUrl(): Promise<string> {
   const candidates = getCandidateBaseUrls();
   for (const candidate of candidates) {
     const ok = await probeBaseUrl(candidate);

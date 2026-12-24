@@ -4,7 +4,7 @@ import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { Button, confirm, Empty, IconName, Initials, ScreenTitle, SearchBar, surface, useBottomSpace } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { ModuleId, ROLE_LABELS, usePermissions } from '../../context/PermissionContext';
-import { colors, spacing, tints, typography } from '../../theme';
+import { colors, spacing, typography } from '../../theme';
 
 interface Entry {
   label: string;
@@ -82,7 +82,7 @@ export function MoreScreen({ navigation }: any) {
 
   const name = admin?.name || admin?.username || 'Admin';
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingHorizontal: spacing.page, paddingBottom: bottom }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       <View style={styles.head}>
         <ScreenTitle title="More" />
         <SearchBar value={query} onChange={setQuery} placeholder="Find a section" />
@@ -102,9 +102,7 @@ export function MoreScreen({ navigation }: any) {
                   accessibilityRole="button"
                   style={({ pressed }) => [styles.row, index > 0 && styles.divided, pressed && styles.pressed]}
                 >
-                  <View style={styles.icon}>
-                    <Icon name={item.icon} size={22} color={colors.primary.saffron} />
-                  </View>
+                  <Icon name={item.icon} size={24} color={colors.primary.maroon} />
                   <Text style={styles.label}>{item.label}</Text>
                   <Icon name="chevron-right" size={22} color={colors.border.field} />
                 </Pressable>
@@ -133,15 +131,14 @@ export function MoreScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
-  head: { gap: spacing.smd },
-  groups: { gap: spacing.lg, paddingTop: spacing.lg },
-  group: { gap: spacing.sm },
+  head: { gap: spacing.md },
+  groups: { gap: 28, paddingTop: spacing.lg },
+  group: { gap: spacing.smd },
   heading: { ...typography.title, color: colors.text.primary },
-  row: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingHorizontal: spacing.smd, paddingVertical: spacing.sm },
+  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.md, paddingRight: spacing.smd, paddingVertical: spacing.sm },
   divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   pressed: { backgroundColor: colors.background.cream },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
-  label: { ...typography.titleSm, flex: 1, color: colors.text.primary },
+  label: { ...typography.body, flex: 1, color: colors.text.primary },
   account: { padding: spacing.md, gap: spacing.md },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.smd },
   personText: { flex: 1 },

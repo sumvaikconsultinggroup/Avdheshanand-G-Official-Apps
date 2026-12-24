@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { Button, confirm, Group, Initials, ListView, PersonHeader, RadioRows, Row, Segmented, Sheet, Status, surface, TextField, toast, useForm, useList } from '../../components/ui';
+import { Button, confirm, FIX_FIELDS, Group, Initials, ListView, PersonHeader, RadioRows, Row, Segmented, Sheet, Status, surface, TextField, toast, useForm, useList } from '../../components/ui';
 import {
   ACCESS_LEVELS,
   AccessLevel,
@@ -84,7 +84,7 @@ export function TeamManagementScreen() {
         password: password.length < 6 && 'Use at least 6 characters.',
       })
     ) {
-      setProblem('Please fix the fields marked in red.');
+      setProblem(FIX_FIELDS);
       return;
     }
     setBusy('save');
@@ -150,7 +150,7 @@ export function TeamManagementScreen() {
         onClose={() => setOpen(false)}
         dirty={form.dirty}
         busy={busy !== null}
-        error={problem}
+        error={form.banner(problem)}
         attempt={form.attempt}
         note={member?.role === 'superadmin' ? 'A Super Admin always has full access.' : off ? 'Turn their access back on before you change it.' : undefined}
         footer={
@@ -168,10 +168,11 @@ export function TeamManagementScreen() {
           <PersonHeader name={nameOf(member)} line={[member.username, member.createdAt && `Added ${formatDate(member.createdAt)}`].filter(Boolean).join(' · ')} email={member.email} status={off ? <Status label="Cannot sign in" tone="error" /> : undefined} />
         ) : (
           <Group>
-            <TextField label="Name" required value={form.values.name} onChange={(v) => form.set('name', v)} error={form.errors.name} />
-            <TextField label="Username" required value={form.values.username} onChange={(v) => form.set('username', v)} error={form.errors.username} hint="They sign in with this." autoCapitalize="none" autoCorrect={false} />
-            <TextField label="Email" value={form.values.email} onChange={(v) => form.set('email', v)} error={form.errors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
-            <TextField label="Password" required secure value={form.values.password} onChange={(v) => form.set('password', v)} error={form.errors.password} hint="At least 6 characters. Share it with them in person." autoCapitalize="none" autoCorrect={false} autoComplete="new-password" />
+            {/* Someone else’s details. The password is shown because the admin reads it out, and a hidden one makes Android offer to keep it on this phone. */}
+            <TextField label="Name" required importantForAutofill="no" value={form.values.name} onChange={(v) => form.set('name', v)} error={form.errors.name} />
+            <TextField label="Username" required importantForAutofill="no" value={form.values.username} onChange={(v) => form.set('username', v)} error={form.errors.username} hint="They sign in with this." autoCapitalize="none" autoCorrect={false} />
+            <TextField label="Email" value={form.values.email} importantForAutofill="no" onChange={(v) => form.set('email', v)} error={form.errors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+            <TextField label="First password" required importantForAutofill="no" value={form.values.password} onChange={(v) => form.set('password', v)} error={form.errors.password} hint="At least 6 characters. Share it with them in person." autoCapitalize="none" autoCorrect={false} autoComplete="off" />
           </Group>
         )}
         <Group title="Role">

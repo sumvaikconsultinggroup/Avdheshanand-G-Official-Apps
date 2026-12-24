@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import api from '../../services/api';
 import { errorText, initialsOf, parseDate } from '../../utils/format';
-import { borderRadius, colors, spacing, tints, Tone, toneText, TOUCH, typography } from '../../theme';
+import { borderRadius, colors, fonts, spacing, tints, Tone, toneText, TOUCH, typography } from '../../theme';
 import { PagedFlatList } from '../common/PagedFlatList';
 import { Button, Fab, IconName, useBottomSpace } from './buttons';
 import { toast, useReducedMotion } from './feedback';
@@ -153,16 +153,25 @@ export function Status({ label, tone = 'neutral', icon }: { label: string; tone?
   );
 }
 
+/** Three warm pairs, so a list of people is easier to tell apart. The same name always gets the same one. */
+const AVATARS = [
+  { fill: tints.brand, ink: colors.primary.saffron },
+  { fill: tints.warning, ink: colors.gold.dark },
+  { fill: '#EFE3DC', ink: colors.primary.maroon },
+];
+const avatarOf = (name: string) => AVATARS[Array.from(name).reduce((sum, letter) => (sum * 31 + (letter.codePointAt(0) || 0)) % 9973, 7) % AVATARS.length];
+
 /** A person's initials, or a question mark figure when nobody has been chosen. */
-export function Initials({ name, size = 48 }: { name?: string | null; size?: number }) {
+export function Initials({ name, size = 44 }: { name?: string | null; size?: number }) {
+  const look = name ? avatarOf(name) : { fill: tints.neutral, ink: colors.text.secondary };
   return (
-    <View style={[styles.initials, { width: size, height: size, borderRadius: size / 2 }]}>
+    <View style={[styles.initials, { width: size, height: size, borderRadius: size / 2, backgroundColor: look.fill }]}>
       {name ? (
-        <Text style={[styles.initialsText, { fontSize: size * 0.36, lineHeight: size * 0.58 }]} allowFontScaling={false}>
+        <Text style={[styles.initialsText, { fontSize: size * 0.35, lineHeight: size * 0.58, color: look.ink }]} allowFontScaling={false}>
           {initialsOf(name)}
         </Text>
       ) : (
-        <Icon name="account-question-outline" size={size * 0.5} color={colors.primary.saffron} />
+        <Icon name="account-question-outline" size={size * 0.5} color={look.ink} />
       )}
     </View>
   );
@@ -173,11 +182,11 @@ export function DateLeaf({ value, muted }: { value?: string | Date | null; muted
   const date = parseDate(value);
   return (
     <View style={[styles.leaf, muted && styles.leafMuted]}>
+      <Text style={[styles.leafMonth, muted && styles.leafTextMuted]} allowFontScaling={false}>
+        {date ? date.toLocaleString('en-IN', { month: 'short' }) : 'Date'}
+      </Text>
       <Text style={[styles.leafDay, muted && styles.leafTextMuted]} allowFontScaling={false}>
         {date ? date.getDate() : '–'}
-      </Text>
-      <Text style={[styles.leafMonth, muted && styles.leafTextMuted]} allowFontScaling={false}>
-        {date ? date.toLocaleString('en-IN', { month: 'short' }) : 'No date'}
       </Text>
     </View>
   );
@@ -191,6 +200,10 @@ export interface RowProps {
   /** Shown when there is no image. */
   icon?: IconName;
   lead?: React.ReactNode;
+  /** Short words at the end of the title line, such as when it came. */
+  meta?: string;
+  /** Makes `meta` as strong as the title, for amounts. */
+  metaStrong?: boolean;
   status?: React.ReactNode;
   extra?: React.ReactNode;
   unread?: boolean;
@@ -199,7 +212,7 @@ export interface RowProps {
 }
 
 /** The one list row. Tap anywhere on it to open the item. */
-export function Row({ title, lines, image, icon, lead, status, extra, unread, onPress, hint }: RowProps) {
+export function Row({ title, lines, image, icon, lead, meta, metaStrong, status, extra, unread, onPress, hint }: RowProps) {
   const [broken, setBroken] = useState(false);
   const shown = (lines || []).filter(Boolean) as string[];
   return (
@@ -215,15 +228,16 @@ export function Row({ title, lines, image, icon, lead, status, extra, unread, on
           <Image source={{ uri: image }} style={styles.thumb} onError={() => setBroken(true)} accessible={false} />
         ) : icon ? (
           <View style={[styles.thumb, styles.thumbEmpty]}>
-            <Icon name={icon} size={28} color={colors.primary.saffron} />
+            <Icon name={icon} size={24} color={colors.primary.maroon} />
           </View>
         ) : null)}
       <View style={styles.rowBody}>
         <View style={styles.rowTitleLine}>
           {unread ? <View style={styles.dot} accessibilityLabel="New" /> : null}
-          <Text style={styles.rowTitle} numberOfLines={2}>
+          <Text style={[styles.rowTitle, unread && styles.rowTitleNew]} numberOfLines={3}>
             {title}
           </Text>
+          {meta ? <Text style={metaStrong ? styles.metaStrong : styles.meta}>{meta}</Text> : null}
         </View>
         {shown.map((line, index) => (
           <Text key={index} style={styles.rowLine} numberOfLines={index === 0 ? 1 : 2}>
@@ -233,7 +247,6 @@ export function Row({ title, lines, image, icon, lead, status, extra, unread, on
         {status ? <View style={styles.rowStatus}>{status}</View> : null}
         {extra}
       </View>
-      {onPress ? <Icon name="chevron-right" size={22} color={colors.border.field} style={styles.chevron} /> : null}
     </Pressable>
   );
 }
@@ -244,7 +257,7 @@ export function Empty({ icon, title, text, action, onAction }: { icon: IconName;
   return (
     <View style={styles.empty}>
       <View style={styles.emptyIcon}>
-        <Icon name={icon} size={32} color={colors.primary.saffron} />
+        <Icon name={icon} size={30} color={colors.primary.maroon} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {text ? <Text style={styles.emptyText}>{text}</Text> : null}
@@ -268,10 +281,10 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
     return () => loop.stop();
   }, [pulse, reduced]);
   return (
-    <Animated.View style={{ opacity: pulse, gap: spacing.smd }} accessibilityLabel="Loading" accessibilityLiveRegion="polite">
+    <Animated.View style={[surface.card, { opacity: pulse }]} accessibilityLabel="Loading" accessibilityLiveRegion="polite">
       {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={styles.row}>
-          <View style={[styles.thumb, styles.bone]} />
+        <View key={i} style={[styles.row, i > 0 && styles.rowDivided]}>
+          <View style={[styles.boneLead, styles.bone]} />
           <View style={[styles.rowBody, { gap: 10 }]}>
             <View style={[styles.bone, { height: 16, width: '72%' }]} />
             <View style={[styles.bone, { height: 12, width: '48%' }]} />
@@ -329,11 +342,10 @@ export function ListView<T extends { _id: string }>({ list, what, renderRow, sea
         pageSize={12}
         resetKey={`${filter}|${query}`}
         keyExtractor={(item) => item._id}
-        renderItem={({ item }) => renderRow(item)}
-        ItemSeparatorComponent={Gap}
+        renderRow={renderRow}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom + (add ? 72 : 0) }}
+        contentContainerStyle={{ paddingHorizontal: spacing.page, paddingBottom: bottom + (add ? 72 : 0) }}
         refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={list.refresh} colors={[colors.primary.saffron]} tintColor={colors.primary.saffron} />}
         ListHeaderComponent={
           <View style={[styles.head, !title && styles.headPushed]}>
@@ -364,78 +376,73 @@ export function ListView<T extends { _id: string }>({ list, what, renderRow, sea
   );
 }
 
-const Gap = () => <View style={{ height: spacing.smd }} />;
-
 export const surface = StyleSheet.create({
   card: { borderRadius: borderRadius.lg, borderWidth: 1, borderColor: colors.border.gold, backgroundColor: colors.background.warmWhite, overflow: 'hidden' },
 });
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
-  head: { gap: spacing.smd, paddingBottom: spacing.md },
+  head: { gap: spacing.md, paddingBottom: spacing.md },
   headPushed: { paddingTop: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: TOUCH },
-  title: { ...typography.hero, flex: 1, color: colors.text.primary, letterSpacing: -0.4 },
+  title: { ...typography.hero, flex: 1, color: colors.text.primary },
   search: {
     minHeight: 50,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingLeft: 14,
-    borderRadius: 25,
-    backgroundColor: colors.background.sandstone,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border.maroon,
+    backgroundColor: colors.background.warmWhite,
   },
-  searchInput: { flex: 1, minHeight: TOUCH, fontSize: 16, color: colors.text.primary, paddingVertical: 0, paddingRight: spacing.md },
+  searchInput: { flex: 1, minHeight: TOUCH, fontSize: 16, fontFamily: fonts.regular, color: colors.text.primary, paddingVertical: 0, paddingRight: spacing.md },
   clear: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
     minHeight: 40,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
+    gap: 7,
+    paddingHorizontal: spacing.smd,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border.maroon,
-    backgroundColor: colors.background.warmWhite,
-  },
-  chipOn: { backgroundColor: colors.primary.saffron, borderColor: colors.primary.saffron },
-  chipText: { ...typography.label, color: colors.text.primary },
-  chipCount: { ...typography.label, color: colors.text.secondary, fontVariant: ['tabular-nums'] },
-  chipTextOn: { color: colors.text.white },
-  status: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
-  statusText: { ...typography.micro },
-  initials: { alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
-  initialsText: { fontWeight: '700', color: colors.primary.saffron },
-  leaf: { width: 56, height: 60, borderRadius: borderRadius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary.saffron },
-  leafMuted: { backgroundColor: colors.background.sandstone },
-  leafDay: { fontSize: 24, lineHeight: 28, fontWeight: '700', color: colors.text.white, fontVariant: ['tabular-nums'] },
-  leafMonth: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: colors.gold.light },
-  leafTextMuted: { color: colors.text.secondary },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.smd,
-    padding: spacing.smd,
-    borderRadius: borderRadius.lg,
     borderWidth: 1,
     borderColor: colors.border.gold,
     backgroundColor: colors.background.warmWhite,
   },
+  chipOn: { backgroundColor: tints.brand, borderColor: colors.primary.saffron },
+  chipText: { ...typography.label, color: colors.text.secondary },
+  chipCount: { ...typography.label, color: colors.text.secondary },
+  chipTextOn: { color: colors.primary.saffron, fontFamily: fonts.semibold },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 6 },
+  statusText: { ...typography.micro },
+  initials: { alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontFamily: fonts.semibold },
+  leaf: { width: 50, height: 56, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
+  leafMuted: { backgroundColor: colors.background.sandstone },
+  leafDay: { fontSize: 21, lineHeight: 28, fontFamily: fonts.semibold, color: colors.text.primary },
+  leafMonth: { fontSize: 12.5, lineHeight: 17, fontFamily: fonts.semibold, color: colors.primary.saffron },
+  leafTextMuted: { color: colors.text.secondary },
+  row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: spacing.md, paddingVertical: 14 },
+  rowDivided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   rowPressed: { backgroundColor: colors.background.cream },
-  thumb: { width: 72, height: 72, borderRadius: borderRadius.md, backgroundColor: colors.background.sandstone },
-  thumbEmpty: { alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand },
-  rowBody: { flex: 1, gap: 2 },
+  thumb: { width: 60, height: 60, borderRadius: 10, backgroundColor: colors.background.sandstone },
+  thumbEmpty: { alignItems: 'center', justifyContent: 'center' },
+  rowBody: { flex: 1, gap: 1 },
   rowTitleLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 8, backgroundColor: colors.primary.saffron },
   rowTitle: { ...typography.titleSm, flex: 1, color: colors.text.primary },
+  rowTitleNew: { fontFamily: fonts.bold },
+  meta: { ...typography.micro, lineHeight: 24, color: colors.text.secondary },
+  metaStrong: { ...typography.titleSm, color: colors.text.primary },
   rowLine: { ...typography.bodySm, color: colors.text.secondary },
   rowStatus: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  chevron: { marginRight: -4 },
-  empty: { alignItems: 'center', paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  emptyIcon: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: tints.brand, marginBottom: spacing.md },
+  empty: { alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
+  emptyIcon: { width: 64, height: 64, borderRadius: borderRadius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background.sandstone, marginBottom: spacing.md },
   emptyTitle: { ...typography.title, color: colors.text.primary, textAlign: 'center' },
-  emptyText: { ...typography.body, color: colors.text.secondary, textAlign: 'center', marginTop: spacing.xs },
-  emptyAction: { marginTop: spacing.md, alignSelf: 'center' },
+  emptyText: { ...typography.body, color: colors.text.secondary, textAlign: 'center', marginTop: spacing.xs, maxWidth: 300 },
+  emptyAction: { marginTop: 20, alignSelf: 'center' },
   bone: { backgroundColor: colors.background.sandstone, borderRadius: 6 },
+  boneLead: { width: 50, height: 50, borderRadius: 10 },
 });

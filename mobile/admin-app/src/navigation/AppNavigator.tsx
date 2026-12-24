@@ -1,15 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer, DefaultTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { useAuth } from '../context/AuthContext';
 import { useInbox } from '../context/InboxContext';
 import { ModuleId, usePermissions } from '../context/PermissionContext';
-import { colors, shadows, TAB_PILL_HEIGHT } from '../theme';
+import { colors, fonts, spacing, TAB_BAR_HEIGHT, tints } from '../theme';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { DashboardScreen } from '../screens/dashboard/DashboardScreen';
 import { InboxScreen } from '../screens/inbox/InboxScreen';
@@ -82,85 +82,88 @@ const TABS: Record<string, { label: string; icon: IconName; on: IconName }> = {
   More: { label: 'More', icon: 'dots-horizontal', on: 'dots-horizontal' },
 };
 
-/** Floating tab bar, matching the devotee app. Content scrolls behind it. */
-function FloatingPillTabBar({ state, navigation }: BottomTabBarProps) {
+/** Out of the way while someone types, so it never rides up on the keyboard. */
+function useTyping() {
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setTyping(e.endCoordinates.height > 120));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return typing;
+}
+
+function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { total } = useInbox();
+  if (useTyping()) return null;
 
   return (
-    <View pointerEvents="box-none" style={styles.wrap}>
-      <View style={[styles.pill, { marginBottom: Math.max(insets.bottom, 12) }]}>
-        {state.routes.map((route, index) => {
-          const tab = TABS[route.name];
-          const focused = state.index === index;
-          const tint = focused ? colors.primary.saffron : colors.text.secondary;
-          const badge = route.name === 'Inbox' && total > 0 ? total : 0;
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={badge ? `${tab.label}, ${badge} waiting` : tab.label}
-              onPress={() => {
-                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
-              }}
-              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-              style={styles.item}
-            >
-              <View>
-                <Icon name={focused ? tab.on : tab.icon} size={26} color={tint} />
-                {badge ? (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText} allowFontScaling={false}>
-                      {badge > 99 ? '99+' : badge}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, { color: tint }]}>
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
+      {state.routes.map((route, index) => {
+        const tab = TABS[route.name];
+        const focused = state.index === index;
+        const badge = route.name === 'Inbox' && total > 0 ? total : 0;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={badge ? `${tab.label}, ${badge} waiting` : tab.label}
+            onPress={() => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            }}
+            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+            style={styles.item}
+          >
+            <View style={styles.mark}>
+              {focused ? <View style={styles.markOn} /> : null}
+              <Icon name={focused ? tab.on : tab.icon} size={24} color={focused ? colors.primary.saffron : colors.text.secondary} />
+              {badge ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText} allowFontScaling={false}>
+                    {badge > 99 ? '99+' : badge}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.label, focused && styles.labelOn]}>
+              {tab.label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   strip: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.background.parchment },
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: 12,
-    height: TAB_PILL_HEIGHT,
-    borderRadius: TAB_PILL_HEIGHT / 2,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    backgroundColor: colors.background.warmWhite,
-    paddingHorizontal: 6,
-    ...shadows.raised,
-  },
-  item: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  bar: { flexDirection: 'row', paddingHorizontal: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border.gold, backgroundColor: colors.background.warmWhite },
+  item: { flex: 1, height: TAB_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  mark: { width: 56, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  markOn: { position: 'absolute', top: 0, left: 0, width: 56, height: 30, borderRadius: 15, backgroundColor: tints.brand },
+  label: { fontSize: 12, lineHeight: 18, fontFamily: fonts.medium, color: colors.text.secondary },
+  labelOn: { fontFamily: fonts.semibold, color: colors.primary.saffron },
   badge: {
     position: 'absolute',
-    top: -5,
-    left: 15,
-    minWidth: 20,
-    height: 20,
+    top: -3,
+    left: 31,
+    minWidth: 19,
+    height: 19,
     paddingHorizontal: 5,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.primary.saffron,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.background.warmWhite,
   },
-  badgeText: { fontSize: 11, lineHeight: 14, fontWeight: '700', color: colors.text.white },
+  badgeText: { fontSize: 11, lineHeight: 15, fontFamily: fonts.semibold, color: colors.text.white },
 });
 
 /** Keeps scrolling text from running behind the clock. Home has its own, because its photo goes up there. */
@@ -176,7 +179,7 @@ function AdminTabs() {
 
   return (
     <Tab.Navigator
-      tabBar={(props) => <FloatingPillTabBar {...props} />}
+      tabBar={(props) => <TabBar {...props} />}
       screenLayout={({ children, route }) => (
         <>
           {children}
@@ -216,7 +219,7 @@ export function AppNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.background.parchment },
           headerTintColor: colors.text.primary,
-          headerTitleStyle: { fontWeight: '700', fontSize: 20 },
+          headerTitleStyle: { fontFamily: fonts.semibold, fontSize: 20 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: colors.background.parchment },
         }}

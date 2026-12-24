@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, FlatListProps, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { colors, spacing, typography } from '../../theme';
+import { borderRadius, colors, spacing, typography } from '../../theme';
 
 const PAGE_SIZE = 8;
 
-interface PagedFlatListProps<T> extends Omit<FlatListProps<T>, 'data'> {
+interface PagedFlatListProps<T> extends Omit<FlatListProps<T>, 'data' | 'renderItem'> {
   items: T[];
+  renderRow: (item: T) => React.ReactElement;
   /** Change this when a filter changes so the list returns to page 1. */
   resetKey?: unknown;
   pageSize?: number;
@@ -14,6 +15,7 @@ interface PagedFlatListProps<T> extends Omit<FlatListProps<T>, 'data'> {
 
 export function PagedFlatList<T>({
   items,
+  renderRow,
   resetKey,
   pageSize = PAGE_SIZE,
   ...rest
@@ -50,6 +52,10 @@ export function PagedFlatList<T>({
       ref={listRef}
       {...rest}
       data={pageItems}
+      renderItem={({ item, index }) => (
+        // One white sheet for the whole page of rows, drawn piece by piece as they scroll in.
+        <View style={[styles.row, index === 0 ? styles.first : styles.divided, index === pageItems.length - 1 && styles.last]}>{renderRow(item)}</View>
+      )}
       ListFooterComponent={
         totalPages > 1 ? (
           <ListPagination page={safePage} totalPages={totalPages} total={items.length} pageSize={pageSize} onPageChange={setPage} />
@@ -100,12 +106,16 @@ function ListPagination({
 }
 
 const styles = StyleSheet.create({
+  row: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border.gold, backgroundColor: colors.background.warmWhite, overflow: 'hidden' },
+  first: { borderTopWidth: 1, borderTopLeftRadius: borderRadius.lg, borderTopRightRadius: borderRadius.lg },
+  divided: { borderTopWidth: 1 },
+  last: { borderBottomWidth: 1, borderBottomLeftRadius: borderRadius.lg, borderBottomRightRadius: borderRadius.lg },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.md,
-    marginTop: spacing.lg,
+    marginTop: 20,
   },
   count: {
     ...typography.label,
@@ -117,9 +127,9 @@ const styles = StyleSheet.create({
   button: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
-    borderColor: colors.border.maroon,
+    borderColor: colors.border.gold,
     backgroundColor: colors.background.warmWhite,
     alignItems: 'center',
     justifyContent: 'center',

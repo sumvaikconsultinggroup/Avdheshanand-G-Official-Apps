@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
 import { IconName, ScreenTitle } from '../../components/ui';
 import { InboxSection, useInbox } from '../../context/InboxContext';
-import { borderRadius, colors, spacing, typography } from '../../theme';
+import { colors, fonts, spacing, typography } from '../../theme';
 import { MantraDikshaScreen } from '../diksha/MantraDikshaScreen';
 import { MessagesScreen } from '../messages/MessagesScreen';
 import { AppointmentInboxScreen } from '../schedule/AppointmentInboxScreen';
@@ -47,8 +47,8 @@ export function InboxScreen({ route }: any) {
                 style={[styles.tab, on && styles.tabOn]}
               >
                 <View style={styles.tabTop}>
-                  <Icon name={VIEWS[id].icon} size={24} color={on ? colors.text.white : colors.primary.saffron} />
-                  {waiting ? <Text style={[styles.count, on && styles.onText]} maxFontSizeMultiplier={1.2}>{waiting > 99 ? '99+' : waiting}</Text> : null}
+                  <Icon name={VIEWS[id].icon} size={24} color={on ? colors.primary.saffron : colors.text.secondary} />
+                  {waiting ? <Text style={styles.count} allowFontScaling={false}>{waiting > 99 ? '99+' : waiting}</Text> : null}
                 </View>
                 <Text style={[styles.label, on && styles.onText]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.2}>
                   {VIEWS[id].label}
@@ -65,21 +65,12 @@ export function InboxScreen({ route }: any) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
-  head: { paddingHorizontal: spacing.md, gap: spacing.smd, paddingBottom: spacing.sm },
-  tabs: { flexDirection: 'row', gap: spacing.sm },
-  tab: {
-    flex: 1,
-    minHeight: 72,
-    justifyContent: 'space-between',
-    padding: 10,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border.gold,
-    backgroundColor: colors.background.warmWhite,
-  },
-  tabOn: { backgroundColor: colors.primary.saffron, borderColor: colors.primary.saffron },
-  tabTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  count: { fontSize: 18, lineHeight: 24, fontWeight: '700', color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
-  label: { ...typography.micro, fontSize: 13, color: colors.text.primary },
-  onText: { color: colors.text.white },
+  head: { paddingHorizontal: spacing.page, gap: spacing.sm },
+  tabs: { flexDirection: 'row', marginHorizontal: -spacing.page, paddingHorizontal: spacing.smd, borderBottomWidth: 1, borderBottomColor: colors.border.gold, marginBottom: spacing.sm },
+  tab: { flex: 1, minHeight: 64, alignItems: 'center', justifyContent: 'center', gap: 2, paddingBottom: 6, borderBottomWidth: 3, borderBottomColor: 'transparent', marginBottom: -1 },
+  tabOn: { borderBottomColor: colors.primary.saffron },
+  tabTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  count: { fontSize: 12, lineHeight: 18, fontFamily: fonts.semibold, minWidth: 18, textAlign: 'center', paddingHorizontal: 5, borderRadius: 9, overflow: 'hidden', color: colors.text.white, backgroundColor: colors.primary.saffron },
+  label: { ...typography.micro, fontSize: 13, color: colors.text.secondary },
+  onText: { color: colors.primary.saffron, fontFamily: fonts.semibold },
 });

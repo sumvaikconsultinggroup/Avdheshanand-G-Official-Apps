@@ -20,6 +20,7 @@ import {
   Segmented,
   Sheet,
   Skeleton,
+  Stats,
   Status,
   surface,
   SwitchField,
@@ -125,7 +126,7 @@ function Overview({ switcher }: { switcher: React.ReactNode }) {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: bottom }}
+      contentContainerStyle={{ paddingHorizontal: spacing.page, paddingBottom: bottom }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -167,14 +168,25 @@ function Overview({ switcher }: { switcher: React.ReactNode }) {
             </Text>
           </View>
 
-          <Facts
+          {totals.totalAmount > 0 ? (
+            <View style={styles.split}>
+              <View style={styles.splitBar} accessible={false}>
+                <View style={[styles.splitPart, { flex: totals.oneTimeAmount, backgroundColor: colors.primary.saffron }]} />
+                <View style={[styles.splitPart, { flex: totals.subscriptionAmount, backgroundColor: colors.gold.main }]} />
+              </View>
+              <View style={styles.legend}>
+                <Legend color={colors.primary.saffron} label="One-time" value={formatMoney(totals.oneTimeAmount)} />
+                <Legend color={colors.gold.main} label="Monthly" value={formatMoney(totals.subscriptionAmount)} />
+              </View>
+            </View>
+          ) : null}
+
+          <Stats
             items={[
-              { label: 'Donors', value: formatNumber(totals.uniqueDonors) },
+              { label: totals.uniqueDonors === 1 ? 'Donor' : 'Donors', value: formatNumber(totals.uniqueDonors) },
               { label: 'Gave again', value: formatNumber(totals.repeatDonors) },
               { label: 'Average gift', value: formatMoney(totals.averageDonation) },
               { label: 'Largest gift', value: formatMoney(totals.maxDonation) },
-              { label: 'One-time', value: formatMoney(totals.oneTimeAmount) },
-              { label: 'Monthly', value: formatMoney(totals.subscriptionAmount) },
             ]}
           />
 
@@ -213,6 +225,16 @@ function Overview({ switcher }: { switcher: React.ReactNode }) {
         </View>
       )}
     </ScrollView>
+  );
+}
+
+function Legend({ color, label, value }: { color: string; label: string; value: string }) {
+  return (
+    <View style={styles.legendItem} accessible accessibilityLabel={`${label}, ${value}`}>
+      <View style={[styles.legendDot, { backgroundColor: color }]} />
+      <Text style={styles.legendLabel}>{label}</Text>
+      <Text style={styles.legendValue}>{value}</Text>
+    </View>
   );
 }
 
@@ -396,8 +418,10 @@ function Payments({ switcher }: { switcher: React.ReactNode }) {
         searchHint="Search by email, phone or amount"
         renderRow={(p) => (
           <Row
-            title={formatMoney(p.amount, p.currency)}
-            lines={[p.email || p.contact || 'No contact details', [whenPaid(p), p.description].filter(Boolean).join(' · ')]}
+            title={p.email || p.contact || 'No contact details'}
+            meta={formatMoney(p.amount, p.currency)}
+            metaStrong
+            lines={[whenPaid(p), p.description]}
             status={
               paid(p) ? (
                 receiptSent(p) ? undefined : <Status label="Receipt not sent" tone="warning" />
@@ -460,23 +484,31 @@ function Payments({ switcher }: { switcher: React.ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
-  head: { gap: spacing.smd, paddingBottom: spacing.lg },
+  head: { gap: spacing.md, paddingBottom: spacing.lg },
   dates: { gap: spacing.md, paddingTop: spacing.xs },
   sections: { gap: spacing.lg },
+  split: { gap: spacing.smd },
+  splitBar: { flexDirection: 'row', gap: 3, height: 10 },
+  splitPart: { borderRadius: 5 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: spacing.xs },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendLabel: { ...typography.bodySm, color: colors.text.secondary },
+  legendValue: { ...typography.label, color: colors.text.primary },
   grow: { flex: 1 },
-  sum: { fontSize: 40, lineHeight: 48, fontWeight: '700', letterSpacing: -1, color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
+  sum: { ...typography.figure, color: colors.text.primary },
   sumText: { ...typography.body, color: colors.text.secondary },
   state: { marginTop: spacing.xs },
-  bars: { padding: spacing.md, gap: spacing.md },
-  barRow: { gap: 6 },
+  bars: { padding: spacing.md, gap: 20 },
+  barRow: { gap: spacing.sm },
   barText: { flexDirection: 'row', gap: spacing.md },
-  barName: { ...typography.titleSm, flex: 1, color: colors.text.primary },
-  barValue: { ...typography.titleSm, color: colors.text.primary, fontVariant: ['tabular-nums'] },
+  barName: { ...typography.body, flex: 1, color: colors.text.primary },
+  barValue: { ...typography.titleSm, color: colors.text.primary },
   track: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.background.sandstone },
   fill: { height: 8, borderRadius: 4, backgroundColor: colors.primary.saffron },
   fillDone: { backgroundColor: colors.status.success },
   progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 6 },
-  percent: { ...typography.micro, minWidth: 34, textAlign: 'right', color: colors.primary.saffron, fontVariant: ['tabular-nums'] },
+  percent: { ...typography.micro, minWidth: 34, textAlign: 'right', color: colors.primary.saffron },
   percentDone: { color: colors.status.success },
   photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: borderRadius.lg, backgroundColor: colors.background.sandstone },
   latest: { ...typography.bodySm, color: colors.text.secondary },

@@ -6,13 +6,16 @@ import { LANGUAGE_OPTIONS, LanguageCode } from '../../i18n/translations';
 import { pickImage } from '../../services/imageUpload';
 import type { LocalizedText } from '../../types';
 import { formatDate, formatDateTime, parseDate, toYmd } from '../../utils/format';
-import { borderRadius, colors, spacing, tints, TOUCH, typography } from '../../theme';
+import { borderRadius, colors, fonts, spacing, tints, TOUCH, typography } from '../../theme';
 import { Button, IconName } from './buttons';
 import { SheetScrollContext } from './Sheet';
 
 // ─── Form state ──────────────────────────────────────────────────────
 
 export type Errors<F> = Partial<Record<keyof F, string | false | undefined>>;
+
+/** Shown above the button when a check fails. It goes away once every marked field is fixed. */
+export const FIX_FIELDS = 'Please fix the fields marked in red.';
 
 export function useForm<F extends object>(blank: F) {
   const [values, setValues] = useState(blank);
@@ -23,6 +26,8 @@ export function useForm<F extends object>(blank: F) {
   return {
     values,
     errors,
+    /** What to show above the button, given what last went wrong. */
+    banner: (problem: string | null) => (problem === FIX_FIELDS && !Object.values(errors).some(Boolean) ? null : problem),
     dirty,
     attempt,
     /** Load something to edit. It starts out clean. */
@@ -256,7 +261,7 @@ export function ChoiceField<K extends string>({
               accessibilityState={{ checked: on, disabled: !!locked }}
               style={[styles.choice, on && styles.choiceOn]}
             >
-              {option.icon ? <Icon name={option.icon} size={18} color={on ? colors.text.white : colors.text.secondary} /> : null}
+              {option.icon ? <Icon name={option.icon} size={18} color={on ? colors.primary.saffron : colors.text.secondary} /> : null}
               <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{option.label}</Text>
             </Pressable>
           );
@@ -459,7 +464,7 @@ export function LanguageFields<F extends object>({ form, inputs, locked }: { for
                     accessibilityState={{ checked: on }}
                     style={[styles.choice, on && styles.choiceOn]}
                   >
-                    {has(l.code) ? <Icon name="check" size={16} color={on ? colors.text.white : colors.status.success} /> : null}
+                    {has(l.code) ? <Icon name="check" size={16} color={colors.status.success} /> : null}
                     <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{l.label}</Text>
                   </Pressable>
                 );
@@ -474,9 +479,9 @@ export function LanguageFields<F extends object>({ form, inputs, locked }: { for
 }
 
 const styles = StyleSheet.create({
-  group: { gap: spacing.md },
+  group: { gap: 20 },
   groupTitle: { ...typography.title, color: colors.text.primary },
-  field: { gap: 6 },
+  field: { gap: spacing.sm },
   label: { ...typography.label, color: colors.text.primary },
   star: { color: colors.status.error },
   hint: { ...typography.bodySm, color: colors.text.secondary },
@@ -496,8 +501,8 @@ const styles = StyleSheet.create({
   boxOn: { borderColor: colors.primary.saffron, borderWidth: 2, margin: -1 },
   boxBad: { borderColor: colors.status.error },
   boxLocked: { backgroundColor: colors.background.sandstone, borderColor: colors.border.maroon },
-  input: { flex: 1, minHeight: 50, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, color: colors.text.primary },
-  inputTall: { minHeight: 112, textAlignVertical: 'top', lineHeight: 24 },
+  input: { flex: 1, minHeight: 50, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, fontFamily: fonts.regular, color: colors.text.primary },
+  inputTall: { minHeight: 120, textAlignVertical: 'top', lineHeight: 25 },
   eye: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
   dateRow: { flexDirection: 'row', alignItems: 'center' },
   date: { gap: 10, paddingHorizontal: 14 },
@@ -510,14 +515,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 14,
-    borderRadius: 22,
+    borderRadius: borderRadius.md,
     borderWidth: 1,
     borderColor: colors.border.maroon,
     backgroundColor: colors.background.warmWhite,
   },
-  choiceOn: { backgroundColor: colors.primary.saffron, borderColor: colors.primary.saffron },
+  choiceOn: { backgroundColor: tints.brand, borderColor: colors.primary.saffron },
   choiceText: { ...typography.label, color: colors.text.primary },
-  choiceTextOn: { color: colors.text.white },
+  choiceTextOn: { color: colors.primary.saffron, fontFamily: fonts.semibold },
   card: { borderRadius: borderRadius.lg, borderWidth: 1, borderColor: colors.border.gold, backgroundColor: colors.background.warmWhite, overflow: 'hidden' },
   radioRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingHorizontal: spacing.md, paddingVertical: spacing.smd },
   radioTitle: { ...typography.titleSm, color: colors.text.primary },
@@ -537,7 +542,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: colors.border.field,
-    backgroundColor: tints.brand,
+    backgroundColor: colors.background.warmWhite,
   },
   photoEmptyText: { ...typography.label, color: colors.primary.saffron },
   moreBody: { padding: spacing.md, paddingTop: spacing.xs, gap: spacing.md },

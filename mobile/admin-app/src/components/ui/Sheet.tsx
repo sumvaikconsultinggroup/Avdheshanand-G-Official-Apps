@@ -59,6 +59,7 @@ export function Sheet({ visible, title, onClose, dirty, busy, error, attempt = 0
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const body = useRef<React.ComponentRef<typeof View>>(null);
   const pending = useRef<number | null>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   const close = useCallback(async () => {
     if (busy) return;
@@ -99,7 +100,7 @@ export function Sheet({ visible, title, onClose, dirty, busy, error, attempt = 0
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close} statusBarTranslucent navigationBarTranslucent>
       <View onLayout={keyboard.onLayout} style={[styles.page, { paddingTop: insets.top, paddingBottom: keyboard.cover }]}>
-        <View style={styles.header}>
+        <View style={[styles.header, scrolled && styles.headerScrolled]}>
           <IconButton icon="close" label="Close" onPress={close} disabled={busy} />
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
@@ -111,6 +112,8 @@ export function Sheet({ visible, title, onClose, dirty, busy, error, attempt = 0
           contentContainerStyle={{ paddingBottom: footer ? spacing.lg : insets.bottom + spacing.lg }}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          scrollEventThrottle={48}
+          onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}
         >
           <SheetScrollContext.Provider value={context}>
             <View ref={body} collapsable={false} style={styles.body}>
@@ -139,12 +142,13 @@ export function Sheet({ visible, title, onClose, dirty, busy, error, attempt = 0
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background.parchment },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, minHeight: 56 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, minHeight: 60, borderBottomWidth: 1, borderBottomColor: 'transparent' },
+  headerScrolled: { borderBottomColor: colors.border.gold },
   title: { ...typography.title, flex: 1, color: colors.text.primary, paddingRight: spacing.md },
   scroll: { flex: 1 },
-  body: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.lg },
+  body: { paddingHorizontal: spacing.page, paddingTop: spacing.smd, gap: 28 },
   footer: {
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.page,
     paddingTop: spacing.smd,
     gap: spacing.smd,
     borderTopWidth: 1,

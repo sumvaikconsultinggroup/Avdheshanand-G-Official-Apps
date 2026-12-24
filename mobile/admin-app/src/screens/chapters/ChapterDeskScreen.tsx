@@ -9,7 +9,7 @@ import { Button, confirm, Empty, Group, IconButton, Initials, Segmented, Skeleto
 import { usePermissions } from '../../context/PermissionContext';
 import api from '../../services/api';
 import { listenToChapter } from '../../services/chapterStream';
-import { borderRadius, colors, spacing, tints, typography } from '../../theme';
+import { borderRadius, colors, fonts, spacing, tints, typography } from '../../theme';
 import { errorText, formatDateTime } from '../../utils/format';
 
 interface ChapterMessage {
@@ -354,16 +354,16 @@ export function ChapterDeskScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background.parchment },
   flex: { flex: 1 },
-  tabs: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
-  people: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, gap: spacing.lg },
+  tabs: { paddingHorizontal: spacing.page, paddingBottom: spacing.sm },
+  people: { paddingHorizontal: spacing.page, paddingTop: spacing.sm, gap: 28 },
   person: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.smd, paddingLeft: spacing.md, paddingRight: spacing.sm, paddingVertical: 6 },
   personName: { ...typography.titleSm, flex: 1, color: colors.text.primary },
   divided: { borderTopWidth: 1, borderTopColor: colors.border.gold },
   messages: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.smd },
   line: { flexDirection: 'row', alignItems: 'center' },
   lineOurs: { flexDirection: 'row-reverse' },
-  bubble: { maxWidth: '82%', padding: spacing.smd, gap: 4, borderRadius: borderRadius.lg, borderBottomLeftRadius: 4, backgroundColor: colors.background.sandstone },
-  bubbleOurs: { backgroundColor: colors.primary.maroon, borderBottomLeftRadius: borderRadius.lg, borderBottomRightRadius: 4 },
+  bubble: { maxWidth: '82%', padding: spacing.smd, gap: 4, borderRadius: borderRadius.lg, borderBottomLeftRadius: 4, borderWidth: 1, borderColor: colors.border.gold, backgroundColor: colors.background.warmWhite },
+  bubbleOurs: { backgroundColor: colors.primary.maroon, borderColor: colors.primary.maroon, borderBottomLeftRadius: borderRadius.lg, borderBottomRightRadius: 4 },
   sender: { ...typography.label, color: colors.primary.saffron },
   body: { ...typography.body },
   time: { ...typography.micro, color: colors.text.secondary },
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   voice: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.xs, paddingHorizontal: spacing.sm, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border.gold, backgroundColor: colors.background.warmWhite },
   recording: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52 },
-  input: { flex: 1, minHeight: 48, maxHeight: 128, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, lineHeight: 22, color: colors.text.primary, borderRadius: 24, borderWidth: 1, borderColor: colors.border.field, backgroundColor: colors.background.parchment },
+  input: { flex: 1, minHeight: 48, maxHeight: 128, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, lineHeight: 24, fontFamily: fonts.regular, color: colors.text.primary, borderRadius: 24, borderWidth: 1, borderColor: colors.border.field, backgroundColor: colors.background.parchment },
   send: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.xs, backgroundColor: colors.primary.saffron },
   sendOff: { backgroundColor: colors.background.sandstone },
 });

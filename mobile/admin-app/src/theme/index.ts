@@ -68,10 +68,15 @@ export const toneText: Record<Tone, string> = {
   neutral: colors.text.secondary,
 };
 
+/**
+ * IBM Plex Sans Devanagari draws English and Hindi in one voice. Each weight is its own
+ * family, so set `fontFamily` and never `fontWeight`, which Android would fake on top.
+ */
 export const fonts = {
-  regular: 'System',
-  medium: 'System',
-  bold: 'System',
+  regular: 'IBMPlexSansDevanagari_400Regular',
+  medium: 'IBMPlexSansDevanagari_500Medium',
+  semibold: 'IBMPlexSansDevanagari_600SemiBold',
+  bold: 'IBMPlexSansDevanagari_700Bold',
 };
 
 export const spacing = {
@@ -80,6 +85,8 @@ export const spacing = {
   // Between a label and its control, or between lines inside one row.
   smd: 12,
   md: 16,
+  /** Side margin of every page. */
+  page: 20,
   lg: 24,
   xl: 32,
   xxl: 48,
@@ -88,13 +95,7 @@ export const spacing = {
 /** Smallest height or width of anything that can be tapped. */
 export const TOUCH = 48;
 
-export const TAB_PILL_HEIGHT = 66;
-
-/**
- * Bottom padding a tab screen needs so its last row clears the floating tab bar.
- * Prefer `useBottomSpace()`, which also accounts for the device's safe area.
- */
-export const TAB_BAR_CLEARANCE = 112;
+export const TAB_BAR_HEIGHT = 64;
 
 export const borderRadius = {
   sm: 8,
@@ -104,24 +105,27 @@ export const borderRadius = {
   full: 9999,
 };
 
+/** Lines are about one and a half times the letters, so Hindi vowel signs are never cut. */
 export const typography = {
-  hero: { fontSize: 28, lineHeight: 36, fontWeight: '700' as const },
-  titleLg: { fontSize: 22, lineHeight: 30, fontWeight: '700' as const },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: '700' as const },
-  titleSm: { fontSize: 16, lineHeight: 24, fontWeight: '600' as const },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' as const },
-  bodySm: { fontSize: 14, lineHeight: 21, fontWeight: '400' as const },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' as const },
-  micro: { fontSize: 12, lineHeight: 17, fontWeight: '600' as const },
+  hero: { fontSize: 28, lineHeight: 40, fontFamily: fonts.bold, letterSpacing: -0.4 },
+  titleLg: { fontSize: 22, lineHeight: 32, fontFamily: fonts.semibold, letterSpacing: -0.2 },
+  title: { fontSize: 18, lineHeight: 27, fontFamily: fonts.semibold, letterSpacing: -0.1 },
+  titleSm: { fontSize: 16, lineHeight: 24, fontFamily: fonts.semibold },
+  body: { fontSize: 16, lineHeight: 25, fontFamily: fonts.regular },
+  bodySm: { fontSize: 14, lineHeight: 21, fontFamily: fonts.regular },
+  label: { fontSize: 14, lineHeight: 21, fontFamily: fonts.medium },
+  micro: { fontSize: 12.5, lineHeight: 19, fontFamily: fonts.medium },
+  /** Amounts and counts that lead a page. */
+  figure: { fontSize: 36, lineHeight: 50, fontFamily: fonts.semibold, letterSpacing: -0.8 },
 };
 
 export const shadows = {
   soft: {
     shadowColor: '#2A1512',
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
+    shadowRadius: 8,
+    elevation: 1,
   },
   raised: {
     shadowColor: '#2A1512',

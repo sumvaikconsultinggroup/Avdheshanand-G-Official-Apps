@@ -25,7 +25,7 @@ export function UsersScreen() {
           <Row
             lead={<Initials name={nameOf(user)} />}
             title={nameOf(user)}
-            lines={[user.email, `Joined ${formatDate(user.createdAt)}`]}
+            lines={[user.email || user.phone, `Joined ${formatDate(user.createdAt)}`]}
             onPress={() => {
               setItem(user);
               setOpen(true);

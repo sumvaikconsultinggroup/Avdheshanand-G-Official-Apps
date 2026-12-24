@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons as Icon } from '@expo/vector-icons';
-import { borderRadius, colors, shadows, spacing, TAB_PILL_HEIGHT, typography } from '../../theme';
+import { borderRadius, colors, shadows, spacing, TAB_BAR_HEIGHT, typography } from '../../theme';
 
 export function useReducedMotion() {
   const [reduced, setReduced] = useState(false);
@@ -122,7 +122,7 @@ export function ToastHost() {
       style={[
         styles.toast,
         {
-          bottom: Math.max(insets.bottom, 12) + TAB_PILL_HEIGHT + spacing.md,
+          bottom: insets.bottom + TAB_BAR_HEIGHT + spacing.md,
           opacity: shown,
           transform: [{ translateY: reduced ? 0 : shown.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
         },
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   dialogText: { gap: spacing.smd, paddingBottom: spacing.smd },
   dialogTitle: { ...typography.title, color: colors.text.primary },
   dialogMessage: { ...typography.body, color: colors.text.secondary },
-  dialogButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: borderRadius.lg },
+  dialogButton: { minHeight: 52, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: borderRadius.md },
   dialogYes: { backgroundColor: colors.primary.saffron },
   dialogDanger: { backgroundColor: colors.status.error },
   dialogPressed: { opacity: 0.8 },
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     gap: spacing.smd,
     paddingVertical: 14,
     paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.lg,
+    borderRadius: borderRadius.md,
     backgroundColor: colors.text.primary,
     ...shadows.raised,
   },

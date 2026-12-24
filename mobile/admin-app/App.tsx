@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { IBMPlexSansDevanagari_400Regular } from '@expo-google-fonts/ibm-plex-sans-devanagari/400Regular';
+import { IBMPlexSansDevanagari_500Medium } from '@expo-google-fonts/ibm-plex-sans-devanagari/500Medium';
+import { IBMPlexSansDevanagari_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-devanagari/600SemiBold';
+import { IBMPlexSansDevanagari_700Bold } from '@expo-google-fonts/ibm-plex-sans-devanagari/700Bold';
 import { PaperProvider, MD3LightTheme } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './src/context/AuthContext';
@@ -30,7 +36,10 @@ const theme = {
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [fontsLoaded, fontError] = useFonts({ ...MaterialCommunityIcons.font, IBMPlexSansDevanagari_400Regular, IBMPlexSansDevanagari_500Medium, IBMPlexSansDevanagari_600SemiBold, IBMPlexSansDevanagari_700Bold });
 
+  // The phone's own launch screen stays up until the letters and icons are ready. If they never load, the app still opens.
+  if (!fontsLoaded && !fontError) return null;
   if (showSplash) {
     return <SplashScreen onComplete={() => setShowSplash(false)} />;
   }

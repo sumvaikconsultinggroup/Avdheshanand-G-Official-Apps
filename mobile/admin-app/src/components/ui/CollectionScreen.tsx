@@ -5,7 +5,7 @@ import { ModuleId, usePermissions } from '../../context/PermissionContext';
 import { errorText } from '../../utils/format';
 import { Button, IconName } from './buttons';
 import { confirm, toast } from './feedback';
-import { Errors, FormApi, useForm } from './form';
+import { Errors, FIX_FIELDS, FormApi, useForm } from './form';
 import { Filter, ListView, Row, RowProps, ScreenTitle, useList } from './list';
 import { Sheet } from './Sheet';
 
@@ -91,7 +91,7 @@ export function CollectionScreen<T extends { _id: string }, F extends object>(pr
   const save = async () => {
     setProblem(null);
     if (!form.check(props.rules(form.values, item))) {
-      setProblem('Please fix the fields marked in red.');
+      setProblem(FIX_FIELDS);
       return;
     }
     if (props.beforeSave && !(await props.beforeSave(form.values, item))) return;
@@ -166,7 +166,7 @@ export function CollectionScreen<T extends { _id: string }, F extends object>(pr
         onClose={() => setOpen(false)}
         dirty={form.dirty}
         busy={busy !== null}
-        error={problem}
+        error={form.banner(problem)}
         attempt={form.attempt}
         note={locked ? 'You can look at this but not change it.' : props.note}
         footer={

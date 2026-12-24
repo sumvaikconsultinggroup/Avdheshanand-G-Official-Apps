@@ -40,7 +40,7 @@ interface Slot {
 interface ScheduleForm {
   slots: Slot[];
   locations: string;
-  baseLocation: Base;
+  baseLocation: Base | '';
   appointment: boolean;
   maxPeople: string;
   publicTitle: LocalizedText;
@@ -129,7 +129,7 @@ export function ScheduleScreen() {
       blank={() => ({
         slots: [newSlot()],
         locations: '',
-        baseLocation: 'Delhi Ashram',
+        baseLocation: '',
         appointment: false,
         maxPeople: '',
         publicTitle: emptyLanguages(),
@@ -156,6 +156,7 @@ export function ScheduleScreen() {
           (form.slots.some((slot) => slot.end && slot.end < slot.start) && 'The last day cannot be before the first day.') ||
           (form.slots.some((slot) => slot.capacity && !(Number(slot.capacity) >= 1 && Number(slot.capacity) <= 1000)) && 'Places must be a number from 1 to 1000.'),
         locations: !form.locations.trim() && 'Say where Swami ji will be.',
+        baseLocation: !form.baseLocation && 'Choose the ashram.',
         maxPeople: !!form.maxPeople && !(Number(form.maxPeople) >= 1 && Number(form.maxPeople) <= 1000) && 'Use a number from 1 to 1000.',
       })}
       toBody={(form, item) => {
@@ -209,6 +210,8 @@ export function ScheduleScreen() {
             <TextField label="Place" required value={form.values.locations} onChange={(v) => form.set('locations', v)} error={form.errors.locations} placeholder="Haridwar" locked={locked} />
             <ChoiceField<Base>
               label="Which ashram"
+              required
+              error={form.errors.baseLocation}
               value={form.values.baseLocation}
               onChange={(v) => form.set('baseLocation', v)}
               options={[
